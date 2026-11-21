@@ -1,0 +1,10 @@
+# Generated binaries, including archived proof builds.
+/build/
+
+# Local game disassembly: regenerate from the user's installed game.
+/reference/il/
+
+# Local runtime diagnostics and Python caches.
+*.log
+__pycache__/
+*.py[cod]

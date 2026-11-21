@@ -1,0 +1,354 @@
+# Planetbase mod plan
+
+## Goal
+
+Maintain a reversible mod setup for small, playable additions to Planetbase,
+with Linux/Proton and native Windows installation commands.
+
+## Completed (November 15, 2026)
+
+1. Checked the installed Windows 32-bit Unity/Mono game and its Proton prefix.
+2. Loaded a BepInEx 5 Windows x86 plugin through Proton 11.0 with a per-game
+   `winhttp` override. The user's Steam launch options were unchanged.
+3. Implemented an Esc skip for the new-game colony ship landing. The mod
+   advances the normal landing and crew-spawning stages, then returns control
+   to gameplay.
+4. Tested a new game with Esc: logs confirmed the intro ended and the colony
+   ship was done. The disposable auto-start test plugin was removed afterward.
+5. Added `install.sh` and `uninstall.sh`, with records for loader files, the
+   Proton override, and the plugin so cleanup preserves unrelated changes.
+6. Verified uninstall, reinstall, repeated install, and another uninstall and
+   reinstall. A normal Steam launch loaded only Planetbase Tweaks and reached
+   `GameStateTitle`.
+
+## Datacenter prototype (November 18, 2026)
+
+1. Register a distinct Datacenter in Build Interior, available after a
+   Factory. Use the medium Control Center shell for standard door and
+   corridor behavior, with a separate Server Rack model and build icon.
+2. Make investment and power the tradeoff. A Datacenter costs 12 metal,
+   10 bioplastic, and 4 semiconductors. A Server Rack costs 4 metal,
+   2 bioplastic, and 5 semiconductors. The Datacenter draws 3 kW, and each
+   enabled rack adds 2 kW.
+3. Each rack earns 18-22 trade coins after one full running colony day.
+   Use a stable daily market rate and the game's saved production bar.
+4. Verified on Planetbase 1.4.2 with Proton 11.0. A disposable colony test
+   confirmed the Factory unlock and valid placement of two racks. Both
+   racks drew 4 kW total in addition to the building. A power outage
+   stopped progress, and disabling a rack stopped its progress and power
+   draw. The normal trade balance and both partial progress bars survived
+   a fresh launch and reload. Across 20 simulated days, payouts used all
+   five values from 18 to 22. The Escape skip still worked.
+5. Saves that contain a Datacenter must be loaded with the mod installed.
+   Recycle the Datacenters and save to a new slot before returning to vanilla.
+
+## Project organization (November 19, 2026)
+
+1. Group runtime code under `src/PlanetbaseTweaks/Features/`, with a small
+   `Plugin.cs` entry point. Preserve class names, namespaces, and gameplay logic.
+2. Move script implementations into `scripts/`; retain executable root
+   `build.sh`, `install.sh`, and `uninstall.sh` commands.
+3. Discover runtime C# files recursively so new feature files compile without
+   editing a source list. Keep test code outside the runtime source tree.
+4. Move this plan into `docs/`, game disassembly into `reference/il/`, and the
+   obsolete proof binary into `build/legacy/`. Document placement rules in
+   `docs/STRUCTURE.md` and refresh `AGENTS.md`.
+5. Validation passed: the real Proton compiler built the reorganized plugin;
+   all 16 original class declarations, patch attributes, and bodies match the
+   originals. Shell syntax and Markdown links passed. Five isolated script
+   integration tests cover paths with spaces, running from another directory,
+   recursive source discovery, repeated install/uninstall, loader ownership,
+   and protection of modified plugins and unrelated mods.
+6. Gameplay was not rerun for this source/layout-only change. The playable
+   installation was not replaced; runtime behavior and persistent type names
+   are preserved. The compiler emitted its existing Wine FreeType warning
+   and completed successfully.
+
+## Telescope hazard countdowns (November 19, 2026)
+
+1. Add a persistent warning panel below the top-left colony stats for
+   telescope-detected sandstorms, blizzards, and solar flares. Read the
+   existing simulation timer, show minutes/seconds at the current speed,
+   freeze while paused, and highlight the final 30 seconds in red.
+2. Capture only successful vanilla telescope warnings. Preserve the original
+   detection probability, warning messages, event timing, and manual alarm
+   controls. Dismissing a notification or losing telescope coverage does not
+   discard an already detected warning.
+3. Solar flare timers are earliest arrivals: vanilla postpones a due flare
+   outside the first quarter of the day or while another disaster is active.
+   Show the relevant waiting status until it actually starts.
+4. Persist only the detection flag in an optional child of each existing
+   hazard save node. Vanilla keeps ownership of event timers. Old saves
+   without flags reveal no hazards until the next successful warning;
+   loading a flagged save restores the panel without replaying messages.
+5. Bump the plugin to 1.3.0 and add the game's IMGUI/text module references
+   required by the panel.
+6. Real Proton compilation and all five isolated script tests passed.
+   A temporary diagnostic plugin exercised the vanilla warning paths in a
+   disposable colony with controlled interception probabilities. Missed
+   early/late detections remained hidden; both successful warning thresholds
+   started a countdown. Dismissing messages retained it. Actual paused and
+   2x simulation, countdown formatting, all three event starts, and solar
+   delays for night/another active hazard passed.
+7. Saved partway through three tracked warnings, fully exited, and launched
+   again. All three flags and the sandstorm's partial timer returned without
+   replayed messages. Missing metadata cleared stale flags, and a copy of
+   the user's existing `save3.sav` loaded without invented warnings.
+   The save test caught and corrected the game's attribute-based Boolean
+   encoding before final reload validation.
+8. A game-generated 3840x2160 screenshot confirmed a readable panel below
+   the colony stats with all three warnings, clear of resources and the
+   build menu. Other resolutions and language layouts were not visually
+   checked. Original saves, settings, and profile matched their backups
+   byte-for-byte after testing, with no extra player files.
+9. Installed through `./install.sh`, preserving ownership checks and Steam
+   options. Removed the diagnostic plugin before the final regular launch.
+   That launch loaded only Planetbase Tweaks 1.3.0 and reached
+   `GameStateTitle`; the installed DLL matches the installer ownership hash.
+   Automated test exits also produced the previously observed native
+   shutdown crash dump after `Application quitting`; no managed countdown
+   exception was logged. Its cause remains uninvestigated.
+
+## Testing documentation (November 19, 2026)
+
+1. Added [TESTING.md](TESTING.md) as the reusable testing runbook, linked
+   from the agent guide, folder structure, and test README.
+2. Documented the working diagnostic compiler invocation, plugin load
+   dependencies, destroyed BepInEx objects, loading-screen input, end-of-frame
+   save/capture requirements, Boolean attributes, and cleanup procedure.
+   Added the countdown regression recipe and the limits of controlled
+   interception/risk tests.
+3. Checked all 10 local Markdown links in the changed documents, shell
+   syntax for the runbook's four command examples, and syntax of its embedded
+   Python compiler template without executing the examples.
+4. Documentation-only follow-up: gameplay tests were not rerun and the
+   active game session was left alone.
+
+## Reinforced robotics (November 19, 2026)
+
+1. Add an 800-coin base-value Reinforced Robotics trading patent. Gate a
+   Reinforcement Foundry in the Factory and a Reinforced Bot Workshop in the
+   Robotics Facility behind it. Preserve the original Constructor/Driller
+   patent requirements and all original robot specializations.
+2. Combine one semiconductor and one metal into one reinforced semiconductor,
+   using 180 seconds of engineer work at a 1 kW foundry. Assemble a reinforced
+   bot from one metal, one bioplastic, one semiconductor, and one reinforced
+   semiconductor, using 630 seconds of work at a 4 kW workshop. Machine
+   construction costs are 2/1/1 and 4/2/2 metal/bioplastic/semiconductors.
+3. Halve condition and integrity wear for newly assembled reinforced bots.
+   Keep normal repair, movement, work, and fatal depletion behavior. Add
+   small steel plates and a gold identification stripe to the animated
+   torso bone. Preserve each role's original model and colour.
+4. Use vanilla production, resource logistics, manufacturing limits, and
+   patent persistence. Persist robot identity as optional
+   `tweaks-reinforced-robot` metadata; do not multiply saved decay rates.
+   Missing metadata leaves existing bots ordinary. Custom content and the
+   acquired patent require the mod to load.
+5. Plugin 1.4.0 compiled with the real Proton compiler and was installed
+   using `./install.sh`. The retained, separately compiled diagnostic under
+   `tests/ReinforcedRobots/` completed a disposable colony run covering
+   registration/resource indexing, manufacture limits, vanilla trader patent
+   stock generation/delivery, menus disabled before the patent and enabled
+   afterward, existing Constructor/Driller patent requirements, valid machine
+   placement, build costs, 1/4 kW component draw, and 630-second assembly.
+6. Controlled engineer work through vanilla `updateProduction` produced
+   exactly one reinforced chip from one of each ingredient and assembled
+   all three reinforced roles, consuming one of each of the four inputs.
+   Disabled, unpowered, and unstaffed workshops paused. The ordinary
+   workshop still produced ordinary bots, and reinforced bots respected
+   shared role manufacturing limits. Actual bot ticks halved integrity loss;
+   actual working updates halved condition loss. Normal repair restored
+   condition, and existing bots stayed ordinary.
+7. Saved a bot at 64% condition and 73% integrity and an assembly at 37%
+   with four stored inputs. A full process exit/restart restored those
+   values and the patent, retained exactly three reinforced bots, and
+   confirmed the durability bonus did not stack. Recreating a robot model
+   added armour once. A copied existing `save3.sav` loaded without granting
+   reinforcement or the new patent.
+8. Visual testing caught oversized prototype geometry and attachment to the
+   renderer instead of its animated torso bone; both were corrected.
+   Uniquely named 3840x2160 captures of paused play, live simulation, and
+   later play confirmed all three original silhouettes and normal moving
+   heads/tools before exit. The final plates use the shared torso bone.
+   A comparison contact sheet is retained under
+   `build/evidence/ReinforcedRobots/live-sequence-230705.png`.
+9. Harness-only setup mistakes were fixed: use the initialized game menu,
+   add test components to their parent so they are saved, and do not register
+   an uninitialized test trader in the colony. Earlier aborted/failing
+   harness runs generated native exit dumps, as previously observed. The
+   final new/reload/old logs all reached their pass markers and
+   `Application quitting`, with no managed feature exceptions or native
+   dump recorded in those preserved final logs.
+10. The chosen costs are an initial economy balance: an 800-coin patent,
+    extra machines/power, one extra metal and semiconductor per bot, and
+    longer staffed assembly in exchange for half wear. Long-term colony
+    economy, manually paying a landed trader, and every working task were
+    not automated. The tests supply fixture materials/work interactions;
+    they do not replace extended player testing. Existing countdown and
+    Datacenter logic was preserved; their full historical suites were not
+    rerun.
+11. Removed the diagnostic DLL and its scratch-path file after checking their
+    ownership. All saves, settings, and profile files matched pre-test hashes;
+    no restoration or player-save deletion was needed. The installed playable
+    DLL matches its recorded installer hash. A regular Steam launch loaded
+    only Planetbase Tweaks 1.4.0 and reached `GameStateTitle`; the unfocused
+    logo advanced after bringing the game window forward. The game is left
+    open at the normal title screen. Fifteen local documentation links passed.
+
+## Datacenter rack grid (November 20, 2026)
+
+1. Enable the game's existing `FlagSnapComponents` on `ModuleTypeDatacenter`
+   and release plugin 1.4.1. New racks use vanilla's module-local placement
+   grid at 2.1525-unit spacing. Existing racks keep their saved positions.
+   No new patches, save fields, costs, power changes, or mining changes.
+2. Real Proton compilation and installation through `./install.sh` passed.
+   A temporary diagnostic in a disposable colony confirmed the rack Edit
+   menu, four valid placements through `GameStateGame.placeComponent`,
+   matching row/column spacing in a 37-degree rotated Datacenter, stable
+   position within a cell, occupied-cell rejection, negative grid coordinates,
+   and outer placement kept inside the dome. The shell has no fixed anchor
+   slots overriding the grid. Rack and building power remained 2 and 3 kW,
+   vanilla Factory flags stayed unchanged, and Escape completed the landing.
+3. Saved four grid racks with 20/30/40/50% mining progress and a fixture
+   off-grid rack at 67%. A full exit/restart restored all five IDs, positions,
+   and progress values without extra racks or repositioning the off-grid
+   fixture. Loading a scratch copy of the existing `save8.sav` confirmed its
+   Datacenter uses the grid for new placement without rebuilding it.
+4. All three phases reached their pass markers. The old-save test then
+   produced a native dump after `Application quitting` and input shutdown,
+   matching the previously recorded shutdown symptom; its cause remains
+   uninvestigated. New-colony and reload logs had no native dump. Preserved
+   assertions and logs are under `build/evidence/DatacenterGrid/`.
+5. Captures were rendered but normal roof visibility updates obscured the
+   racks, so the captures do not establish a clear visual view of the rows.
+   Grid behavior was verified through real placement calls and positions;
+   physical mouse input and the full mining/economy suites were not rerun.
+6. Removed the temporary diagnostic plugin, path file, and scratch diagnostic
+   sources. All 14 player saves/settings/profile files matched their backups,
+   with no restoration needed. The installed DLL matches the build and its
+   ownership hash. A regular Steam launch loaded only Planetbase Tweaks
+   1.4.1 and reached the title.
+
+## Datacenter Factory layout (November 20, 2026)
+
+1. Replace the earlier grid/clearance approach with the Factory's existing
+   `LayoutType.Cross` and `FlagSnapComponents`, released as plugin 1.4.3.
+   The user reported that the 1.4.2 wall/entrance filter left only three
+   usable positions in an irregular L. Remove `DatacenterPlacement` entirely.
+   Vanilla now supplies four bays around a central + aisle, with its normal
+   wall limits, snapping, collision checks, and cross navigation.
+2. Real Proton compilation and ownership-preserving installation passed.
+   In a disposable copy of `save8.sav`, scanning actual placement candidates
+   found exactly four usable positions in the existing Datacenter with three
+   connections and in a fixture rotated 37 degrees with a real corridor.
+   Each quadrant accepts one rack through the Edit/placement flow; occupied
+   bays reject a fifth rack. Bay centres are approximately ±1.70125 on both
+   module-local axes, within vanilla's wall margin.
+3. A full process restart restored all nine fixture racks, including one
+   legacy off-grid rack, with unchanged IDs, positions, and partial mining
+   progress. Rack/building power remains 2/3 kW. Captures before and after
+   reload clearly show all four racks and the central aisle in the connected
+   Datacenter. Evidence is in `build/evidence/DatacenterCross/`.
+4. Both phases passed, then produced the previously observed native shutdown
+   dump after `Application quitting` and input shutdown. Its cause remains
+   uninvestigated. Physical mouse input and full mining, countdown, and robot
+   regression suites were not rerun.
+5. Removed the diagnostic DLL/path file and scratch diagnostic sources.
+   All 14 player saves/settings/profile files matched their pre-test hashes;
+   no restoration was needed. The installed DLL matches the build and its
+   recorded ownership hash. Documentation now describes the simple cross
+   layout; the earlier custom placement filter is superseded. A regular
+   Steam launch loaded only Planetbase Tweaks 1.4.3 and reached the title.
+
+## Native Windows scripts (November 21, 2026)
+
+1. Add root `install.cmd`, `uninstall.cmd`, and `build.cmd` commands backed
+   by Windows PowerShell 5.1 scripts. Discover Steam's installation and
+   library folders, or accept a game-folder argument / `PLANETBASE_DIR`.
+   Compile the same runtime sources with the .NET Framework 4 `csc.exe`,
+   with `CSC_PATH` available for an explicit compiler.
+2. Keep the pinned BepInEx 5.4.23.6 Windows x86 download and SHA256 verification.
+   Reject an incompatible game executable, a different/incomplete loader,
+   an unrecognized mod DLL, or another platform's ownership record.
+   Stage a fresh loader and complete compilation before touching the game;
+   roll back copied files and restore the previous plugin/records if
+   deployment fails. Native Windows scripts do not edit Wine overrides or
+   Steam launch options.
+3. Record installed plugin/loader hashes. Uninstall preserves preexisting
+   loaders, other mods, modified files, generated logs/configuration, and
+   saves. Retain records when shared/modified loader files remain so cleanup
+   can be retried. Validate manifest paths before removing any files.
+4. Validation: all five existing Linux script tests and 22 disposable
+   PowerShell fixture cases passed under PowerShell 7 on Linux. The fixtures
+   exercise real hashes, ZIP extraction, filesystem operations, PE checks,
+   compiler response files, Steam library-file discovery, recursive source
+   selection, repeat/update/uninstall/reinstall flows, failure handling,
+   preservation, and fresh/update rollback. They replace downloads, process/
+   registry discovery, and the compiler; they never touch the installed game.
+   All shell syntax checks and the real Proton compilation passed.
+   The actual pinned loader ZIP was separately downloaded and its checksum
+   and manifest layout checked.
+5. Native Windows PowerShell 5.1 execution, .NET Framework compilation,
+   registry discovery, `.cmd` launching, and game startup remain unverified.
+   No gameplay source, plugin version, installed plugin, player data, or
+   Steam configuration changed; gameplay testing and a new launch were not
+   needed for this addition. README and engineering/test guides now document
+   the Windows commands, prerequisites, preservation behavior, and limits.
+
+## Item art and icons (November 21, 2026)
+
+1. Inspect the installed game's native icons and diffuse/normal atlases for
+   Control Center consoles, Factory equipment, robot workshops, resource
+   crates, and bots. Replace the additions' multicolour 32px icons with
+   transparent 64px symbols using vanilla's green menu, cyan patent, and
+   teal semiconductor palette. Each reinforced item uses its corresponding
+   vanilla symbol with a small shield, rather than sharing one generic icon.
+   Datacenter and Server Rack get distinct green server symbols.
+2. Keep the rack models, their materials, size, and four-bay placement
+   unchanged, following the user's clarification. Keep both reinforced
+   machines' existing vanilla models. Reinforced semiconductor crates retain
+   the native mesh, teal casing, and normal map, with a small shield stamped
+   on a private diffuse-atlas copy instead of the added gold block.
+3. Give reinforced robots slimmer ivory shoulder plates and a narrower
+   yellow identification band, using actual console atlas swatches and
+   their matching normal map. Preserve animated torso attachment and
+   role-specific bodies. Costs, production, reinforcement identity, wear,
+   persistent type IDs, and save metadata are unchanged.
+4. Real Proton compilation and ownership-preserving installation of 1.4.4
+   passed. A disposable copy of `save8.sav` loaded. A temporary diagnostic
+   exported native/custom icons and model materials, rendered comparisons
+   at 96/64/32px in the running game, and captured enlarged ordinary and
+   reinforced resource crates. The images confirm the stock palette,
+   distinct item symbols, retained crate geometry, and shield stamp.
+   Source comparison confirms the entire rack template/material code is
+   unchanged. Evidence is under `build/evidence/ArtStyle/`.
+5. The subsequent reinforced-robot `new` test never launched: Steam held
+   the request at `KickingOtherSession` because Beat Saber was running in
+   another session. That session was preserved. Robot production, live
+   armour appearance/animation, save/reload regression, native menu clicks,
+   and a final regular Steam launch were therefore **not verified** in this
+   run. The icon/crate session had already loaded 1.4.4 and passed its
+   inspection/capture stages. Its automated exit produced the previously
+   observed native shutdown dump after `Application quitting`; no managed
+   art exception was logged. This was not investigated as a new crash cause.
+6. Removed both temporary diagnostic installations and their path files;
+   only `PlanetbaseTweaks.dll` remains in the plugin directory. All 15
+   player save/settings/profile files match their pre-test hashes.
+   The installed DLL matches the build and recorded ownership hash.
+   The playable update is installed; no Steam settings were changed.
+
+## Art guidance for future additions (November 21, 2026)
+
+The user reviewed and approved the 1.4.4 visual treatment. Added a dedicated
+art-direction section to `AGENTS.md`, covering native icon shapes/colours,
+recognizable upgrade badges, restrained model changes, matching texture/normal
+atlases, protected vanilla assets, and in-game comparisons. Linked the current
+implementation and icon preview as references, and clarified that the accepted
+rack material is not a general recipe for new items. This is documentation
+only; no rebuild, installation, or runtime tests were needed. The prior
+runtime verification limits remain as recorded above.
+
+## References
+
+- BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
+- BepInEx installation guide: https://docs.bepinex.dev/articles/user_guide/installation/index.html

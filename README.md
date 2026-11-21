@@ -1,0 +1,157 @@
+# Planetbase Tweaks
+
+A small BepInEx mod for the Steam Windows build of Planetbase, with installers
+for Windows and Linux/Proton. Gameplay has been verified on Linux/Proton;
+native Windows installation and gameplay still need confirmation.
+Press **Esc** during the new-game colony ship landing to finish the landing and
+enter gameplay. The normal ship and crew setup still runs.
+
+When a telescope detects a **sandstorm, blizzard, or solar flare**, a
+**Telescope Warnings** panel stays below the top-left colony stats until the
+hazard starts. It shows minutes and seconds at your current game speed and
+turns red for the final 30 seconds. Pausing freezes the countdown and shows
+the remaining time at normal speed.
+
+Solar flares show an **earliest** arrival because the game can postpone them
+until morning or until another hazard finishes; the panel explains when
+they are waiting. Detected warnings survive saving and reloading, even if
+the original notification has disappeared. Existing saves start tracking
+from the next successful telescope warning.
+
+Build a **Factory** to unlock the **Datacenter** in **Build Interior**. Build
+the Datacenter, then use its **Edit** menu to add **Server Racks**. New racks
+use the Factory's cross layout: **four rack bays**, one in each quarter,
+with a clear **+ shaped aisle** between them.
+Racks already in a save keep their existing positions.
+
+| Item | Metal | Bioplastic | Semiconductors | Power draw |
+| --- | ---: | ---: | ---: | ---: |
+| Datacenter | 12 | 10 | 4 | 3 kW |
+| Server Rack | 4 | 2 | 5 | 2 kW |
+
+Each rack pays **18-22 trade coins** after a full in-game day of powered
+operation. Coins go straight into the colony's normal trade balance.
+Mining pauses when the rack or Datacenter is disabled or loses power. The
+rack's mining bar and earned coins persist in the game's save.
+
+Buy the **Reinforced Robotics** patent from a trading ship (800 coins base
+value, plus the trader's commission) to unlock an endgame robot production
+chain:
+
+1. **Factory → Edit → Reinforcement Foundry:** an engineer combines
+   **1 semiconductor + 1 metal → 1 reinforced semiconductor**.
+2. **Robotics Facility → Edit → Reinforced Bot Workshop:** choose a Carrier,
+   Constructor, or Driller. Each robot consumes **1 metal + 1 bioplastic +
+   1 semiconductor + 1 reinforced semiconductor**. Constructor and Driller
+   bots also require their normal patents.
+
+Reinforced robots have ivory shoulder plates and a yellow identification band,
+with “Reinforced” in their selection panel. Their repairable condition and
+permanent integrity wear **half as fast**, giving twice the expected lifespan.
+They retain their normal jobs, speeds, and repairs; existing robots stay as
+they are. Damage from storms and solar flares is also halved, but they still
+need protection and can be destroyed.
+
+Added items use the game's icon colours: green for build menus, cyan for the
+patent, and teal for semiconductors. A small shield identifies reinforced
+items. Reinforced semiconductor crates retain the normal teal casing with
+a matching shield stamp.
+
+| Machine | Metal | Bioplastic | Semiconductors | Power draw |
+| --- | ---: | ---: | ---: | ---: |
+| Reinforcement Foundry | 2 | 1 | 1 | 1 kW |
+| Reinforced Bot Workshop | 4 | 2 | 2 | 4 kW |
+
+The foundry needs 180 seconds of engineer work per chip. Bot assembly needs
+630 seconds, 50% longer than the normal workshop, plus the chip's production.
+These are simulation seconds before the engineer's work-speed modifiers.
+Counting the reinforced chip's ingredients, each robot costs **2 metal,
+1 bioplastic, and 2 semiconductors** overall. Disabled, unstaffed, or unpowered
+machines pause production. Patent ownership, materials, robot reinforcement,
+and partial production persist across saves.
+
+Saves containing custom buildings, reinforced semiconductors, or the new
+patent require the mod. Use a save from before acquiring this content for
+vanilla play; uninstalling does not convert saves. Datacenter-only saves can
+still be prepared by recycling the Datacenters and saving to a new slot.
+
+## Windows installation
+
+Extract the **whole project folder**, close Planetbase, then double-click
+**`install.cmd`**. It finds Planetbase in Steam's registered libraries, downloads
+and verifies the pinned **BepInEx 5.4.23.6 Windows x86** loader if needed,
+builds the mod, and installs it. Launch the game normally through Steam.
+Double-click **`uninstall.cmd`** to remove it, or run `install.cmd` again to update.
+The command windows stay open so you can read the result.
+
+The scripts use Windows PowerShell 5.1 and the **.NET Framework 4 C# compiler**.
+If the compiler is missing, enable/install .NET Framework 4.8, or set `CSC_PATH`
+to a compatible `csc.exe`. No Proton, Wine override, or Steam launch-option
+change is needed for these Windows commands. Internet access is needed when
+the loader must be downloaded.
+
+If the game is not found automatically, pass the folder containing
+`Planetbase.exe`. For example, from Command Prompt in this project:
+
+```bat
+install.cmd "D:\SteamLibrary\steamapps\common\Planetbase"
+uninstall.cmd "D:\SteamLibrary\steamapps\common\Planetbase"
+```
+
+These are separate commands. You can also set `PLANETBASE_DIR` to the game
+folder or `STEAM_DIR` to a Steam installation. In PowerShell, use
+`.\install.cmd` / `.\uninstall.cmd`. Set `PLANETBASE_NO_PAUSE=1` when running
+the commands unattended.
+
+The installer builds before changing the game files. It refuses a different
+or incomplete loader and protects unrecognized or modified copies of the mod.
+Uninstall removes only recorded files whose hashes still match. It preserves
+other mods, modified files, generated logs/configuration, and saves. When
+other mods or modified loader files remain, it keeps the ownership record
+so removal can be retried later. Saves with custom content still require
+the mod, as explained above.
+
+Windows scripts use the same C# sources as the tested Proton build. Their
+file handling has been tested with disposable PowerShell fixtures on Linux;
+the native Windows compiler, Steam registry lookup, `.cmd` launchers, and
+game startup have **not** been tested on Windows.
+
+## Linux / Proton installation
+
+With Planetbase closed, run `./install.sh` from this directory to install or
+update, or `./uninstall.sh` to remove the mod.
+
+`install.sh` builds the plugin using Proton's C# compiler and installs the
+Windows x86 BepInEx 5 loader if needed. `uninstall.sh` removes this mod; it
+also removes loader files and the per-game `winhttp` override if this install
+created them and no other plugins need them. It keeps generated BepInEx logs
+and configuration and leaves modified or unrelated files in place.
+
+The scripts default to the Steam installation at
+`/home/jack/.steam/debian-installation/steamapps/common/Planetbase/` and Proton
+11.0. `STEAM_DIR`, `PLANETBASE_DIR`, `PROTON_DIR`, and `COMPAT_DIR` can override
+those paths. The Steam launch options already in use stay unchanged:
+
+```text
+WINEDLLOVERRIDES="mscoree,mshtml=" PROTON_USE_WINED3D=1 %command%
+```
+
+The plugin log is `BepInEx/LogOutput.log` in the game directory. The mod
+does not replace game assemblies or assets.
+
+## Development
+
+Code lives in `src/PlanetbaseTweaks/`, grouped under `Features/` for each
+addition. The root commands delegate to implementations in `scripts/`.
+`./build.sh` compiles all runtime C# sources into `build/PlanetbaseTweaks.dll`.
+On Windows, `build.cmd` does the same using the .NET Framework compiler;
+run `install.cmd` first to provide the loader assemblies. It accepts the same
+game-folder argument as the installer.
+
+See [the folder structure](docs/STRUCTURE.md), [the plan](docs/PLAN.md), and
+[the agent guide](AGENTS.md) before adding features. Test code belongs in
+`tests/`, and local game disassembly lives under `reference/il/`.
+Run `python3 -m unittest discover -s tests -v` for isolated script checks.
+The Windows fixture checks run when `pwsh` is available, or can be run directly
+with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\windows_scripts.Tests.ps1`
+on Windows. See [the test guide](tests/README.md) for their scope.
