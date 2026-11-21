@@ -52,7 +52,8 @@ function New-Fixture {
     $script:Running = $false
     foreach ($name in @('Assembly-CSharp', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
             'UnityEngine.InputLegacyModule', 'UnityEngine.IMGUIModule',
-            'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule')) {
+            'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule',
+            'UnityEngine.AnimationModule')) {
         Write-FixtureFile (Join-Path $script:Game "Planetbase_Data/Managed/$name.dll") 'fixture game reference'
     }
     $exe = New-Object byte[] 256
@@ -109,7 +110,7 @@ $cases = [ordered]@{
         Assert-True (@($argsFile | Where-Object { $_ -like '*.cs"' }).Count -eq 2) 'Wrong source count'
         Assert-True (@($argsFile | Where-Object { $_ -match 'Nested.cs' }).Count -eq 1) 'Nested source omitted'
         Assert-True (@($argsFile | Where-Object { $_ -match 'Excluded.cs' }).Count -eq 0) 'Test compiled'
-        Assert-True (@($argsFile | Where-Object { $_ -like '/reference:*' }).Count -eq 10) 'Wrong reference count'
+        Assert-True (@($argsFile | Where-Object { $_ -like '/reference:*' }).Count -eq 11) 'Wrong reference count'
         Install-Fixture
         Assert-True ($script:Downloads -eq 1) 'Update downloaded an existing loader'
         Invoke-TweaksUninstall $script:Game

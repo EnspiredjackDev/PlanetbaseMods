@@ -112,7 +112,8 @@ function Invoke-TweaksBuild {
     )
     foreach ($name in @('Assembly-CSharp', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
             'UnityEngine.InputLegacyModule', 'UnityEngine.IMGUIModule',
-            'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule')) {
+            'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule',
+            'UnityEngine.AnimationModule')) {
         $references += Join-Path $GameDir "Planetbase_Data/Managed/$name.dll"
     }
     foreach ($reference in $references) {

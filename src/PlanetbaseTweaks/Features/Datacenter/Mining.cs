@@ -9,7 +9,7 @@ namespace PlanetbaseTweaks
     {
         internal static ResourceAmounts Cost(int metal, int bioplastic, int semiconductors)
         {
-            var cost = new ResourceAmounts(null);
+            var cost = new ResourceAmounts();
             cost.add(ResourceTypeList.find<Metal>(), metal);
             cost.add(ResourceTypeList.find<Bioplastic>(), bioplastic);
             cost.add(ResourceTypeList.find<Semiconductors>(), semiconductors);

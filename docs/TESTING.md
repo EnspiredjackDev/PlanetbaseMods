@@ -279,6 +279,15 @@ both still and live simulation frames before attributing head/tool movement
 to shutdown. Model geometry must follow the actual animation bone, rather
 than being parented only to its skinned renderer.
 
+## Trading fleet
+
+See [the fleet test guide](../tests/TradingFleet/README.md) for pure market/save
+checks and the separately compiled runtime diagnostic. Its new/reload/old
+phases cover production and full trade integration; focused hauling and flight
+save/reload phases cover native carrier movement and animation persistence.
+Use the same protected-data procedure above. Test outcomes belong in the plan;
+the presence of this harness does not establish that a check has run.
+
 ## Screenshots and logs
 
 Launch through Steam so the user's existing options apply:

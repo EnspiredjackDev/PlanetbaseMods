@@ -1,0 +1,327 @@
+using HarmonyLib;
+using Planetbase;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Xml;
+using UnityEngine;
+using Module = Planetbase.Module;
+
+namespace PlanetbaseTweaks
+{
+    internal static partial class TradingFleet
+    {
+        internal static OwnedTradingShip Native(FleetShipState ship)
+        {
+            return ship.NativeShipId < 0 ? null : Ship.find(ship.NativeShipId) as OwnedTradingShip;
+        }
+
+        internal static bool Tradeable(ResourceType type)
+        {
+            return type != null && !type.isInmaterial() && type.getValue() > 0;
+        }
+
+        internal static string Build(Module port)
+        {
+            if (!HasShipbuilding()) return "Acquire the Orbital Shipbuilding patent first.";
+            if (!Operational(port)) return "The Trading Port must be built, enabled and powered.";
+            if (AtPort(port.getId()) != null || port.getTargeterCount() > 0)
+                return "This Trading Port is occupied.";
+            var ship = new FleetShipState {
+                Id = IdGenerator.getInstance().generate(),
+                Style = UnityEngine.Random.Range(0, OwnedTradingShip.StyleCount),
+                Seed = UnityEngine.Random.Range(1, Int32.MaxValue),
+                PortId = port.getId(), Phase = FleetPhase.LoadingParts, Order = BuildRecipe()
+            };
+            Ships.Add(ship);
+            OwnedTradingShip.CreateDocked(ship, port);
+            TradingCargo.Begin(ship);
+            return null;
+        }
+
+        internal static string Dispatch(FleetShipState ship, List<TradeCargo> exports,
+            int fuel, int commission, string buyType, int buyPercent)
+        {
+            if (ship == null || !Ships.Contains(ship) || ship.Phase != FleetPhase.Docked)
+                return "Select a docked ship that is ready for cargo.";
+            if (!Operational(Port(ship.PortId)) || Native(ship) == null)
+                return "The ship needs an operational Trading Port.";
+            if (fuel < TradingMarket.MinFuel || fuel > TradingMarket.MaxFuel
+                || commission < 0 || commission > 50 || commission % 5 != 0
+                || (buyPercent != 0 && buyPercent != 50 && buyPercent != 100))
+                return "Choose 1–6 fuel, 0–50% commission, and a 0%, 50% or 100% purchase budget.";
+            if (exports == null || exports.Count > TradingMarket.Capacity)
+                return "Choose export cargo first.";
+            var order = new List<TradeCargo>();
+            int count = 0;
+            foreach (var item in exports)
+            {
+                if (item == null || item.Count < 0 || item.Count > TradingMarket.Capacity)
+                    return "Invalid cargo quantity.";
+                if (item.Count == 0) continue;
+                var type = ResourceTypeList.find(item.Type);
+                if (!Tradeable(type) || type is SolidRocketFuel)
+                    return "Choose physical export goods; reserve rocket fuel in the fuel selector.";
+                count += item.Count;
+                if (count > TradingMarket.Capacity) return "The hold takes at most 30 units.";
+                // Use native prices and actual delivered subtypes, never UI-supplied values.
+                var existing = order.Find(c => c.Type == item.Type);
+                if (existing == null) order.Add(Line(type, item.Count));
+                else existing.Count += item.Count;
+            }
+            if (count == 0) return "Choose at least one unit of export cargo.";
+            var target = String.IsNullOrEmpty(buyType) ? null : ResourceTypeList.find(buyType);
+            if (buyPercent > 0 && !Tradeable(target))
+                return "Choose a resource to buy with the sale proceeds.";
+            order.Add(Line(ResourceTypeList.find<SolidRocketFuel>(), fuel));
+            // Dispatch reserves only currently available goods; assembly can wait
+            // for manufacturing. Once reserved, carriers handle the physical move.
+            foreach (var item in order)
+                if (TradingCargo.Available(ResourceTypeList.find(item.Type)) < item.Count)
+                    return "Not enough available " + ResourceTypeList.find(item.Type).getNamePlural() + ".";
+            ship.Fuel = fuel;
+            ship.Commission = commission;
+            ship.BuyType = target == null ? "" : target.GetType().Name;
+            ship.BuyPercent = buyPercent;
+            ship.Order = order;
+            ship.Phase = FleetPhase.LoadingCargo;
+            TradingCargo.Begin(ship);
+            return null;
+        }
+
+        internal static string Cancel(FleetShipState ship)
+        {
+            if (ship == null || !Ships.Contains(ship)
+                || (ship.Phase != FleetPhase.LoadingCargo && ship.Phase != FleetPhase.LoadingParts))
+                return "Only a loading order can be cancelled.";
+            var port = Port(ship.PortId);
+            if (port == null || Native(ship) == null)
+                return "Wait until a Trading Port is available to return the loaded materials.";
+            bool assembly = ship.Phase == FleetPhase.LoadingParts;
+            TradingCargo.Cancel(ship);
+            ReturnGoods(ship, 100);
+            if (ship.Cargo.Count > 0)
+                return "Some cargo could not be returned; the ship retains it for recovery.";
+            ship.Order.Clear();
+            if (assembly)
+            {
+                var native = Native(ship);
+                Ships.Remove(ship); // Destruction callback cannot resurrect a cancelled frame.
+                if (native != null) native.destroy();
+            }
+            else
+            {
+                ship.Phase = FleetPhase.Docked;
+                ship.Report = "Loading cancelled; delivered goods returned at the port.";
+            }
+            return null;
+        }
+
+        internal static void Tick(float timeStep)
+        {
+            if (timeStep <= 0 || Single.IsNaN(timeStep) || Single.IsInfinity(timeStep)) return;
+            foreach (var ship in Ships.ToArray())
+            {
+                if (ship.Phase == FleetPhase.Trading)
+                {
+                    ship.Remaining = Mathf.Max(0f, ship.Remaining - timeStep);
+                    if (ship.Remaining <= 0) CompleteVoyage(ship);
+                    continue;
+                }
+                if (ship.Phase == FleetPhase.Waiting)
+                {
+                    var arrival = FreePort();
+                    if (arrival != null && !DisasterManager.getInstance().anyInProgress())
+                    {
+                        ship.Phase = FleetPhase.Landing;
+                        OwnedTradingShip.CreateLanding(ship, arrival);
+                    }
+                    continue;
+                }
+                var port = Port(ship.PortId);
+                if (Native(ship) == null)
+                {
+                    // An unbuilt frame or grounded vessel retains its delivered
+                    // materials/progress if its former port was destroyed.
+                    var replacement = FreePort();
+                    if (replacement == null) continue;
+                    OwnedTradingShip.CreateDocked(ship, replacement);
+                    port = replacement;
+                    if (ship.Phase == FleetPhase.LoadingParts || ship.Phase == FleetPhase.LoadingCargo)
+                        TradingCargo.Begin(ship);
+                }
+                if (!Operational(port))
+                {
+                    if ((ship.Phase == FleetPhase.LoadingParts || ship.Phase == FleetPhase.LoadingCargo)
+                        && Native(ship).getNeededProducts() != null)
+                        TradingCargo.Cancel(ship);
+                    continue;
+                }
+                switch (ship.Phase)
+                {
+                    case FleetPhase.LoadingParts:
+                    case FleetPhase.LoadingCargo:
+                        ship.ReservationDelay -= timeStep;
+                        if (ship.ReservationDelay <= 0f)
+                        {
+                            TradingCargo.Reconcile(ship);
+                            ship.ReservationDelay = 1f;
+                        }
+                        if (TradingCargo.IsComplete(ship))
+                        {
+                            TradingCargo.Cancel(ship);
+                            if (ship.Phase == FleetPhase.LoadingParts)
+                            {
+                                ship.Cargo.Clear();
+                                ship.Order.Clear();
+                                ship.Phase = FleetPhase.Building;
+                                ship.Progress = 0f;
+                            }
+                            else StartVoyage(ship);
+                        }
+                        break;
+                    case FleetPhase.Building:
+                        ship.Progress = Mathf.Min(1f, ship.Progress + timeStep /
+                            (AssemblyDays * EnvironmentManager.getInstance().getTime1Day()));
+                        if (ship.Progress >= 1f)
+                        {
+                            ship.Phase = FleetPhase.Docked;
+                            ship.Report = "Assembly complete. Choose cargo and fuel for the first voyage.";
+                        }
+                        break;
+                    case FleetPhase.Unloading:
+                        if (!Native(ship).isLanded()) break;
+                        ReturnGoods(ship, 1);
+                        if (ship.Cargo.Count == 0)
+                        {
+                            if (ship.Coins > 0)
+                            {
+                                Resource.addInmaterialResource(new ResourceAmount(
+                                    ResourceTypeList.find<Coins>(), ship.Coins));
+                                ship.Coins = 0;
+                            }
+                            ship.Phase = FleetPhase.Docked;
+                        }
+                        break;
+                }
+            }
+        }
+
+        private static Module FreePort()
+        {
+            return Ports().FirstOrDefault(p => Operational(p) && p.getTargeterCount() == 0
+                && AtPort(p.getId()) == null);
+        }
+
+        private static void ReturnGoods(FleetShipState ship, int maximum)
+        {
+            var native = Native(ship);
+            if (native == null) return;
+            // Lay crates outside the native ship's navigation blocker, where
+            // carriers can collect them even while the vessel stays docked.
+            for (int unit = 0; unit < maximum && ship.Cargo.Count > 0; unit++)
+            {
+                int index = ship.Cargo.Sum(c => c.Count);
+                float angle = index * 2.39996323f;
+                float radius = native.getRadius() + 1.8f + (index % 3) * .7f;
+                var position = native.getPosition() + new Vector3(
+                    Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                position.y = TerrainGenerator.getInstance().getFloorHeight();
+                if (TradingCargo.ReturnCargo(ship, position, 1) == 0) break;
+            }
+        }
+
+        private static void StartVoyage(FleetShipState ship)
+        {
+            int fuel = ship.Cargo.Where(c => c.Type == typeof(SolidRocketFuel).Name).Sum(c => c.Count);
+            if (fuel != ship.Fuel) throw new InvalidOperationException("Trading Fleet fuel manifest mismatch.");
+            ship.Cargo.RemoveAll(c => c.Type == typeof(SolidRocketFuel).Name);
+            ship.Order.Clear();
+            ship.Remaining = ship.Fuel * EnvironmentManager.getInstance().getTime1Day();
+            ship.Phase = FleetPhase.Departing;
+            Native(ship).BeginDeparture();
+        }
+
+        private static void CompleteVoyage(FleetShipState ship)
+        {
+            var target = String.IsNullOrEmpty(ship.BuyType) ? null : ResourceTypeList.find(ship.BuyType);
+            var quote = TradingMarket.Resolve(ship.Cargo, ship.Fuel, ship.Commission,
+                unchecked(ship.Seed + ship.Voyages * 104729), ship.BuyType,
+                Tradeable(target) ? target.getValue() : 0, ship.BuyPercent);
+            // Resolve once, store the result before requesting a landing. Reloads
+            // during waiting/landing/unloading do not run the market again.
+            ship.Cargo = quote.Cargo;
+            ship.Coins = quote.Coins;
+            ship.Voyages++;
+            ship.Remaining = 0;
+            ship.Phase = FleetPhase.Waiting;
+            ship.Report = "Voyage " + ship.Voyages + ": sold " + quote.Sold + " units for "
+                + quote.Gross + " coins; returning " + quote.Coins + " coins and "
+                + ship.Cargo.Sum(c => c.Count) + " units of purchases / unsold cargo.";
+        }
+
+        internal static void OnLanded(FleetShipState ship)
+        {
+            if (ship.Phase == FleetPhase.Landing)
+                ship.Phase = FleetPhase.Unloading;
+        }
+
+        internal static void OnDeparted(FleetShipState ship)
+        {
+            ship.NativeShipId = -1;
+            ship.PortId = -1;
+            if (ship.Phase == FleetPhase.Departing)
+                ship.Phase = FleetPhase.Trading;
+        }
+
+        internal static void OnPortLost(FleetShipState ship)
+        {
+            TradingCargo.Cancel(ship);
+            ship.NativeShipId = -1;
+            ship.PortId = -1;
+            if (ship.Phase == FleetPhase.Departing) ship.Phase = FleetPhase.Trading;
+            else if (ship.Phase == FleetPhase.Landing || ship.Phase == FleetPhase.Unloading)
+                ship.Phase = FleetPhase.Waiting;
+        }
+    }
+
+    [HarmonyPatch(typeof(Ship), "updateAll")]
+    internal static class TradingFleetUpdate
+    {
+        // Native ship callbacks must settle before another port is assigned.
+        [HarmonyPriority(Priority.Last)]
+        private static void Postfix(float timeStep)
+        {
+            TradingFleet.Tick(timeStep);
+        }
+    }
+
+    [HarmonyPatch(typeof(Colony), "serialize")]
+    internal static class TradingFleetSerialize
+    {
+        private static void Postfix(XmlNode rootNode, string name)
+        {
+            TradingFleetSave.Write(rootNode[name], TradingFleet.Ships);
+        }
+    }
+
+    [HarmonyPatch(typeof(Colony), "deserialize")]
+    internal static class TradingFleetDeserialize
+    {
+        private static void Postfix(XmlNode node)
+        {
+            var ships = TradingFleetSave.Read(node);
+            TradingFleet.Ships.Clear();
+            TradingFleet.Ships.AddRange(ships);
+        }
+    }
+
+    [HarmonyPatch(typeof(GameStateGame), "destroy")]
+    internal static class TradingFleetReset
+    {
+        private static void Postfix()
+        {
+            TradingFleet.Ships.Clear();
+        }
+    }
+}

@@ -50,7 +50,7 @@ large refactor, or endgame redesign without a reason.
 
 Verified baseline: Planetbase **1.4.2**, a **32-bit Windows Unity Mono** game,
 Unity **2022.3.62f2**, BepInEx **5.4.23.6 Windows x86**, Proton **11.0**, and
-Planetbase Tweaks **1.4.4**. The loader's log may describe the OS as Bits64;
+Planetbase Tweaks **1.5.0**. The loader's log may describe the OS as Bits64;
 `file Planetbase.exe` identifies the game executable as PE32/i386. Choose the
 loader architecture for the game executable.
 
@@ -74,6 +74,7 @@ Wine override or overwrite the launch options to enable the loader.
 | `src/PlanetbaseTweaks/Features/Datacenter/` | Building types, patches, mining, and generated art |
 | `src/PlanetbaseTweaks/Features/HazardCountdown/` | Telescope warning capture, countdown HUD, and detection persistence |
 | `src/PlanetbaseTweaks/Features/ReinforcedRobots/` | Trading patent, reinforced chip production, robot identity/wear, and armour |
+| `src/PlanetbaseTweaks/Features/TradingFleet/` | Owned ships, trade ports, cargo logistics, market, production, UI, and persistence |
 | `build.sh`, `install.sh`, `uninstall.sh` | Convenient root entry points; delegate to `scripts/` |
 | `scripts/build.sh` | Recursively compiles runtime C# sources into `build/PlanetbaseTweaks.dll` |
 | `scripts/install.sh` | Builds and installs, verifies loader hashes, records ownership and plugin hash |
@@ -292,6 +293,59 @@ returns. Component prefab overrides include the `Prefab` prefix, e.g.
 Acquired custom patents also require the mod even after recycling machines.
 Do not suggest that recycling buildings alone prepares these saves for
 uninstalling; use a save from before the custom content/patent was acquired.
+
+### Player trading fleet
+
+The endgame chain adds `TechOrbitalShipbuilding`, `TechSolidPropellant`,
+`RocketParts`, `SolidRocketFuel`, `RocketPartsWorkshop`, `SolidFuelPress`,
+and `ModuleTypeTradingPort`. These and `OwnedTradingShip` are persistent type
+IDs. Costs, player instructions and initial balance are in README and
+`docs/features/TradingFleet.md`; current verification is in the plan.
+
+- Ports reuse the size-4 Starport shell but omit `FlagStarport` and
+  `FlagLandingPad`, excluding all vanilla arrivals. Their actual draw is 8 kW.
+  Owned ships explicitly choose operational custom ports, reserve them through
+  native targeters, and wait in orbit if all are unavailable. Guard recycling
+  both when showing its button and at confirmation because a return may reserve
+  a port while a dialog is open.
+- Ships use the six native large merchant prefabs. Save their chosen style;
+  do not reroll it during creation of a returning native actor. A durable fleet
+  ID is distinct from the current native ship ID. Native actors disappear
+  during trips, but the colony fleet record retains cargo and progress.
+- `OwnedTradingShip` inherits `MerchantShip` for vanilla carrier compatibility.
+  Reverse patches call the exact `LandingShip` behavior without NPC stock,
+  automatic delivery, refunds, or departure. Custom factories restore both
+  native ship serialization and `Serialization.deserializeSelectable` references
+  before carrier interactions load. Do not replace a loaded local actor with
+  a new ID; reservations and interactions refer to its native ID.
+- `TradingCargo` reserves real resources through `Resource.markForTrading`.
+  Only actual arrival consumes a crate and records delivered cargo. Receipts
+  preserve type, subtype, condition (`TradeCargo.Durability`) and the distinct
+  native durability enum (`NativeDurability`). Cancellation clears reservations
+  and returns receipts; it must never destroy a carrier's still-attached crate.
+  Paused/unavailable fleet work must not hide ordinary trader hauling.
+- Fleet metadata lives in optional `tweaks-trading-fleet` under the colony node.
+  Native ship state and presentation remain on each native ship node. The pure
+  codec stages writes atomically and rejects invalid/duplicate identities.
+  Old saves without fleet metadata start with no ships.
+- The deterministic market resolves once when a trading timer ends. Its result
+  replaces the export manifest before waiting for a port. Unloading removes one
+  receipt per physical spawn and credits pending coins once, after doors open.
+  Do not rerun the quote on landing/load or infer payouts from an empty hold.
+- `TradingFleetUi` uses native windows, action menus, amount selectors and
+  pagination. Draft choices are local until Dispatch validates them; saved
+  voyage settings remain fixed while away. Preserve native input exclusion.
+- The two-metal rocket-parts recipe needs scoped quantity/delivery checks:
+  vanilla treats ingredient lists as sets when deciding whether it can produce.
+  The native consumption loop removes one crate for each repeated recipe entry.
+- Ship gear/door pose and active/queued animation state persist separately from
+  the simulation timer. The runtime build therefore references
+  `UnityEngine.AnimationModule.dll` on both platforms.
+
+Use `tests/TradingFleet/README.md` for the retained pure tests and diagnostic
+phases. All test helpers remain outside runtime sources and must be removed
+from the installed plugin directory after testing. Existing custom patents,
+fleet resources and fleet records require the mod even after ports are recycled.
 
 ## Art direction
 

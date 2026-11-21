@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.4.4")]
+    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.5.0")]
     public sealed class Tweaks : BaseUnityPlugin
     {
         private void Awake()
@@ -17,6 +17,7 @@ namespace PlanetbaseTweaks
             Logger.LogInfo("Intro skip ready; press Escape during the colony ship landing");
             Logger.LogInfo("Telescope hazard countdowns ready");
             Logger.LogInfo("Reinforced Robotics patent and production ready");
+            Logger.LogInfo("Trading fleet, shipbuilding and solid propellant ready");
         }
     }
 }

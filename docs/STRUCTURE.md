@@ -19,6 +19,7 @@ planetbaseMods/
 │       ├── Shared/
 │       │   └── ItemIcons.cs          # native-style symbols and reinforcement badges
 │       └── Features/
+│           ├── TradingFleet/        # ports, production, native ships, cargo, market, UI and saves
 │           ├── IntroSkip/
 │           │   └── IntroSkip.cs
 │           ├── HazardCountdown/
@@ -47,6 +48,7 @@ planetbaseMods/
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
 │   ├── README.md                    # test/harness conventions
+│   ├── TradingFleet/               # pure market/save tests and separate runtime diagnostic
 │   ├── ReinforcedRobots/
 │   │   └── RuntimeChecks.cs          # explicitly compiled diagnostic plugin
 │   ├── test_scripts.py              # isolated Linux script checks

@@ -47,6 +47,7 @@ STEAM_COMPAT_DATA_PATH="$compat_dir" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.IMGUIModule.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.TextRenderingModule.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.PhysicsModule.dll")" \
+    "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.AnimationModule.dll")" \
     "${sources[@]}"
 
 echo "Built $project_dir/build/PlanetbaseTweaks.dll"

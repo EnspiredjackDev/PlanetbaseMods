@@ -156,7 +156,9 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
         var workshopType = ComponentTypeList.find("ReinforcedBotWorkshop");
         var patent = TechList.find("TechReinforcedRobotics");
         Check(chip != null && foundryType != null && workshopType != null && patent != null, "content registered");
-        Check(chip.getTypeIndex() == ResourceTypeList.getCount() - 1, "resource has unique appended index");
+        Check(chip.getTypeIndex() >= 0 && chip.getTypeIndex() < ResourceTypeList.getCount()
+            && ResourceTypeList.get().Count(t => t.getTypeIndex() == chip.getTypeIndex()) == 1,
+            "resource has unique valid index with other custom resources registered");
         Check(ManufactureLimits.getInstance().getResourceLimit(chip) != null, "reinforced chip manufacture limit");
         Check(!TechManager.getInstance().isAcquired(patent), "patent starts locked");
         Check(foundryType.getRequiredTech() == patent && workshopType.getRequiredTech() == patent, "both machines require patent");

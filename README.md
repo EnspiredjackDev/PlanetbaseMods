@@ -70,8 +70,50 @@ Counting the reinforced chip's ingredients, each robot costs **2 metal,
 machines pause production. Patent ownership, materials, robot reinforcement,
 and partial production persist across saves.
 
-Saves containing custom buildings, reinforced semiconductors, or the new
-patent require the mod. Use a save from before acquiring this content for
+Build your own endgame **trading fleet**:
+
+1. Buy **Orbital Shipbuilding** (1,600 coins base value) and **Solid Propellant**
+   (1,200), plus the visiting merchant's usual commission.
+2. In a **Factory**, build a **Rocket Parts Workshop** and **Solid Fuel Press**.
+   Engineers make parts from **2 metal + 1 semiconductor + 1 bioplastic**, and
+   fuel from **1 metal + 1 bioplastic + 1 medicinal plant**.
+3. After building a **Starport**, build a **Trading Port** from Build Exterior.
+   Select it and choose **Manage fleet → Shipbuilding**. A ship needs
+   **12 rocket parts + 10 metal + 6 bioplastic + 8 semiconductors** and two
+   powered colony days of assembly after the materials arrive.
+4. In **Manage fleet**, select a completed ship and choose up to **30 export
+   units**, **1–6 fuel**, and **0–50% selling commission**. Each fuel unit funds
+   one colony day of trading. Higher commission earns more per sold unit but
+   reduces the chance of selling it. Unsold cargo comes home.
+5. Choose a resource to buy with **0%, 50%, or 100%** of the proceeds, or return
+   only coins. Purchases cost the normal resource value plus 15% and share the
+   hold with unsold cargo. Unspent proceeds return as normal trade coins.
+6. Choose **Dispatch**. Colonists and carrier bots haul the requested goods and
+   fuel to the ship. Loading can be cancelled; delivered goods are returned.
+   The ship launches when loading finishes and the port is operational.
+
+| Fleet building | Metal | Bioplastic | Semiconductors | Power |
+| --- | ---: | ---: | ---: | ---: |
+| Trading Port | 30 | 20 | 12 | 8 kW |
+| Rocket Parts Workshop | 6 | 4 | 3 | 3 kW |
+| Solid Fuel Press | 4 | 4 | 2 | 2 kW |
+
+Parts take 360 engineer-work seconds; fuel takes 240, before work-speed
+modifiers. Assembly and loading pause when the port is disabled or unpowered.
+Ships keep their randomly selected native merchant appearance permanently.
+They use only Trading Ports and may return to a different available port.
+If no operational port is free, they wait in orbit with their goods and coins.
+Ordinary visiting ships keep using the regular landing pads and Starports.
+Landing and departure wait for disasters to clear.
+
+The fleet, cargo, assembly progress, voyage timers, and market outcomes persist
+across saves. Reloading does not reroll a voyage or pay its proceeds again.
+Select any Trading Port to inspect all ships, including those away trading.
+Recipes and market rates are an initial endgame balance pass.
+Fuel is spent on every voyage; small or low-value loads may not cover its cost.
+
+Saves containing custom buildings, reinforced semiconductors, rocket parts,
+fuel, owned ships, or any custom patent require the mod. Use a save from before acquiring this content for
 vanilla play; uninstalling does not convert saves. Datacenter-only saves can
 still be prepared by recycling the Datacenters and saving to a new slot.
 

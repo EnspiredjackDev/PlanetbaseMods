@@ -348,6 +348,94 @@ rack material is not a general recipe for new items. This is documentation
 only; no rebuild, installation, or runtime tests were needed. The prior
 runtime verification limits remain as recorded above.
 
+## Player trading fleet (November 21, 2026)
+
+1. Released and installed **1.5.0** with Orbital Shipbuilding / Solid Propellant
+   patents, Factory rocket-part and fuel production, a separate Trading Port,
+   and reusable owned ships. The [feature guide](features/TradingFleet.md) and
+   README record costs, recipes and the initial endgame balance pass. The port
+   uses the native Starport shell, draws 8 kW, and excludes vanilla arrivals.
+2. Ships retain one randomly chosen native large merchant style. Native carriers
+   and colonists haul assembly materials, exports and fuel. The 30-unit hold and
+   separate 1–6-unit fuel reserve constrain voyages; fuel buys one trading colony
+   day per unit. Commission raises sale price while reducing sell-through.
+   Optional purchases spend 0/50/100% of proceeds, within remaining hold capacity;
+   unsold goods and unspent coins return. No proceeds are credited in orbit.
+3. A colony-level fleet record persists while native actors are away. Returning
+   ships reserve any available operational custom port, wait if none is free,
+   and unload only after landing/door readiness. Native actor factories and
+   selectable references preserve local IDs and carrier targets across loading.
+   Ship gear, pose and active/queued animation clocks also persist; callbacks
+   are not replayed by restoration. Recycling rechecks occupied ports at final
+   confirmation. Existing custom saves still require the mod.
+4. Real Proton compilation passed, including an explicit **C# 5** build with
+   warnings treated as errors. Added the animation module reference to both
+   platform build scripts. Five isolated Linux script checks and all **22**
+   Windows PowerShell fixture cases passed (portable PowerShell on Linux).
+   Native Windows compilation/startup remain unverified. Removed ambiguous null
+   constructor calls; the existing Datacenter helper has equivalent behavior.
+5. The real market/codec sources passed **208,524** assertions and **38** separate-
+   process persistence assertions. Checks cover deterministic quotes, commission
+   and duration effects, purchase budgets, capacity/value conservation, stable
+   results across stack splits/reordering, subtype/condition/native-durability
+   preservation, every fleet phase, duplicate IDs, nonfinite values, atomic
+   rejected writes and culture independence. Evidence and source hashes are in
+   `build/tests/TradingFleet/run-1i47vj4v/`.
+6. Disposable new-colony tests passed native patent delivery and locked/unlocked
+   Factory menus; both recipes; rejection of one-metal underpayment; engineer
+   work, power/disable pauses, exact inputs/output, costs and actual port draw.
+   All six native styles instantiated. Ship orders consumed physical reserved
+   crates once, cancellation refunded delivered cargo, assembly paused/resumed,
+   native departure worked, and the Esc landing skip still completed. Some
+   construction/work/arrival setup was controlled by diagnostics; it was not a
+   physical mouse or long-term colony logistics test.
+7. A fresh process restored three saved ships in building/loading/trading phases
+   with exact IDs, style, seed, progress, manifests, patents, machine inputs and
+   balances. A copied existing `save10.sav` loaded without free ships or patents.
+   Return tests blocked every custom port while ordinary pads remained available,
+   verified waiting without payment/rerolls, then freed a different custom port.
+   Native landing returned exactly 18 coins and two unsold crates for that saved
+   fixture. A second, explicitly controlled seed case verified positive purchases,
+   half-proceeds budgeting, physical imports, closed-door gating and no duplicate
+   coins/crates/models across repeated updates.
+8. Separate real-time hauling tests observed native pickup, movement, unload and
+   consumption: Carrier bots delivered exports/fuel over 7–9 metres, an ordinary
+   NPC trader received cargo concurrently, and a disabled port did not starve
+   other trade work. Cancellation during pickup released the still-physical crate,
+   and native AI recovered it. The final combined run also observed Worker
+   colonists completing these jobs. No test calls forced those hauling actions;
+   flat fixture sites, a native Airlock prerequisite and scoped power were supplied.
+9. A second fresh-process fixture saved four native states: Landing, OpeningDoor,
+   ClosingDoor and TakingOff. All restored IDs, model/style, exact pose, animation
+   clocks, gear, velocity, state timers, pad targeters, engine emission and navigation
+   blockers matched. The four flights completed with exactly two landing and two
+   departure callbacks, no load-time callbacks, duplicates or stale reservations.
+10. Actual game captures established native fleet-window readability and transparent
+    64px/32px icon treatment beside the vanilla sources. Crate comparisons retain
+    the native geometry, palette and surface detail with small identification marks.
+    Evidence is under `build/evidence/TradingFleet/`. Full manual mouse workflows,
+    every ship style/camera angle, detailed machine-trim inspection, and long-term
+    profitability/throughput balance remain player-validation areas. The complete
+    old countdown, Datacenter and reinforced-bot regression suites were not rerun.
+11. The final combined **reload** run, focused **hauling**, and **flight-save /
+    flight-reload** phases all passed. Earlier harness failures were corrected:
+    a wrong prerequisite API, unsuitable terrain/cache samples, a missing vanilla
+    Airlock category, a too-large artificial flight timestep, and an overstrict
+    bot-only observer that rejected legitimate human hauling. These are retained
+    as diagnostic lessons rather than silently counted as gameplay passes.
+12. Removed the explicitly tracked diagnostic DLL/path file. All **16** player
+    save/settings/profile files matched their pre-test hashes without restoration;
+    no unexpected files were created there. Only `PlanetbaseTweaks.dll` remains
+    installed, and its hash matches both the build and ownership record. Automated
+    exits again produced native dumps after `Application quitting`; one earlier
+    test process stalled after shutdown and was terminated. The pre-existing native
+    shutdown issue was not diagnosed as a new mod failure.
+
+A final regular Steam launch loaded only Planetbase Tweaks **1.5.0**, reached
+`GameStateTitle`, and logged no managed exception. The game is left at the title
+screen ready for normal play. Player-file and installed ownership hashes were
+checked again after that launch.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
