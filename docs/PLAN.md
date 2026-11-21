@@ -436,6 +436,33 @@ A final regular Steam launch loaded only Planetbase Tweaks **1.5.0**, reached
 screen ready for normal play. Player-file and installed ownership hashes were
 checked again after that launch.
 
+## Git update commands (November 21, 2026)
+
+1. Add `update.sh` for Linux/Proton and `update.cmd` for Windows, with
+   implementations under `scripts/`. Require a clean Git clone, a branch
+   with an upstream, and a closed game; pull with fast-forward only and
+   leave merging/stashing to the user.
+2. Build and replace the plugin through the existing ownership-preserving
+   installer. Record the successfully installed Git revision alongside its
+   DLL hash. The first run synchronizes the installation; matching later
+   runs skip rebuilding. A manual pull, missing DLL, ordinary manual install,
+   or failed installation is handled on the next invocation. Newly pulled
+   installer code runs immediately, and installation failure never marks
+   the new revision as installed.
+3. Validation: 27 Python integration tests passed, including 20 updater cases
+   across Bash and portable PowerShell, six Linux script/ownership cases,
+   and the existing Windows suite containing 22 fixture cases. Local Git
+   remotes exercise pulls, self-updates, retries, no-op updates, dirty/staged/
+   untracked files, running-game refusal, divergence, failed fetches, missing
+   upstreams, detached checkouts, ZIP folders and manual pulls. A separate
+   Linux case connects the updater to the real installer with fake Proton
+   and verifies ownership hashes and modified-plugin protection. Shell syntax
+   checks passed.
+4. All tests use disposable repositories and game folders. No gameplay code,
+   installed mod, player data, Steam options, or Proton registry changed.
+   Native Windows PowerShell 5.1 / `.cmd` execution and installation on Windows
+   remain unverified; gameplay tests and a fresh game launch were not needed.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

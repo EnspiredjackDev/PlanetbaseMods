@@ -27,7 +27,7 @@ class ScriptTests(unittest.TestCase):
         self.project = self.base / "project with spaces"
         self.project.mkdir()
         shutil.copytree(PROJECT / "scripts", self.project / "scripts")
-        for name in ("build.sh", "install.sh", "uninstall.sh"):
+        for name in ("build.sh", "install.sh", "uninstall.sh", "update.sh"):
             shutil.copy2(PROJECT / name, self.project / name)
         source = self.project / "src/PlanetbaseTweaks"
         (source / "Features/NewFeature").mkdir(parents=True)
@@ -178,6 +178,33 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(self.plugin.read_bytes(), b"modified by someone else")
         self.assertTrue(self.registry.exists())
         self.assertTrue(self.core.exists())
+
+    def test_updater_uses_installer_ownership_and_protects_modified_plugin(self):
+        def git(*args):
+            result = subprocess.run(
+                ["git", "-c", "user.name=Fixture", "-c",
+                 "user.email=fixture@example.invalid", *args],
+                cwd=self.project, env=self.env, text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            return result.stdout.strip()
+
+        (self.project / ".gitignore").write_text("/build/\n")
+        git("init", "-b", "main")
+        git("add", ".")
+        git("commit", "-m", "Installer fixture")
+        remote = self.base / "local remote.git"
+        git("init", "--bare", str(remote))
+        git("remote", "add", "origin", str(remote))
+        git("push", "-u", "origin", "main")
+        self.run_script("update.sh")
+        self.assertEqual(self.plugin.read_bytes(), PLUGIN_BYTES)
+        self.assertIn("source_revision=" + git("rev-parse", "HEAD"), self.marker.read_text())
+        self.assertIn(hashlib.sha256(PLUGIN_BYTES).hexdigest(), self.marker.read_text())
+        self.assertIn("already up to date", self.run_script("update.sh"))
+        self.plugin.write_bytes(b"modified by someone else")
+        self.run_script("update.sh", expected=1)
+        self.assertEqual(self.plugin.read_bytes(), b"modified by someone else")
 
 
 if __name__ == "__main__":

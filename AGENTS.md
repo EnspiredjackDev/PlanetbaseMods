@@ -15,8 +15,8 @@ or installed plugin still matches.
    feature being changed. For visual additions, also follow **Art direction**
    below. Before runtime tests, read
    [the testing runbook](docs/TESTING.md) for harness recipes and known traps.
-2. Check for existing user edits. This workspace currently has no `.git`
-   directory; do not assume Git can restore a file.
+2. Check for existing user edits with `git status`. This workspace is now a
+   Git checkout; preserve unrelated staged, unstaged, and untracked work.
 3. Check whether Planetbase is running before installing, removing plugins,
    or starting an automated game session. Preserve the user's active session.
 4. Make a focused change, build it, and test the actual behavior in a disposable
@@ -79,6 +79,7 @@ Wine override or overwrite the launch options to enable the loader.
 | `scripts/build.sh` | Recursively compiles runtime C# sources into `build/PlanetbaseTweaks.dll` |
 | `scripts/install.sh` | Builds and installs, verifies loader hashes, records ownership and plugin hash |
 | `scripts/uninstall.sh` | Removes recorded, unmodified files while preserving unrelated mods |
+| `update.sh`, `update.cmd`, `scripts/update.sh`, `scripts/update.ps1` | Fast-forward pull and install; skip matching successfully installed revisions |
 | `build.cmd`, `install.cmd`, `uninstall.cmd` | Windows entry points, delegating to PowerShell scripts |
 | `scripts/windows-common.ps1` | Windows PowerShell 5.1 build, Steam library discovery, loader ownership |
 | `README.md` | Player instructions, costs, controls, save compatibility |
@@ -97,7 +98,7 @@ the save IDs. Avoid rebuilding a flat collection of files at the project root.
 From the workspace:
 
 ```bash
-for script in build.sh install.sh uninstall.sh scripts/*.sh; do bash -n "$script"; done
+for script in build.sh install.sh uninstall.sh update.sh scripts/*.sh; do bash -n "$script"; done
 ./build.sh
 ./install.sh
 ./uninstall.sh
@@ -489,6 +490,14 @@ Use `./install.sh` to update the playable copy. Manually copying a new DLL into
 `plugins` leaves the recorded hash stale, causing later install/uninstall
 operations to treat the file as unrecognized. Investigate such a mismatch;
 do not bypass it by deleting arbitrary files.
+
+`./update.sh` / `update.cmd` pull the current branch's upstream before using the
+installer. They require a clean Git clone and a closed game. Successful updates
+append `source_revision` to the install record; both revision and actual DLL
+hash must match to skip installation. An absent/stale revision retries installation
+even after an earlier successful pull followed by a failed build. Use the normal
+installer for local edits without pulling. Test updater changes with
+`tests/test_updates.py` (local remotes, no real game or GitHub access).
 
 Keep the installer's pinned loader version, download checksum verification,
 and preservation of unrelated files. Uninstallation keeps other plugins'

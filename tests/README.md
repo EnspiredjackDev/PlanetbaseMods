@@ -51,6 +51,17 @@ archive checksums, incompatible executables, and manifest traversal protection.
 These tests do not establish that native Windows compilation, Steam registry
 discovery, `.cmd` launching, or gameplay work. Confirm those on Windows.
 
+`test_updates.py` runs both updater implementations against disposable local
+Git remotes, with temporary game folders and installer stubs. Windows updater
+cases run when PowerShell is available, with Windows process/platform boundaries
+replaced. Checks cover first installation, no-change skips, new commits and
+updated installers, self-updating scripts, failed-install retries, manual pulls,
+missing DLLs, dirty/staged/untracked files, running-game refusal, divergence,
+failed fetches, detached checkouts, missing upstreams, and extracted ZIPs.
+`test_scripts.py` also connects the Linux updater to the real installer with
+fake Proton, checking the ownership receipt and modified-DLL protection.
+No updater tests contact GitHub or change the installed game.
+
 For future runtime tests, protect existing saves, settings, profile, and
 autosaves; use a disposable colony and a dedicated test save. Log actual
 assertions, remove any installed diagnostic plugins afterward, and confirm

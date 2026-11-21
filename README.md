@@ -125,6 +125,7 @@ and verifies the pinned **BepInEx 5.4.23.6 Windows x86** loader if needed,
 builds the mod, and installs it. Launch the game normally through Steam.
 Double-click **`uninstall.cmd`** to remove it, or run `install.cmd` again to update.
 The command windows stay open so you can read the result.
+For automatic GitHub downloads and installation, use `update.cmd` as described below.
 
 The scripts use Windows PowerShell 5.1 and the **.NET Framework 4 C# compiler**.
 If the compiler is missing, enable/install .NET Framework 4.8, or set `CSC_PATH`
@@ -180,6 +181,31 @@ WINEDLLOVERRIDES="mscoree,mshtml=" PROTON_USE_WINED3D=1 %command%
 
 The plugin log is `BepInEx/LogOutput.log` in the game directory. The mod
 does not replace game assemblies or assets.
+
+## Updating from GitHub
+
+Close Planetbase, then run **`./update.sh`** on Linux/Proton or double-click
+**`update.cmd`** on Windows. The command pulls the current branch's configured
+upstream with `git pull --ff-only`, builds the current sources, and replaces
+the installed mod through the normal installer. Windows accepts the same
+game-folder argument as `install.cmd`; Linux uses the same environment overrides.
+Git must be installed and the project must be a **Git clone**, not an extracted ZIP:
+
+```bash
+git clone https://github.com/EnspiredjackDev/PlanetbaseMods.git
+```
+
+The first run synchronizes the installed mod with the checkout even if Git is
+already current. Later runs skip rebuilding when the installed revision and
+DLL hash still match. Updates pulled manually are detected too. A failed build
+or installation can be retried by running the update command again, even when
+there are no further commits to download.
+
+Commit or stash local edits and untracked files before updating. The updater
+stops for a running game, detached checkout, missing upstream, failed pull, or
+diverged branch. The installer still protects modified or unrecognized plugins
+and unrelated mods. To rebuild local edits without pulling, use `install.sh`
+or `install.cmd` directly.
 
 ## Development
 

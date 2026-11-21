@@ -10,9 +10,11 @@ planetbaseMods/
 ├── build.sh                         # convenient entry points
 ├── install.sh
 ├── uninstall.sh
+├── update.sh                        # pull, build and install from Git
 ├── build.cmd                        # Windows entry points (PowerShell 5.1)
 ├── install.cmd
 ├── uninstall.cmd
+├── update.cmd
 ├── src/
 │   └── PlanetbaseTweaks/
 │       ├── Plugin.cs                # BepInEx entry point and Harmony setup
@@ -38,9 +40,11 @@ planetbaseMods/
 │   ├── build.sh                     # actual script implementations
 │   ├── install.sh
 │   ├── uninstall.sh
+│   ├── update.sh
 │   ├── build.ps1
 │   ├── install.ps1
 │   ├── uninstall.ps1
+│   ├── update.ps1
 │   └── windows-common.ps1           # Windows build, discovery, ownership
 ├── docs/
 │   ├── PLAN.md                      # plans and dated validation outcomes
@@ -52,6 +56,7 @@ planetbaseMods/
 │   ├── ReinforcedRobots/
 │   │   └── RuntimeChecks.cs          # explicitly compiled diagnostic plugin
 │   ├── test_scripts.py              # isolated Linux script checks
+│   ├── test_updates.py              # local Git remotes and updater checks
 │   ├── test_windows_scripts.py      # runs PowerShell fixtures when available
 │   └── windows_scripts.Tests.ps1    # disposable Windows script checks
 ├── reference/
@@ -120,3 +125,7 @@ names, namespaces, patch targets, and gameplay code were preserved.
 The old root `PLAN.md` is now `docs/PLAN.md`; the old `out` disassembly is
 `reference/il/Assembly-CSharp.il`. The empty `test/` directory became `tests/`.
 The player commands remain `./build.sh`, `./install.sh`, and `./uninstall.sh`.
+`./update.sh` and `update.cmd` additionally pull the branch's upstream and
+install the current revision. Successful updates add `source_revision` to the
+normal install record; the DLL hash must also match before a rebuild is skipped.
+The normal installer rewrites this record, so a later update synchronizes it again.
