@@ -29,10 +29,14 @@ Racks already in a save keep their existing positions.
 | Datacenter | 12 | 10 | 4 | 3 kW |
 | Server Rack | 4 | 2 | 5 | 2 kW |
 
-Each rack pays **18-22 trade coins** after a full in-game day of powered
-operation. Coins go straight into the colony's normal trade balance.
+Each rack earns **18-22 trade coins** per full in-game day of powered
+operation. Completed mining cycles from all Datacenters are added together
+and paid into the colony's normal trade balance **once at the end of the
+colony day**, with one notification showing the total. Days with no completed
+cycles produce no notification.
 Mining pauses when the rack or Datacenter is disabled or loses power. The
-rack's mining bar and earned coins persist in the game's save.
+rack's mining bar, earnings awaiting day end, and paid coins persist in the
+game's save.
 
 Buy the **Reinforced Robotics** patent from a trading ship (800 coins base
 value, plus the trader's commission) to unlock an endgame robot production

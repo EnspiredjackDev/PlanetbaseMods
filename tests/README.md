@@ -25,6 +25,25 @@ Run the script integration checks with:
 python3 -m unittest discover -s tests -v
 ```
 
+Run the focused mining payout and save-state checks with:
+
+```bash
+python3 tests/Datacenter/run_checks.py
+```
+
+These compile the actual `MiningPayout.cs` with Proton's Mono compiler in a
+disposable prefix. They check staggered earnings, one payment per day,
+empty days, old/malformed metadata, and pending earnings across separate
+processes. Artifacts stay under `build/tests/Datacenter/`. They do not launch
+the game, install a plugin, or use the player's prefix or saves; in-game
+production, notification, and full-save checks are still required.
+
+The separate [mining runtime diagnostic](Datacenter/RuntimeChecks.cs) is
+compiled with `python3 tests/Datacenter/build_runtime.py`. Its protected
+scratch setup and four launch phases are documented in the
+[daily payout regression procedure](../docs/TESTING.md#daily-mining-payout-regression).
+It is never installed by the production scripts.
+
 `test_scripts.py` exercises the real shell scripts in a temporary project with
 spaces in its path, a fake Proton compiler/registry, and fixture loader hashes.
 It checks recursive source discovery, launching commands from another working

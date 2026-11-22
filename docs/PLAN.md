@@ -463,6 +463,60 @@ checked again after that launch.
    Native Windows PowerShell 5.1 / `.cmd` execution and installation on Windows
    remain unverified; gameplay tests and a fresh game launch were not needed.
 
+## Daily combined mining payouts (November 21, 2026)
+
+1. Version **1.5.1** queues completed mining cycles from all Server Racks
+   and pays their combined earnings once when the colony day advances,
+   with one notification. Empty days produce no message. Each rack retains
+   its existing powered-day progress, deterministic 18–22-coin rate, and
+   disabled/power-outage behavior.
+2. Persist the pending coins and settlement day in optional
+   `tweaks-mining-payout` colony metadata. Older saves initialize an empty
+   ledger; loading does not pay immediately or replay a previous payment.
+   New colonies, load, and game-state destruction replace the ledger.
+3. The real Proton compiler built the complete plugin successfully.
+   Isolated tests using the actual ledger source passed **137 assertions**
+   plus **4** fresh-process reload assertions, covering staggered earnings,
+   empty/skipped days, duplicate-payment prevention, save replacement,
+   unrelated metadata, French culture, old saves and malformed data.
+   Evidence is in `build/tests/Datacenter/run-wckyzlp8/`.
+4. Installed through `./install.sh` after the user closed Planetbase.
+   All four protected runtime phases passed **86 assertions** in total.
+   Four racks in two Datacenters completed at staggered times without
+   paying or notifying mid-day, then running simulation paid **88 coins**
+   once at the next day boundary. Disabled racks/buildings, power outages
+   and zero timesteps paused production. An empty day at 4x paid nothing
+   and produced no mining message.
+5. A full pending colony save restored exact rack IDs, positions, partial
+   progress, **88** paid coins and **40** unpaid coins in another process.
+   Those 40 coins paid once at the next boundary despite disabled
+   equipment. A third process loaded the post-payment save without replay,
+   and the next empty day at 4x stayed empty. A copy of existing `save13.sav`
+   loaded without mining metadata, retaining its **444** coins and all
+   three rack progress bars. Returning to title cleared a controlled
+   pending-balance sentinel, checking colony lifecycle reset.
+6. Inspected a rendered game capture showing the **88-coin HUD balance**
+   and a single **“Crypto mining: +88 coins”** notification. Full captures
+   and readable previews are in `build/evidence/MiningPayout/`; runtime
+   assertions, results, logs and source hashes are in
+   `build/tests/Datacenter/runtime-wf0bww8h/`. Fixtures bypass construction
+   costs and control production timesteps; day boundaries use actual
+   running simulation. This is not a physical mouse or long-term balance
+   test, and unrelated feature suites were not rerun.
+7. Early diagnostic failures were corrected in the harness: jumping the
+   new colony's clock ahead before its population cache refreshed triggered
+   native game-over; Wine also reused a process ID, so restart checks now
+   include process start time. Final new/reload/paid/old runs all passed.
+   Test exits again produced the previously observed native shutdown dumps
+   after `Application quitting`; their cause remains uninvestigated.
+8. Removed only the recorded diagnostic DLL/path file. All **19** player
+   saves/settings/profile files matched their backups with no restoration
+   or extra files. The installed/build DLL hashes match the ownership
+   record. A final regular Steam launch loaded only Planetbase Tweaks
+   **1.5.1**, reached `GameStateTitle`, and logged no managed exceptions.
+   The game is left at the title screen, ready for play. Steam configuration
+   was preserved, and player-file hashes still match after that launch.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

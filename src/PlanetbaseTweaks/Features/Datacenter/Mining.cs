@@ -1,6 +1,7 @@
 using HarmonyLib;
 using Planetbase;
 using System;
+using System.Xml;
 using UnityEngine;
 
 namespace PlanetbaseTweaks
@@ -50,7 +51,7 @@ namespace PlanetbaseTweaks
             if (cycles > 0)
             {
                 int day = (int)(Colony.getInstance().getGameTime() / dayLength);
-                RackPayoutPatch.PendingCoins += cycles * Mining.RateForDay(day);
+                RackPayoutPatch.Earnings.Add(cycles * Mining.RateForDay(day));
             }
             return false;
         }
@@ -59,18 +60,59 @@ namespace PlanetbaseTweaks
     [HarmonyPatch(typeof(Construction), "updateAll")]
     internal static class RackPayoutPatch
     {
-        internal static int PendingCoins;
+        internal static MiningPayout Earnings = new MiningPayout();
 
         private static void Postfix()
         {
-            // Combine racks finishing on the same simulation step into one message.
-            int payout = PendingCoins;
+            float dayLength = EnvironmentManager.getInstance().getTime1Day();
+            if (dayLength <= 0f)
+                return;
+
+            // Colony time advances before constructions. Include all racks in the
+            // boundary's construction update, then settle once for the whole colony.
+            int day = (int)(Colony.getInstance().getGameTime() / dayLength);
+            int payout = Earnings.AdvanceToDay(day);
             if (payout == 0)
                 return;
-            PendingCoins = 0;
             var coins = ResourceTypeList.find<Coins>();
             Resource.addInmaterialResource(new ResourceAmount(coins, payout));
             MessageLog.getInstance().addMessage(new Message("Crypto mining: +" + payout + " coins", coins.getIcon(), 0));
+        }
+    }
+
+    [HarmonyPatch(typeof(Colony), "serialize")]
+    internal static class MiningPayoutSavePatch
+    {
+        private static void Postfix(XmlNode rootNode, string name)
+        {
+            RackPayoutPatch.Earnings.Write(rootNode[name]);
+        }
+    }
+
+    [HarmonyPatch(typeof(Colony), "deserialize")]
+    internal static class MiningPayoutLoadPatch
+    {
+        private static void Postfix(XmlNode node)
+        {
+            RackPayoutPatch.Earnings = MiningPayout.Read(node);
+        }
+    }
+
+    [HarmonyPatch(typeof(Colony), MethodType.Constructor)]
+    internal static class MiningPayoutNewColonyPatch
+    {
+        private static void Postfix()
+        {
+            RackPayoutPatch.Earnings = new MiningPayout();
+        }
+    }
+
+    [HarmonyPatch(typeof(GameStateGame), "destroy")]
+    internal static class MiningPayoutResetPatch
+    {
+        private static void Postfix()
+        {
+            RackPayoutPatch.Earnings = new MiningPayout();
         }
     }
 }

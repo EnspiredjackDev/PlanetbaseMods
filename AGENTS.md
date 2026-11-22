@@ -50,7 +50,7 @@ large refactor, or endgame redesign without a reason.
 
 Verified baseline: Planetbase **1.4.2**, a **32-bit Windows Unity Mono** game,
 Unity **2022.3.62f2**, BepInEx **5.4.23.6 Windows x86**, Proton **11.0**, and
-Planetbase Tweaks **1.5.0**. The loader's log may describe the OS as Bits64;
+Planetbase Tweaks **1.5.1**. The loader's log may describe the OS as Bits64;
 `file Planetbase.exe` identifies the game executable as PE32/i386. Choose the
 loader architecture for the game executable.
 
@@ -200,8 +200,10 @@ three-rack arrangement in a connected building. Preserve the simple Factory
 layout and keep all four bays usable. Existing saved racks retain their
 positions; do not reposition components in load/update hooks.
 
-Each operational rack pays **18–22 ordinary trade coins per full running
-colony day**. Progress uses simulation time divided by
+Each operational rack earns **18–22 ordinary trade coins per full running
+colony day**. Completed cycles from every Datacenter accumulate in one
+colony-wide balance, paid with one notification at the next colony day boundary.
+Days with no completed cycles produce no message. Progress uses simulation time divided by
 `EnvironmentManager.getInstance().getTime1Day()`, not wall-clock seconds.
 Disabling the rack or its building, or losing power, pauses mining.
 
@@ -469,10 +471,15 @@ test persistence explicitly rather than relying on static variables.
 
 Coins use `Resource.addInmaterialResource(new ResourceAmount(coins, payout))`
 with the game's `Coins` resource type. Note the API spelling `Inmaterial`.
-Payouts accumulate in `RackPayoutPatch.PendingCoins` and flush in the
-`Construction.updateAll` postfix, combining messages from racks finishing
-on the same simulation step. This accumulator is transient, not a save store.
-New event or payout paths must avoid replaying rewards on load.
+Completed rack earnings accumulate in `RackPayoutPatch.Earnings`, a
+`MiningPayout` ledger. The `Construction.updateAll` postfix settles it only
+when the colony day advances, after that update's rack production. Its day
+and pending coins persist in optional `tweaks-mining-payout` metadata under
+the colony node; old saves start with an empty ledger. Colony creation,
+deserialization, and game-state destruction replace the ledger so earnings
+cannot leak between colonies. New event or payout paths must avoid replaying
+rewards on load. Version 1.5.1 implements this batching; see the plan for its
+current installation and runtime-verification status.
 
 Saves containing custom buildings require the mod. For vanilla play, recycle
 all Datacenters and save to a new slot before uninstalling, or use a save from

@@ -190,6 +190,55 @@ Protect player data and remove diagnostic plugins as described above. These
 placement checks do not replace the full mining/economy regression or manually
 exercising physical mouse input.
 
+## Daily mining payout regression
+
+Run `python3 tests/Datacenter/run_checks.py` for the isolated payout ledger
+and XML tests, including a write/reload in separate Mono processes. This uses
+a scratch Proton prefix and does not establish gameplay integration.
+
+The retained `tests/Datacenter/RuntimeChecks.cs` diagnostic can be compiled
+with `python3 tests/Datacenter/build_runtime.py`. After the protected-data
+procedure above, install only `build/tests/MiningRuntimeChecks.dll` and a
+`MiningRuntimeChecks.path` file containing the absolute Windows path to the
+scratch directory. It suppresses autosaves and permits only its explicit
+scratch saves. Set `phase.txt` in scratch and use a separate Steam launch
+for each phase:
+
+| Phase | Checks |
+| --- | --- |
+| `new` | Create a disposable colony, exercise Esc, place four racks across two Datacenters, check production pauses and staggered completions, cross day boundaries through running simulation, and save `pending.sav` plus `expected.xml`. Refuses an existing pending save. |
+| `reload` | Restore pending coins, exact rack IDs/positions/progress and balance after restart; pay once at the next boundary even with a rack/building disabled, then save `paid.sav` and `paid-expected.xml`. |
+| `paid` | Load the post-payment save in another process; check no replay and an empty next-day settlement at faster speed. |
+| `old` | Load an untouched existing save copied as `old.sav`, without mining metadata; check native coins, rack count/progress, and no invented earnings or messages. |
+
+Fixture construction and rack-production timesteps are controlled; boundary
+crossings use the running game at 1x/4x. The new-colony fixture refreshes the
+native population cache after the landing before advancing its clock:
+otherwise the game's grace-period check can treat that stale zero count as
+game-over. This diagnostic does not automate player mouse input or test
+long-term colony logistics. Remove its DLL/path file afterward and complete
+the player-file comparison and normal-launch checks below.
+
+With the player's session closed, install normally and use a disposable
+colony for these in-game checks:
+
+1. Stagger mining progress on racks in multiple Datacenters. Let them finish
+   at different times in one colony day: their progress bars should wrap
+   normally while the coin balance and mining notifications wait.
+2. Cross the colony day boundary through normal simulation. Expect exactly
+   one balance increase and one message for the combined completed cycles.
+   Further updates that day must not repeat the payment. A day with no
+   completed cycles must produce no mining message.
+3. Disable a rack/building and interrupt power: those racks must pause
+   production while previously earned coins still settle at day end.
+   Check pause and faster simulation speeds.
+4. Save with unpaid earnings and partial rack progress. Fully exit, reload,
+   and verify both states, no immediate payout/message, and exactly one
+   settlement at the next boundary. Repeat after a payment to exclude replay.
+5. Load a copied older save without `tweaks-mining-payout`: preserve existing
+   rack progress and coins, with no invented pending earnings. Return to
+   title and start/load another colony to check that no balance carries over.
+
 ## Countdown regression recipe
 
 The relevant code is

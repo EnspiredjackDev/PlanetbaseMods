@@ -35,7 +35,8 @@ planetbaseMods/
 │               ├── DatacenterTypes.cs
 │               ├── DatacenterPatches.cs
 │               ├── DatacenterArt.cs
-│               └── Mining.cs
+│               ├── Mining.cs
+│               └── MiningPayout.cs  # saved colony-wide daily payout
 ├── scripts/
 │   ├── build.sh                     # actual script implementations
 │   ├── install.sh
@@ -52,6 +53,7 @@ planetbaseMods/
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
 │   ├── README.md                    # test/harness conventions
+│   ├── Datacenter/                  # daily mining ledger/save and runtime checks
 │   ├── TradingFleet/               # pure market/save tests and separate runtime diagnostic
 │   ├── ReinforcedRobots/
 │   │   └── RuntimeChecks.cs          # explicitly compiled diagnostic plugin

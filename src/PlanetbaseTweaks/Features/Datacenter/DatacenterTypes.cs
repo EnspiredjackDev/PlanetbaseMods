@@ -38,7 +38,7 @@ namespace PlanetbaseTweaks
             mConstructionCosts = Mining.Cost(4, 2, 5);
             mIcon = DatacenterArt.CreateIcon(false);
             mName = "Server Rack";
-            mTooltip = "Mines 18-22 trade coins per full powered day.";
+            mTooltip = "Mines 18-22 trade coins per full powered day. All racks pay together at day end.";
         }
 
         void Localizable.initStrings() { }
