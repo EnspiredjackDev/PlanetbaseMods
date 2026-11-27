@@ -6,6 +6,15 @@ native Windows installation and gameplay still need confirmation.
 Press **Esc** during the new-game colony ship landing to finish the landing and
 enter gameplay. The normal ship and crew setup still runs.
 
+Choose **Build Interior → Twin Airlock** for two independent pressure chambers,
+separated by a central bulkhead. Two people can pass at the same time, including
+in opposite directions; additional people queue normally. It costs **3 metal
+and 3 bioplastic**—2 more of each than the regular Airlock—and keeps the regular
+airlock's power draw and cycle times. No patent is needed.
+This is a separate building option; existing Airlocks stay as they are.
+Chamber assignments and journeys in progress survive saving and reloading.
+Saves containing a Twin Airlock require the mod.
+
 When a telescope detects a **sandstorm, blizzard, or solar flare**, a
 **Telescope Warnings** panel stays below the top-left colony stats until the
 hazard starts. It shows minutes and seconds at your current game speed and
@@ -116,8 +125,52 @@ Select any Trading Port to inspect all ships, including those away trading.
 Recipes and market rates are an initial endgame balance pass.
 Fuel is spent on every voyage; small or low-value loads may not cover its cost.
 
-Saves containing custom buildings, reinforced semiconductors, rocket parts,
-fuel, owned ships, or any custom patent require the mod. Use a save from before acquiring this content for
+Develop **nuclear power** for a reliable endgame power supply:
+
+1. Buy the **Nuclear Fission** patent from a trader: **500 coins base value**,
+   plus commission. You will also need Driller bots, bought or built through
+   their existing technology.
+2. After building a **Robotics Facility**, place a **Uranium Mine** on a
+   mountain through Build Exterior. **Only Driller bots** work there.
+   It produces only uranium, at one quarter the ordinary mine's work rate.
+   Its muted green paint and roof radiation sign distinguish it from a Mine.
+3. In a **Processing Plant → Edit**, build a **Fuel Rod Processor**.
+   An engineer combines **1 uranium + 1 metal → 1 nuclear fuel rod** in
+   360 work seconds, before work-speed modifiers.
+4. After building a **Factory**, build a **Nuclear Power Plant** outside.
+   Connect it to the colony grid and provide **10 water units** of cooling
+   capacity. Colonists and carrier bots automatically deliver rods to its
+   included fuel hatch, which holds one reserve rod.
+5. A healthy plant supplies **100 kW**, day and night, in any weather.
+   One rod lasts **three full-power colony days**. The plant wears and needs
+   **spares**, repaired normally by engineers or Constructor bots.
+
+| Nuclear building | Metal | Bioplastic | Semiconductors | Power |
+| --- | ---: | ---: | ---: | ---: |
+| Uranium Mine | 16 | 6 | 6 | 6 kW consumption |
+| Fuel Rod Processor | 6 | 4 | 4 | 4 kW consumption |
+| Nuclear Power Plant | 40 | 20 | 16 | 100 kW generation |
+
+Cooling loss or critical damage shuts the reactor down and pauses fuel use.
+Low condition halves power and fuel use. Disabling it also stops cooling
+demand; a fueled plant awaiting water retains its demand so supply can recover.
+Keep backup power and water storage available to run extractors during an
+outage. Select the reactor to inspect its status, active fuel and reserve.
+The modified native industrial shell has an opaque containment vessel,
+heat exchangers and radiation marking.
+
+Active fuel, the reserve crate, mining progress and fabrication progress all
+survive saves. Recycling returns an intact reserve, but discards the partly
+used active rod. The hatch is included in the plant and cannot be recycled
+separately. Uranium and rods use shielded packaging for ordinary hauling;
+the mining restriction does not ban human transport or engineer processing.
+Fuel lifetime, cooling demand and costs are an initial gameplay balance;
+enrichment, fabrication and spent-fuel handling are abstracted.
+See [the nuclear feature guide](docs/features/NuclearPower.md) for details.
+
+Saves containing custom buildings, uranium, nuclear fuel rods, reinforced
+semiconductors, rocket parts, fuel, owned ships, or any custom patent require
+the mod. Use a save from before acquiring this content for
 vanilla play; uninstalling does not convert saves. Datacenter-only saves can
 still be prepared by recycling the Datacenters and saving to a new slot.
 

@@ -517,6 +517,154 @@ checked again after that launch.
    The game is left at the title screen, ready for play. Steam configuration
    was preserved, and player-file hashes still match after that launch.
 
+## Nuclear power (November 22, 2026)
+
+1. Implemented **1.6.0** with a 500-coin Nuclear Fission patent, a
+   Driller-only Uranium Mine, a Fuel Rod Processor in the Processing Plant,
+   and a Nuclear Power Plant. The [feature guide](features/NuclearPower.md)
+   and README record construction costs, 600-second mining work, the exact
+   one-uranium/one-metal recipe, and 360-second engineer fabrication.
+2. Healthy reactors supply 100 kW and demand 10 water units. A physical rod
+   supplies three full-power colony days; a native integral fuel hatch
+   holds one reserve rod. Native hauling supplies the hatch even in a
+   blackout. Low condition halves power and burn, and cooling loss or
+   critical damage stops both output and burn. Native spares maintenance
+   repairs the plant. Cooling demand persists through water failure so the
+   grid can recover without repeatedly switching the plant on and off.
+3. Active fuel persists separately in optional module metadata. Native
+   saves retain the reserve crate, hatch ID, processor inputs/progress and
+   mine progress. Invalid/missing fuel metadata grants no energy. Native
+   recycling refunds intact reserve fuel and discards the used active rod;
+   the hatch cannot be recycled independently. Nuclear module costs return
+   copies because native recycling mutates its returned cost table.
+4. Real Proton compilation passed, including C# 5 with warnings treated as
+   errors. Protected runtime phases verified patent
+   delivery and native locked/unlocked menus, processor layout placement,
+   exact costs/draws, human exclusion from uranium mine search/work,
+   Driller output of uranium without ore, normal human ore-mine search,
+   production pauses and exact input/output consumption, reactor exhaustion,
+   disabled/cooling/condition pauses, derating and native wear/repair.
+   The Esc landing skip completed with crew throughout new-colony phases.
+5. A fresh process restored exact IDs, active fuel, reserve, patent, inputs
+   and partial mine/processor progress with no duplicate rods or fuel refill.
+   Real connected grids shut reactors down on water shortage and restarted
+   them when extraction returned; repeated shortage updates preserved fuel.
+   Tests also rejected missing, negative, excessive, nonnumeric and nonfinite
+   fuel metadata. An untouched copied existing `save15.sav` loaded without
+   a free reactor or patent.
+6. Running native AI picked up a rod, carried it over four metres and
+   delivered it to a blackout reactor; arrival consumed it once. A
+   Constructor bot hauled a real spare and consumed it when the native
+   repair finished. Native flat-ground reactor placement and mountain
+   uranium placement passed; the mine rejected flat ground and built with
+   normal exterior connections/navigation.
+7. Rendered comparisons established transparent 64px/32px/dimmed icons,
+   a muted green mine with a radiation roof sign, marked native crates,
+   processor safety plates, and a shorter opaque reactor containment vessel
+   with paired heat exchangers. Reactor fuel/status text fits the native
+   selection panel. Corrected the native alternate-mesh cache so selection
+   outlines match the modified vessel. Visual evidence is under
+   `build/evidence/NuclearPower/`; detailed runs are under
+   `build/tests/nuclear-4tqomnun/`.
+8. Early failures exposed one runtime integration issue (an empty production
+   list on the hatch; fixed by keeping it null and only overriding its
+   transformer classification) and diagnostic mistakes: edit-menu state,
+   unlinked placement/repair fixtures, ending repair observation before
+   spare consumption, a nullable diagnostic target, and double translation
+   of art-fixture components. Failed attempts remain in the evidence;
+   they are not counted as passed behavior.
+9. Costs, cooling and fuel efficiency are an initial endgame balance pass.
+   Diagnostics bypass construction payments and control production steps;
+   logistics checks use actual AI movement. Full manual mouse workflows,
+   sustained self-supporting colony operation, all planets, and long-term
+   fuel/spares economics remain player-validation areas. Unrelated countdown,
+   fleet and reinforced-bot suites were not rerun. Native Windows gameplay
+   remains unverified. Some diagnostic exits again produced native shutdown
+   dumps after `Application quitting`; that existing issue is undiagnosed.
+10. Removed the recorded diagnostic DLL/path file. All **21** player
+    save/settings/profile files matched their backups with no restoration
+    or additional files. The installed/build DLL hashes match the installer
+    ownership record. A regular Steam launch loaded only Planetbase Tweaks
+    **1.6.0**, reached `GameStateTitle`, and logged no managed exceptions.
+    The game is left at the title screen ready for normal play. Steam options
+    and the Proton configuration were preserved. Documentation links and
+    `git diff --check` passed.
+
+## Reinforcement Foundry empty-input investigation (November 22, 2026)
+
+1. Read-only inspection of the latest player save, `save15.sav`, found two
+   enabled Reinforcement Foundries (IDs 16949 and 16950), each with an empty
+   two-slot container and zero production progress. Its manufacturing limit
+   for `ReinforcedSemiconductors` is **0**; rocket parts and solid rocket
+   fuel also have zero limits.
+2. Source and native IL inspection confirm the foundry registers the intended
+   one-semiconductor/one-metal recipe and qualifies for native transformer
+   hauling. Native hauling rejects production at its manufacturing limit,
+   which explains the empty inputs in that saved state. Raising the reinforced
+   semiconductor limit in Manufacturing Limits permits hauling again.
+3. Identified an older-save compatibility gap: native resource-limit loading
+   reads missing entries as zero, replacing the constructor's unlimited
+   default. This can disable newly added manufactured resources when loading
+   a save from before their introduction. Unlike resource limits, native bot
+   limits explicitly skip missing entries. A future migration should default
+   missing custom-resource entries while preserving explicitly saved limits,
+   including intentional zeroes.
+4. The active game was preserved. Logs show only Tweaks 1.6.0 loaded without
+   managed patch exceptions. No gameplay code, installation or player saves
+   were changed, and resumed hauling after changing the limit has not been
+   observed in-game.
+
+## Twin Airlock (November 22, 2026)
+
+1. Version 1.7.0 adds **Build Interior → Twin Airlock**, with two independent
+   chambers and a central pressure bulkhead. It is a separate building choice,
+   available without a patent. Cost is **3 metal and 3 bioplastic**, exactly
+   two more of each than the native size-0 Airlock. Power and cycle timing
+   remain the same as the original; existing Airlocks stay unchanged.
+2. Preserve native entry/exit interactions, suit/location changes, oxygen
+   consumption, hauling and queueing. Scoped patches admit one occupant to
+   each chamber and assign separate walking points. A third person waits;
+   completion or cancellation frees only that person's lane. Optional
+   `tweaks-airlock-lane` metadata saves the booking alongside native interaction
+   stages, progress and targets. `ModuleTypeTwinAirlock` is a persistent type ID.
+3. Art combines two half-width native airlock shells and door rigs, retaining
+   native textures and one colony corridor connection. A private ivory atlas
+   material supplies the central wall; merged mesh caches preserve selection.
+   The 64px transparent green icon pairs the native Airlock symbol. Door poses
+   follow simulation progress, including pause and restoration after loading.
+4. Real Proton compilation and protected disposable-colony diagnostics passed:
+   native build-menu availability, flat-ground placement, corridor connection,
+   exact/repeated costs, unchanged ordinary-airlock cost/power, same-direction
+   and opposite-direction concurrency, queue progression, cancellation,
+   disabled gating and blackout handling. The ordinary Airlock still admitted
+   only one person. Native AI created both hauling interactions; the running
+   simulation completed both trips with metal crates preserved.
+5. A fresh process restored two mid-cycle occupants plus one waiting person:
+   exact IDs, lane bookings, stages, timers, positions, targets and suit states
+   matched. Both cycles and the queue completed. Independent inner-door poses
+   were checked after reload. A disposable copy of the existing `save3.sav`
+   loaded without creating free Twin Airlocks. The new-colony checks also
+   exercised the Esc landing skip.
+6. Rendered checks cover the connected building, both chambers and divider,
+   occupied/open/closed doors, roof cutaway, close and normal play distances,
+   and native versus twin icons at 64/32px with enabled/disabled appearances.
+   Iteration caught native animation clips resetting the other door, corridor
+   clipping/removing the divider, and native roof tags needing a merged pair;
+   the finished build passed the corresponding runtime assertions.
+   Material-comparison captures use controlled neutral fixture tint; warning
+   tint was also visible in the running fixture.
+7. Evidence and assertions are retained under `build/evidence/TwinAirlock/`;
+   the reusable diagnostic lives under `tests/TwinAirlock/`. Physical mouse
+   input, long-term colony traffic and native Windows gameplay were not tested.
+   Other feature regression suites were not rerun. Some diagnostic exits
+   produced the previously observed native shutdown dump; its cause remains
+   uninvestigated, separately from completed gameplay assertions.
+8. Installed through `./install.sh`; the final DLL hash matches its ownership
+   record and build output. Removed the diagnostic DLL/path marker. All player
+   saves, settings and profile files matched their pre-test hashes, so no
+   restoration was needed. A normal Steam launch loaded only Planetbase Tweaks
+   1.7.0 and reached `GameStateTitle`; the playable session is left at the title.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

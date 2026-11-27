@@ -5,6 +5,19 @@ namespace PlanetbaseTweaks
 {
     internal static class ItemIcons
     {
+        internal static Texture2D TwinAirlock(Texture2D original)
+        {
+            var pixels = new Color32[64 * 64];
+            Blit(original, pixels, 0, 16, 32, 32);
+            Blit(original, pixels, 32, 16, 32, 32);
+            var icon = new Texture2D(64, 64, TextureFormat.RGBA32, false);
+            icon.name = "Twin Airlock";
+            icon.wrapMode = TextureWrapMode.Clamp;
+            icon.SetPixels32(pixels);
+            icon.Apply();
+            return icon;
+        }
+
         // Match vanilla's 64px transparent symbols and its own colour/brightness pass.
         internal static Texture2D Servers(bool datacenter)
         {

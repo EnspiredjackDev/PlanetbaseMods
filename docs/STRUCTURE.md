@@ -21,7 +21,9 @@ planetbaseMods/
 │       ├── Shared/
 │       │   └── ItemIcons.cs          # native-style symbols and reinforcement badges
 │       └── Features/
+│           ├── TwinAirlock/         # two native pressure cycles, chamber art and saved lanes
 │           ├── TradingFleet/        # ports, production, native ships, cargo, market, UI and saves
+│           ├── NuclearPower/        # uranium, rods, reactor cooling/fuel, native art and saves
 │           ├── IntroSkip/
 │           │   └── IntroSkip.cs
 │           ├── HazardCountdown/
@@ -52,9 +54,11 @@ planetbaseMods/
 │   ├── TESTING.md                   # runtime testing recipes and known traps
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
+│   ├── TwinAirlock/                # protected concurrency, native behavior and reload checks
 │   ├── README.md                    # test/harness conventions
 │   ├── Datacenter/                  # daily mining ledger/save and runtime checks
 │   ├── TradingFleet/               # pure market/save tests and separate runtime diagnostic
+│   ├── NuclearPower/               # protected gameplay, reload, logistics and art diagnostic
 │   ├── ReinforcedRobots/
 │   │   └── RuntimeChecks.cs          # explicitly compiled diagnostic plugin
 │   ├── test_scripts.py              # isolated Linux script checks

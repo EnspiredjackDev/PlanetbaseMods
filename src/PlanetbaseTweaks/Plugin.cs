@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.5.1")]
+    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.7.0")]
     public sealed class Tweaks : BaseUnityPlugin
     {
         private void Awake()
@@ -19,6 +19,8 @@ namespace PlanetbaseTweaks
             Logger.LogInfo("Reinforced Robotics patent and production ready");
             Logger.LogInfo("Trading fleet, shipbuilding and solid propellant ready");
             Logger.LogInfo("Server rack earnings combined into one end-of-day payout");
+            Logger.LogInfo("Nuclear Fission: bot-only uranium mining, fuel rods and cooled reactors ready");
+            Logger.LogInfo("Twin Airlock: two independent pressure chambers ready");
         }
     }
 }

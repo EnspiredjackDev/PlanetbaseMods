@@ -5,7 +5,7 @@ on Linux through Steam Proton. Extend the existing working setup. The user
 wants more endgame content, small playable additions, simple install/uninstall
 commands, and a Markdown plan that stays current.
 
-Last reviewed: November 21, 2026. This guide describes the code and local setup
+Last reviewed: November 22, 2026. This guide describes the code and local setup
 at that point; inspect current files and logs before assuming the environment
 or installed plugin still matches.
 
@@ -50,7 +50,7 @@ large refactor, or endgame redesign without a reason.
 
 Verified baseline: Planetbase **1.4.2**, a **32-bit Windows Unity Mono** game,
 Unity **2022.3.62f2**, BepInEx **5.4.23.6 Windows x86**, Proton **11.0**, and
-Planetbase Tweaks **1.5.1**. The loader's log may describe the OS as Bits64;
+Planetbase Tweaks **1.7.0**. The loader's log may describe the OS as Bits64;
 `file Planetbase.exe` identifies the game executable as PE32/i386. Choose the
 loader architecture for the game executable.
 
@@ -75,6 +75,7 @@ Wine override or overwrite the launch options to enable the loader.
 | `src/PlanetbaseTweaks/Features/HazardCountdown/` | Telescope warning capture, countdown HUD, and detection persistence |
 | `src/PlanetbaseTweaks/Features/ReinforcedRobots/` | Trading patent, reinforced chip production, robot identity/wear, and armour |
 | `src/PlanetbaseTweaks/Features/TradingFleet/` | Owned ships, trade ports, cargo logistics, market, production, UI, and persistence |
+| `src/PlanetbaseTweaks/Features/NuclearPower/` | Bot-only uranium mining, fuel rods, cooled/spare-maintained reactors, art and saves |
 | `build.sh`, `install.sh`, `uninstall.sh` | Convenient root entry points; delegate to `scripts/` |
 | `scripts/build.sh` | Recursively compiles runtime C# sources into `build/PlanetbaseTweaks.dll` |
 | `scripts/install.sh` | Builds and installs, verifies loader hashes, records ownership and plugin hash |
@@ -155,6 +156,31 @@ on Linux on November 21, 2026. Native Windows compilation, registry discovery,
 `.cmd` execution, and game startup remain unverified; no gameplay code changed.
 
 ## Current behavior to preserve
+
+### Twin Airlock
+
+`Features/TwinAirlock/` registers the persistent `ModuleTypeTwinAirlock` ID
+in Build Interior. It costs a fresh copy of the vanilla Airlock cost plus
+2 metal and 2 bioplastic (3/3 total), with native size-0 flags and power.
+Existing Airlocks are unchanged; this is a separate build choice.
+
+Keep the native `InteractionAirlockEnter/Exit` types, stages, suit changes,
+oxygen use, carrier attachments and saved progress. A scoped transpiler
+changes only the single-user admission check for twins. Weak-table bookings
+hold one occupant per chamber; `tweaks-airlock-lane` persists the booking on
+each native interaction. A departing/cancelled occupant releases only its
+own lane. Restore queued `-1` bookings without claiming a chamber while
+other interactions are still loading.
+
+The model combines two half-width native shells with separate native door
+rigs and walking points. Native door clips also reset the other door's pose:
+sample each, retain its relevant transforms, stop animation, then apply both
+poses. This respects simulation time and restores door poses from saved stages.
+Merged shell meshes must update `MeshComponent` as well as `MeshFilter`.
+Use one `DomeOpaque`/`DomeTranslucent` merged pair for native cutaway. Keep
+the central bulkhead untagged like native door frames: `DomeStatic` gets cut
+by corridor geometry, while `DomeProp` gets disabled near the corridor.
+See `tests/TwinAirlock/README.md` for protected runtime checks.
 
 ### Esc landing skip
 
@@ -349,6 +375,49 @@ Use `tests/TradingFleet/README.md` for the retained pure tests and diagnostic
 phases. All test helpers remain outside runtime sources and must be removed
 from the installed plugin directory after testing. Existing custom patents,
 fleet resources and fleet records require the mod even after ports are recycled.
+
+### Nuclear power
+
+Version 1.6.0 adds the 500-coin `TechNuclearFission` patent and persistent
+`Uranium`, `NuclearFuelRod`, `FuelRodProcessor`, `ReactorFuelHatch`,
+`ModuleTypeUraniumMine`, and `ModuleTypeNuclearPowerPlant` IDs. Follow
+`docs/features/NuclearPower.md` for costs and `tests/NuclearPower/README.md`
+for the protected runtime diagnostic. The plan records verification limits.
+
+- The mine keeps native `FlagMine` mountain placement/navigation. A scoped
+  `findMine` transpiler excludes humans during the native nearest-mine search;
+  work-start and restored-interaction guards also reject non-Drillers.
+  Uranium output uses native saved mining progress and physical spawn positions,
+  with a 600-work-second period and native diminishing multi-worker bonus.
+- Fuel rods use normal engineer production in the Processing Plant:
+  one uranium plus one metal, 360 work seconds. The reactor's built-in hatch
+  uses a native saved resource container and native transformer hauling.
+  Its production list is null: native `onBuilt` assumes a nonempty output list.
+  Only its `isTransformer` result is overridden for hauling.
+- Create a missing hatch in the reactor update after loading has finished,
+  never in `onBuilt` during deserialization. Preserve saved component IDs and
+  carried-crate references. The hatch cannot be recycled separately and can
+  receive rods during an electrical blackout.
+- A weak-table state owns active full-power fuel days; optional module metadata
+  `tweaks-nuclear-reactor` stores `fuel-days` with invariant round-trip encoding.
+  Missing/invalid values grant no fuel. Reserve rods remain real native crates.
+  A rod is removed/destroyed once when loaded, then supplies three days.
+- Output is 100 kW, derated to half at native low condition. Disabled, critically
+  damaged, unfueled or uncooled reactors generate nothing. Cooling demand stays
+  at 10 units during a water outage to permit native grid recovery; dropping it
+  would oscillate supply. Disabled/unfueled/broken plants have no cooling demand.
+  Native condition decay and spare repair handle maintenance.
+- Nuclear `ModuleType.calculateCost` returns a fresh copy: native module recycle
+  previews mutate returned costs. Never return these types' shared cost table.
+  An intact hatch reserve is refunded by native recycling; active partial fuel
+  is discarded.
+- Mine tint uses a private diffuse copy because native `_Color` updates overwrite
+  material tint. The reactor reworks the native water-tank shell and removes
+  its liquid insert; simply disabling that child is insufficient during native
+  building/model setup. Added containment/trim meshes and material atlases are
+  private/cached, and original water tanks remain unchanged.
+  Also replace the cloned `MeshComponent` alternate mesh when changing geometry;
+  native selection smoothing otherwise resurrects the source tower outline.
 
 ## Art direction
 
