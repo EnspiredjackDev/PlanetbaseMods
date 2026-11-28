@@ -106,29 +106,46 @@ namespace PlanetbaseTweaks
                 if (stage == 6) { outer = "airlock_open_exterior"; outerTime = progress; }
             }
             var model = (GameObject)AccessTools.Field(typeof(Construction), "mModel").GetValue(interaction.getAirlock());
-            var animation = model.transform.Find("Chamber" + Get(interaction).Lane).GetComponent<Animation>();
-            SetDoors(animation, inner, innerTime, outer, outerTime);
+            SetDoors(model, Get(interaction).Lane, inner, innerTime, outer, outerTime);
         }
-        private static void SetDoors(Animation animation, string inner, float innerTime, string outer, float outerTime)
+        private static void SetDoors(GameObject model, int lane, string inner, float innerTime,
+            string outer, float outerTime)
         {
+            var shell = model.transform.Find("Shell");
+            if (shell == null) return;
+            var animation = shell.GetComponent<Animation>();
+            if (animation == null) return;
             // Native clips also key the other doors' closed pose. Capture each
-            // door independently, then apply both after sampling/stopping.
-            var inside = Sample(animation, inner, innerTime, new[] { "inner_door01", "inner_door02" });
+            // source door independently, then map the sampled motion onto the
+            // lane's half-width visual doors.
+            var inside = Sample(animation, inner, innerTime, new[] { "inner_door01" });
             var outside = Sample(animation, outer, outerTime, new[] { "outer_door" });
-            foreach (var pose in inside) pose.Apply();
-            foreach (var pose in outside) pose.Apply();
+            var chamber = model.transform.Find("Chamber" + lane);
+            if (chamber == null) return;
+            float dx = inside[0].Position.x - TwinAirlockArt.InnerSourceClosedX;
+            for (int i = 0; i < 2; i++)
+            {
+                var leaf = chamber.Find(i == 0 ? "inner_door01" : "inner_door02");
+                if (leaf == null) continue;
+                var position = leaf.localPosition;
+                position.x = TwinAirlockArt.InnerClosedX[lane, i]
+                    + TwinAirlockArt.InnerDoorSign[lane] * dx;
+                leaf.localPosition = position;
+            }
+            var outerDoor = chamber.Find("outer_door");
+            if (outerDoor != null)
+            {
+                outerDoor.localPosition = new Vector3(TwinAirlockArt.OuterLaneX[lane],
+                    outside[0].Position.y, outside[0].Position.z);
+                outerDoor.localRotation = outside[0].Rotation;
+                outerDoor.localScale = new Vector3(TwinAirlockArt.OuterDoorScale, 1, 1);
+            }
         }
         private sealed class DoorPose
         {
             internal Transform Transform;
             internal Vector3 Position, Scale;
             internal Quaternion Rotation;
-            internal void Apply()
-            {
-                Transform.localPosition = Position;
-                Transform.localRotation = Rotation;
-                Transform.localScale = Scale;
-            }
         }
         private static DoorPose[] Sample(Animation animation, string name, float elapsed, string[] doors)
         {
@@ -154,10 +171,7 @@ namespace PlanetbaseTweaks
             // Close both doors when an interaction finishes or is cancelled.
             var model = (GameObject)AccessTools.Field(typeof(Construction), "mModel").GetValue(interaction.getAirlock());
             if (model != null)
-            {
-                var animation = model.transform.Find("Chamber" + Get(interaction).Lane).GetComponent<Animation>();
-                SetDoors(animation, "airlock_close_interior", 10, "airlock_close_exterior", 10);
-            }
+                SetDoors(model, Get(interaction).Lane, "airlock_close_interior", 10, "airlock_close_exterior", 10);
             Bookings.Remove(interaction);
         }
     }
