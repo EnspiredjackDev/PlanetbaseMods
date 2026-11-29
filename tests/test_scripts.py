@@ -101,7 +101,11 @@ class ScriptTests(unittest.TestCase):
             key: value for key, value in os.environ.items()
             if key not in ("STEAM_DIR", "PLANETBASE_DIR", "PROTON_DIR", "COMPAT_DIR")
         }
-        self.env.update(STEAM_DIR=str(self.steam), PATH=f"{fake_bin}:{os.environ['PATH']}")
+        fixture_home = self.base / "home"
+        fixture_home.mkdir()
+        self.env.update(STEAM_DIR=str(self.steam), HOME=str(fixture_home),
+                        XDG_DATA_HOME=str(fixture_home / ".local/share"),
+                        PATH=f"{fake_bin}:{os.environ['PATH']}")
 
     def run_script(self, name, expected=0):
         result = subprocess.run(
@@ -109,7 +113,30 @@ class ScriptTests(unittest.TestCase):
             text=True, capture_output=True,
         )
         self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
-        return result.stdout
+        return result.stdout + result.stderr
+
+    def write_manifest(self, game=None, app_id="403190", install_name=None):
+        game = game or self.game
+        (game.parent.parent / "appmanifest_403190.acf").write_text(
+            f'"AppState" {{ "appid" "{app_id}" "installdir" "{install_name or game.name}" }}\n'
+        )
+
+    def rename_game(self):
+        original = self.game
+        self.game = original.with_name("Planetbase custom name")
+        original.rename(self.game)
+        for attribute in ("core", "proxy", "plugin", "marker"):
+            setattr(self, attribute, self.game / getattr(self, attribute).relative_to(original))
+
+    def use_automatic_library(self, legacy=False):
+        self.env.pop("STEAM_DIR")
+        root = Path(self.env["XDG_DATA_HOME"]) / "Steam"
+        folder = root / ("config" if legacy else "steamapps")
+        folder.mkdir(parents=True)
+        library = str(self.steam).replace("\\", "\\\\")
+        entry = f'"1" "{library}"' if legacy else f'"1" {{ "path" "{library}" }}'
+        (folder / "libraryfolders.vdf").write_text(f'"libraryfolders" {{ {entry} }}\n')
+        return root
 
     def record_loader_ownership(self):
         self.marker.write_text("owned_loader=yes\nowned_override=no\n")
@@ -142,6 +169,97 @@ class ScriptTests(unittest.TestCase):
         self.assertTrue(self.proxy.exists())
         self.assertFalse(self.marker.exists())
         self.assertIn("No install record", self.run_script("uninstall.sh"))
+
+    def test_auto_discovery_uses_manifest_in_external_library_for_install_and_remove(self):
+        self.rename_game()
+        self.write_manifest()
+        self.use_automatic_library()
+        self.assertIn(str(self.game), self.run_script("install.sh"))
+        self.assertEqual(self.plugin.read_bytes(), PLUGIN_BYTES)
+        self.assertTrue((self.compat / "compiler-args.json").exists())
+        self.run_script("uninstall.sh")
+        self.assertFalse(self.plugin.exists())
+        self.assertFalse(self.registry.exists())
+
+    def test_legacy_library_format_in_config_directory(self):
+        self.rename_game()
+        self.write_manifest()
+        self.use_automatic_library(legacy=True)
+        self.run_script("install.sh")
+        self.assertTrue(self.plugin.exists())
+
+    def test_steam_symlinks_are_deduplicated_without_overrides(self):
+        self.env.pop("STEAM_DIR")
+        steam_home = Path(self.env["HOME"]) / ".steam"
+        steam_home.mkdir()
+        (steam_home / "steam").symlink_to(self.steam, target_is_directory=True)
+        (steam_home / "root").symlink_to(self.steam, target_is_directory=True)
+        self.write_manifest()
+        self.run_script("install.sh")
+        self.run_script("uninstall.sh")
+        self.assertFalse(self.plugin.exists())
+
+    def test_flatpak_steam_location(self):
+        self.env.pop("STEAM_DIR")
+        root = Path(self.env["HOME"]) / ".var/app/com.valvesoftware.Steam/.local/share/Steam"
+        root.parent.mkdir(parents=True)
+        root.symlink_to(self.steam, target_is_directory=True)
+        self.run_script("install.sh")
+        self.assertTrue(self.plugin.exists())
+
+    def test_stale_library_and_manifest_fall_back_to_existing_game(self):
+        root = self.use_automatic_library()
+        vdf = root / "steamapps/libraryfolders.vdf"
+        with vdf.open("a") as stream:
+            stream.write(f'"path" "{self.base / "unplugged drive"}"\n')
+        self.write_manifest(install_name="missing folder")
+        self.run_script("install.sh")
+        self.assertTrue(self.plugin.exists())
+
+    def test_manifest_is_preferred_over_unregistered_old_copy(self):
+        original = self.game
+        self.rename_game()
+        self.write_manifest()
+        original.mkdir()
+        (original / "Planetbase.exe").touch()
+        self.use_automatic_library()
+        self.run_script("install.sh")
+        self.assertTrue(self.plugin.exists())
+        self.assertFalse((original / "BepInEx").exists())
+
+    def test_multiple_registered_games_are_rejected_before_changes(self):
+        self.write_manifest()
+        other = self.base / "second library/steamapps/common/Planetbase"
+        other.mkdir(parents=True)
+        (other / "Planetbase.exe").touch()
+        self.write_manifest(other)
+        root = self.use_automatic_library()
+        with (root / "steamapps/libraryfolders.vdf").open("a") as stream:
+            stream.write(f'"path" "{other.parents[2]}"\n')
+        self.assertIn("More than one", self.run_script("install.sh", expected=1))
+        self.assertFalse(self.plugin.exists())
+        self.env["PLANETBASE_DIR"] = str(self.game)
+        self.run_script("install.sh")
+        self.assertTrue(self.plugin.exists())
+
+    def test_missing_game_and_invalid_explicit_override_fail_clearly(self):
+        self.env.pop("STEAM_DIR")
+        self.assertIn("was not found in Steam", self.run_script("install.sh", expected=1))
+        self.env["STEAM_DIR"] = str(self.steam)
+        self.env["PLANETBASE_DIR"] = str(self.base / "missing game")
+        self.assertIn("Planetbase.exe was not found", self.run_script("uninstall.sh", expected=1))
+        self.assertTrue(self.core.exists())
+
+    def test_invalid_manifest_paths_and_wrong_app_ids_are_ignored(self):
+        self.rename_game()
+        self.use_automatic_library()
+        for install_name in ("../outside", "..\\outside", str(self.game), ".."):
+            with self.subTest(install_name=install_name):
+                self.write_manifest(install_name=install_name)
+                self.assertIn("was not found in Steam", self.run_script("install.sh", expected=1))
+        self.write_manifest(app_id="123")
+        self.assertIn("was not found in Steam", self.run_script("install.sh", expected=1))
+        self.assertFalse(self.plugin.exists())
 
     def test_uninstall_owned_loader_keeps_logs_and_config(self):
         self.record_loader_ownership()
@@ -180,6 +298,10 @@ class ScriptTests(unittest.TestCase):
         self.assertTrue(self.core.exists())
 
     def test_updater_uses_installer_ownership_and_protects_modified_plugin(self):
+        self.rename_game()
+        self.write_manifest()
+        self.use_automatic_library()
+
         def git(*args):
             result = subprocess.run(
                 ["git", "-c", "user.name=Fixture", "-c",

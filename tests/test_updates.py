@@ -40,7 +40,7 @@ class UpdateChecks:
         self.env.pop("GIT_WORK_TREE", None)
         scripts = self.project / "scripts"
         scripts.mkdir()
-        for name in ("update.sh", "update.ps1", "windows-common.ps1"):
+        for name in ("update.sh", "update.ps1", "windows-common.ps1", "steam-common.sh"):
             shutil.copy2(PROJECT / "scripts" / name, scripts / name)
         shutil.copy2(PROJECT / "update.sh", self.project / "update.sh")
         # Windows API boundaries only; Git, hashing and update logic stay real.
@@ -227,6 +227,32 @@ class UpdateChecks:
         self.plugin.unlink()
         self.update()
         self.assertEqual(self.install_count(), 2)
+
+    def test_update_discovers_manifest_library_without_game_override(self):
+        root = self.base / "Steam client"
+        library = self.base / "another drive/Steam Library"
+        actual = library / "steamapps/common/Planetbase renamed"
+        actual.parent.mkdir(parents=True)
+        self.game.rename(actual)
+        self.game = actual
+        self.plugin = actual / "BepInEx/plugins/PlanetbaseTweaks.dll"
+        self.marker = actual / "BepInEx/.planetbase-tweaks-install"
+        (root / "steamapps").mkdir(parents=True)
+        escaped = str(library).replace("\\", "\\\\")
+        (root / "steamapps/libraryfolders.vdf").write_text(
+            f'"libraryfolders" {{ "1" {{ "path" "{escaped}" }} }}\n'
+        )
+        (library / "steamapps/appmanifest_403190.acf").write_text(
+            '"AppState" { "appid" "403190" "installdir" "Planetbase renamed" }\n'
+        )
+        self.env.pop("PLANETBASE_DIR")
+        self.env["STEAM_DIR"] = str(root)
+        self.assertIn(str(actual), self.update())
+        self.assertTrue(self.plugin.exists())
+        self.assertIn("already up to date", self.update())
+        self.publish()
+        self.update()
+        self.assertEqual(self.plugin.read_text(), "v2 installer-v2")
 
 
 @unittest.skipIf(os.name == "nt", "Linux/Proton shell updater")

@@ -5,10 +5,6 @@ set -euo pipefail
 main() {
     script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
     project_dir="$(cd -- "$script_dir/.." && pwd)"
-    steam_dir="${STEAM_DIR:-/home/jack/.steam/debian-installation}"
-    game_dir="${PLANETBASE_DIR:-$steam_dir/steamapps/common/Planetbase}"
-    marker="$game_dir/BepInEx/.planetbase-tweaks-install"
-    plugin="$game_dir/BepInEx/plugins/PlanetbaseTweaks.dll"
 
     command -v git >/dev/null || { echo "Git is required. Install Git and clone the repository first." >&2; exit 1; }
     repo_root="$(git -C "$project_dir" rev-parse --show-toplevel)" || {
@@ -35,6 +31,10 @@ main() {
         echo "Close Planetbase before updating." >&2
         exit 1
     fi
+    source "$script_dir/steam-common.sh"
+    find_steam_game
+    marker="$game_dir/BepInEx/.planetbase-tweaks-install"
+    plugin="$game_dir/BepInEx/plugins/PlanetbaseTweaks.dll"
 
     echo "Checking for Planetbase Tweaks updates..."
     git -C "$project_dir" pull --ff-only --no-rebase --no-autostash
@@ -51,7 +51,7 @@ main() {
 
     echo "Building and installing the current revision..."
     # Run the installer from disk after pulling, so updates to it take effect now.
-    if ! bash "$project_dir/install.sh"; then
+    if ! PLANETBASE_DIR="$game_dir" STEAM_DIR="$steam_dir" bash "$project_dir/install.sh"; then
         echo "Installation failed. Fix the reported problem and run update.sh again to retry." >&2
         exit 1
     fi

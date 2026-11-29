@@ -49,6 +49,10 @@ spaces in its path, a fake Proton compiler/registry, and fixture loader hashes.
 It checks recursive source discovery, launching commands from another working
 directory, repeated installation, removal, and preservation of modified files
 and other mods. It does not require or change the real game installation.
+Discovery cases run with an isolated home directory and cover automatic
+Steam roots, Flatpak, duplicate symlinks, current/legacy library records,
+manifest install names, external libraries, stale paths, ambiguous installs,
+invalid overrides, wrong app IDs and manifest traversal.
 
 `test_windows_scripts.py` also runs `windows_scripts.Tests.ps1` when PowerShell
 is available (`pwsh`, or `powershell.exe` on Windows); otherwise it reports a
@@ -64,11 +68,14 @@ They replace process discovery and HTTP downloads, leaving the filesystem,
 archive extraction, hashes, PE checks, response files, ownership, and rollback
 logic real. They never use the installed game, player data, registry, or network.
 Coverage includes fresh/repeated installs, reinstall after removal, nested
-sources, paths with spaces, Steam library-file discovery, preexisting loaders,
+sources, paths with spaces, Steam library/manifest discovery, preexisting loaders,
 other mods, modified files, running-game refusal, failed compilation,
 archive checksums, incompatible executables, and manifest traversal protection.
 These tests do not establish that native Windows compilation, Steam registry
 discovery, `.cmd` launching, or gameplay work. Confirm those on Windows.
+Registry-root, running-client and app-uninstall discovery routes are exercised
+with simulated Windows API results, including native/32-bit HKLM keys and
+fallback install locations. Missing Windows drive letters are tested too.
 
 `test_updates.py` runs both updater implementations against disposable local
 Git remotes, with temporary game folders and installer stubs. Windows updater
@@ -80,6 +87,8 @@ failed fetches, detached checkouts, missing upstreams, and extracted ZIPs.
 `test_scripts.py` also connects the Linux updater to the real installer with
 fake Proton, checking the ownership receipt and modified-DLL protection.
 No updater tests contact GitHub or change the installed game.
+Both updaters are also checked with no game-folder override, using Steam metadata
+for a library on another drive and a nonstandard game-folder name.
 
 For future runtime tests, protect existing saves, settings, profile, and
 autosaves; use a disposable colony and a dedicated test save. Log actual

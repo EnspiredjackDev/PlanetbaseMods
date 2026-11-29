@@ -48,6 +48,7 @@ planetbaseMods/
 │   ├── install.ps1
 │   ├── uninstall.ps1
 │   ├── update.ps1
+│   ├── steam-common.sh              # Linux Steam libraries, game and Proton paths
 │   └── windows-common.ps1           # Windows build, discovery, ownership
 ├── docs/
 │   ├── PLAN.md                      # plans and dated validation outcomes

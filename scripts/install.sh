@@ -3,10 +3,9 @@ set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd -- "$script_dir/.." && pwd)"
-steam_dir="${STEAM_DIR:-/home/jack/.steam/debian-installation}"
-game_dir="${PLANETBASE_DIR:-$steam_dir/steamapps/common/Planetbase}"
-proton_dir="${PROTON_DIR:-$steam_dir/steamapps/common/Proton 11.0}"
-compat_dir="${COMPAT_DIR:-$steam_dir/steamapps/compatdata/403190}"
+source "$script_dir/steam-common.sh"
+find_steam_game
+set_proton_paths
 marker="$game_dir/BepInEx/.planetbase-tweaks-install"
 manifest="$game_dir/BepInEx/.planetbase-tweaks-files"
 loader_hash="780f175821781c14fdc349bf214603b7bab594ac556aecb1f6679b80248133f0"
@@ -20,7 +19,7 @@ if pgrep -f '[P]lanetbase.exe' >/dev/null; then
     exit 1
 fi
 [[ -f "$game_dir/Planetbase.exe" && -x "$proton_dir/proton" && -d "$compat_dir/pfx" ]] || {
-    echo "Planetbase or its Proton prefix was not found. Check the paths in install.sh." >&2
+    echo "Proton 11.0 or Planetbase's prefix was not found. Install Proton 11.0 and launch Planetbase through Steam once, or set PROTON_DIR and COMPAT_DIR." >&2
     exit 1
 }
 

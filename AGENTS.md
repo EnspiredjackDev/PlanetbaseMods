@@ -83,6 +83,7 @@ Wine override or overwrite the launch options to enable the loader.
 | `update.sh`, `update.cmd`, `scripts/update.sh`, `scripts/update.ps1` | Fast-forward pull and install; skip matching successfully installed revisions |
 | `build.cmd`, `install.cmd`, `uninstall.cmd` | Windows entry points, delegating to PowerShell scripts |
 | `scripts/windows-common.ps1` | Windows PowerShell 5.1 build, Steam library discovery, loader ownership |
+| `scripts/steam-common.sh` | Shared Linux Steam library, game-manifest and Proton/prefix discovery |
 | `README.md` | Player instructions, costs, controls, save compatibility |
 | `docs/PLAN.md` | Feature plan and dated verification history |
 | `docs/STRUCTURE.md` | Folder tree, responsibilities, and conventions for adding features |
@@ -116,8 +117,14 @@ Proton; they do not touch the installed game, real prefix, or network. The real
 Proton compiler still needs to validate C# changes.
 
 The scripts accept `STEAM_DIR`, `PLANETBASE_DIR`, `PROTON_DIR`, and `COMPAT_DIR`.
-Game, Proton, and compatibility-data defaults all follow `STEAM_DIR`; the
-individual overrides can point to other libraries. Root entry points resolve
+Without overrides, Linux scripts discover Steam under the current user's home,
+including Debian and Flatpak roots. Both platforms read current/legacy
+`libraryfolders.vdf` records and app manifest `403190` for the install folder.
+Linux searches discovered libraries for Proton 11.0 and the existing game prefix.
+`STEAM_DIR` limits discovery to that client and its libraries; `PLANETBASE_DIR`
+selects an exact installation. Multiple valid installations require an explicit
+choice. Keep discovery shared across build/install/update/uninstall.
+Root entry points resolve
 paths relative to their own location and work from other current directories.
 
 The build uses Proton's bundled Wine Mono `lib/mono/4.5/mcs.exe` through
@@ -134,7 +141,10 @@ required Unity module references explicitly to `scripts/build.sh`.
 
 `build.cmd`, `install.cmd`, and `uninstall.cmd` invoke the matching scripts
 under `scripts/` with Windows PowerShell 5.1. They accept a game-folder argument
-or `PLANETBASE_DIR`; otherwise Steam registry/library-file discovery is used.
+or `PLANETBASE_DIR`; otherwise Steam registry/library-file discovery is used,
+including both HKLM Steam keys, HKCU, SteamExe, the running client, and Steam's
+app-specific uninstall InstallLocation as a fallback. Manifest targets take
+priority over unregistered conventional-folder copies. Skip missing drives.
 `STEAM_DIR` overrides the Steam root and `CSC_PATH` overrides the .NET Framework
 4 `csc.exe` path. Keep the assembly reference list in `Invoke-TweaksBuild`
 (`scripts/windows-common.ps1`) synchronized with `scripts/build.sh`.

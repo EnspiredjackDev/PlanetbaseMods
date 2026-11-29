@@ -767,6 +767,38 @@ checked again after that launch.
    `build/evidence/TwinAirlock/2026-11-29-building-site.jpg` with the matching
    `assertions-new-20261129-construction.log`.
 
+## Automatic Steam discovery (November 29, 2026)
+
+1. Build/install/update/uninstall now share automatic game discovery on each
+   platform. Windows checks HKCU and both HKLM Steam keys, SteamExe, the running
+   Steam client and conventional Steam folders. Steam's app-specific uninstall
+   InstallLocation supplies a fallback when client discovery is unavailable.
+2. Both platforms read current and legacy `libraryfolders.vdf` files from
+   `steamapps` or `config`, then use `appmanifest_403190.acf` and its `installdir`.
+   This supports other drives and Steam-recorded custom folder names. Valid
+   manifest targets take priority over leftover conventional-folder copies.
+   Missing libraries/drives are skipped, and a real `Planetbase.exe` is required.
+   Multiple valid installations produce a list and require an explicit choice.
+3. Linux no longer defaults to Jack's home directory. It checks the current
+   user's standard, Debian and Flatpak Steam roots, deduplicates symlinked game
+   paths, and searches discovered libraries for Proton 11.0 and an existing
+   game prefix. Explicit environment/path overrides remain available.
+   Updaters pass the chosen location to the freshly pulled installer.
+4. Validation: shell syntax checks and all 38 Python integration tests passed,
+   including the PowerShell fixture suite's 33 cases. New checks cover
+   simulated Windows registry/process routes, other-drive libraries, manifest
+   folder names, legacy metadata, stale paths, unplugged Windows drive letters,
+   duplicate roots, ambiguity, malformed paths/app IDs, automatic install/remove,
+   and both updaters using discovery before a real local Git pull.
+   With all path overrides unset, read-only discovery found the local game,
+   Steam client, Proton and prefix correctly. `./build.sh` also compiled the
+   plugin successfully through the real Proton compiler using discovery;
+   Wine emitted its existing FreeType warning.
+5. Limits: PowerShell fixtures ran on Linux using PowerShell 7; native Windows
+   registry access, Windows PowerShell 5.1 and `.cmd` execution still need
+   confirmation on Windows. No gameplay code changed or game session was
+   launched for this work; installed files and player saves were not modified.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

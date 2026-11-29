@@ -177,12 +177,18 @@ still be prepared by recycling the Datacenters and saving to a new slot.
 ## Windows installation
 
 Extract the **whole project folder**, close Planetbase, then double-click
-**`install.cmd`**. It finds Planetbase in Steam's registered libraries, downloads
+**`install.cmd`**. No game-folder argument is needed: it checks Steam's Windows
+registry entries, running client and usual install locations, then reads Steam's
+library records and Planetbase's game manifest (app **403190**). This includes
+libraries on other drives and the install-folder name recorded by Steam.
+It prints the detected game folder, downloads
 and verifies the pinned **BepInEx 5.4.23.6 Windows x86** loader if needed,
 builds the mod, and installs it. Launch the game normally through Steam.
 Double-click **`uninstall.cmd`** to remove it, or run `install.cmd` again to update.
 The command windows stay open so you can read the result.
 For automatic GitHub downloads and installation, use `update.cmd` as described below.
+`install.cmd`, `update.cmd`, `uninstall.cmd` and `build.cmd` all use the same
+automatic discovery. Steam does not have to be running.
 
 The scripts use Windows PowerShell 5.1 and the **.NET Framework 4 C# compiler**.
 If the compiler is missing, enable/install .NET Framework 4.8, or set `CSC_PATH`
@@ -190,7 +196,9 @@ to a compatible `csc.exe`. No Proton, Wine override, or Steam launch-option
 change is needed for these Windows commands. Internet access is needed when
 the loader must be downloaded.
 
-If the game is not found automatically, pass the folder containing
+If discovery fails, install Planetbase through Steam and launch it once, then
+retry. Manual paths remain available for unusual setups or choosing between
+multiple installations. Pass the folder containing
 `Planetbase.exe`. For example, from Command Prompt in this project:
 
 ```bat
@@ -227,10 +235,13 @@ also removes loader files and the per-game `winhttp` override if this install
 created them and no other plugins need them. It keeps generated BepInEx logs
 and configuration and leaves modified or unrelated files in place.
 
-The scripts default to the Steam installation at
-`/home/jack/.steam/debian-installation/steamapps/common/Planetbase/` and Proton
-11.0. `STEAM_DIR`, `PLANETBASE_DIR`, `PROTON_DIR`, and `COMPAT_DIR` can override
-those paths. The Steam launch options already in use stay unchanged:
+All four `.sh` commands find Steam under your home directory, including
+standard, Debian and Flatpak locations, then read its library records and
+Planetbase's game manifest. No game-folder argument is needed for libraries
+on other drives either. They print the detected game folder and look for
+Proton 11.0 and an existing game prefix across those libraries.
+`STEAM_DIR`, `PLANETBASE_DIR`, `PROTON_DIR`, and `COMPAT_DIR` can still override
+discovery. The Steam launch options already in use stay unchanged:
 
 ```text
 WINEDLLOVERRIDES="mscoree,mshtml=" PROTON_USE_WINED3D=1 %command%
@@ -244,8 +255,9 @@ does not replace game assemblies or assets.
 Close Planetbase, then run **`./update.sh`** on Linux/Proton or double-click
 **`update.cmd`** on Windows. The command pulls the current branch's configured
 upstream with `git pull --ff-only`, builds the current sources, and replaces
-the installed mod through the normal installer. Windows accepts the same
-game-folder argument as `install.cmd`; Linux uses the same environment overrides.
+the installed mod through the normal installer. Both platforms automatically
+find Planetbase through Steam. Windows also accepts the same optional game-folder
+argument as `install.cmd`; Linux uses the same optional environment overrides.
 Git must be installed and the project must be a **Git clone**, not an extracted ZIP:
 
 ```bash

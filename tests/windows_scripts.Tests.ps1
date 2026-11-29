@@ -50,6 +50,14 @@ function New-Fixture {
     $script:ArchiveHash = (Get-FileHash -LiteralPath $script:Zip).Hash
     $script:Downloads = 0
     $script:Running = $false
+    $script:RegistryEntries = @{}
+    $script:SteamExe = ''
+    # Discovery tests must not see a real Steam installation on the test host.
+    $env:STEAM_DIR = ''
+    $env:PLANETBASE_DIR = ''
+    ${env:ProgramFiles(x86)} = Join-Path $script:Fixture 'Program Files (x86)'
+    $env:ProgramFiles = Join-Path $script:Fixture 'Program Files'
+    $env:LOCALAPPDATA = Join-Path $script:Fixture 'Local AppData'
     foreach ($name in @('Assembly-CSharp', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
             'UnityEngine.InputLegacyModule', 'UnityEngine.IMGUIModule',
             'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule',
@@ -76,11 +84,13 @@ $global:LASTEXITCODE = 0
 # PE headers, response files, ownership and rollback use the production functions.
 function Get-Process {
     param([string]$Name, $ErrorAction)
-    if ($script:Running) { [pscustomobject]@{ Name = 'Planetbase' } }
+    if ($Name -eq 'steam') {
+        if ($script:SteamExe) { [pscustomobject]@{ Path = $script:SteamExe } }
+    } elseif ($script:Running) { [pscustomobject]@{ Name = 'Planetbase' } }
 }
-function Get-ItemProperty {
-    param($LiteralPath, $ErrorAction)
-    # The fixture supplies only its temporary STEAM_DIR, never the host registry.
+function Get-SteamRegistryEntry {
+    param([string]$Path)
+    $script:RegistryEntries[$Path]
 }
 function Invoke-WebRequest {
     param([string]$Uri, [string]$OutFile, [switch]$UseBasicParsing)
@@ -96,6 +106,31 @@ function Install-Fixture {
 function Copy-PreexistingLoader {
     Copy-Item -Path (Join-Path $script:Package '*') -Destination $script:Game -Recurse -Force
     # Wildcards omit dotfiles on some hosts; this file is not needed for loader recognition.
+}
+
+function Register-FixtureLibrary {
+    param([string]$SteamRoot)
+    $library = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $script:Game))
+    $escaped = $library.Replace('\', '\\')
+    Write-FixtureFile (Join-Path $SteamRoot 'steamapps/libraryfolders.vdf') @"
+"libraryfolders"
+{
+    "0" { "path" "$escaped" "apps" { "403190" "100" } }
+}
+"@
+}
+
+function Write-FixtureManifest {
+    param([string]$GameDir, [string]$AppId = '403190', [string]$InstallName = '')
+    if (!$InstallName) { $InstallName = Split-Path -Leaf $GameDir }
+    $apps = Split-Path -Parent (Split-Path -Parent $GameDir)
+    Write-FixtureFile (Join-Path $apps 'appmanifest_403190.acf') @"
+"AppState"
+{
+    "appid" "$AppId"
+    "installdir" "$InstallName"
+}
+"@
 }
 
 $cases = [ordered]@{
@@ -292,6 +327,131 @@ $cases = [ordered]@{
             $env:STEAM_DIR = $previousSteam
         }
     }
+    'manifest chooses actual install name over an unregistered copy' = {
+        $env:STEAM_DIR = Join-Path $script:Fixture 'steam root'
+        Register-FixtureLibrary $env:STEAM_DIR
+        $actual = Join-Path (Split-Path -Parent $script:Game) 'Planetbase custom name'
+        Write-FixtureFile (Join-Path $actual 'Planetbase.exe') 'game'
+        Write-FixtureManifest $actual
+        Assert-True ((Get-GameDirectory) -eq $actual) 'Ignored manifest install name'
+    }
+    'old library format and old config location work' = {
+        $env:STEAM_DIR = Join-Path $script:Fixture 'steam root'
+        $library = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $script:Game))
+        $escaped = $library.Replace('\', '\\')
+        Write-FixtureFile (Join-Path $env:STEAM_DIR 'config/libraryfolders.vdf') "`"LibraryFolders`" { `"1`" `"$escaped`" }"
+        Write-FixtureManifest $script:Game
+        Assert-True ((Get-GameDirectory) -eq $script:Game) 'Old library format failed'
+    }
+    'Steam registry roots including native HKLM and SteamExe work without overrides' = {
+        $root = Join-Path $script:Fixture 'custom Steam client'
+        Register-FixtureLibrary $root
+        Write-FixtureManifest $script:Game
+        foreach ($key in @('HKCU:\Software\Valve\Steam',
+                'HKLM:\SOFTWARE\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+            foreach ($property in @('SteamPath', 'InstallPath', 'SteamExe')) {
+                $script:RegistryEntries = @{}
+                $value = $root
+                if ($property -eq 'SteamExe') { $value = Join-Path $root 'steam.exe' }
+                $script:RegistryEntries[$key] = [pscustomobject]@{ $property = $value }
+                Assert-True ((Get-GameDirectory) -eq $script:Game) "Failed registry lookup: $key $property"
+            }
+        }
+    }
+    'Steam game uninstall registry works without a Steam root' = {
+        foreach ($key in @(
+                'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190',
+                'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190',
+                'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190')) {
+            $script:RegistryEntries = @{}
+            $script:RegistryEntries[$key] = [pscustomobject]@{ InstallLocation = $script:Game }
+            Assert-True ((Get-GameDirectory) -eq $script:Game) "Ignored Steam uninstall entry: $key"
+        }
+    }
+    'running Steam and conventional roots work without overrides' = {
+        $root = Join-Path $script:Fixture 'running Steam client'
+        Register-FixtureLibrary $root
+        $script:SteamExe = Join-Path $root 'steam.exe'
+        Assert-True ((Get-GameDirectory) -eq $script:Game) 'Running Steam lookup failed'
+        $script:SteamExe = ''
+        foreach ($directory in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA)) {
+            $root = Join-Path $directory 'Steam'
+            Register-FixtureLibrary $root
+            Assert-True ((Get-GameDirectory) -eq $script:Game) 'Conventional Steam root failed'
+            Remove-Item -LiteralPath $root -Recurse -Force
+        }
+    }
+    'stale libraries and manifests are skipped and duplicate roots are harmless' = {
+        $root = Join-Path $script:Fixture 'steam root'
+        Register-FixtureLibrary $root
+        $vdf = Join-Path $root 'steamapps/libraryfolders.vdf'
+        Add-Content -LiteralPath $vdf -Value "`"path`" `"$(Join-Path $script:Fixture 'missing drive')`""
+        Add-Content -LiteralPath $vdf -Value '"path" "Z:\\unplugged Steam drive"'
+        $script:RegistryEntries['HKCU:\Software\Valve\Steam'] = [pscustomobject]@{ SteamPath = $root; InstallPath = $root }
+        $script:RegistryEntries['HKLM:\SOFTWARE\Valve\Steam'] = [pscustomobject]@{ InstallPath = $root }
+        Write-FixtureManifest $script:Game -InstallName 'missing install'
+        Assert-True ((Get-GameDirectory) -eq $script:Game) 'Stale entries or duplicate roots broke discovery'
+    }
+    'multiple installations require an explicit choice' = {
+        $env:STEAM_DIR = Join-Path $script:Fixture 'steam root'
+        Register-FixtureLibrary $env:STEAM_DIR
+        Write-FixtureManifest $script:Game
+        $otherLibrary = Join-Path $script:Fixture 'second library'
+        $otherGame = Join-Path $otherLibrary 'steamapps/common/Planetbase'
+        Write-FixtureFile (Join-Path $otherGame 'Planetbase.exe') 'other game'
+        Write-FixtureManifest $otherGame
+        Add-Content -LiteralPath (Join-Path $env:STEAM_DIR 'steamapps/libraryfolders.vdf') `
+            -Value "`"path`" `"$($otherLibrary.Replace('\', '\\'))`""
+        Assert-Throws { Get-GameDirectory } 'More than one'
+        Assert-True ((Get-GameDirectory $script:Game) -eq $script:Game) 'Explicit choice ignored'
+    }
+    'invalid manifest paths and wrong app ids cannot choose another directory' = {
+        $env:STEAM_DIR = Join-Path $script:Fixture 'steam root'
+        Register-FixtureLibrary $env:STEAM_DIR
+        $outside = Join-Path (Split-Path -Parent (Split-Path -Parent $script:Game)) 'outside'
+        Move-Item -LiteralPath $script:Game -Destination $outside
+        foreach ($installName in @('../outside', '..\outside', '/outside', '..')) {
+            Write-FixtureManifest $script:Game -InstallName $installName
+            Assert-Throws { Get-GameDirectory } 'was not found in Steam'
+        }
+        $actual = Join-Path (Split-Path -Parent $script:Game) 'custom name'
+        Write-FixtureFile (Join-Path $actual 'Planetbase.exe') 'game'
+        Write-FixtureManifest $actual -AppId '123'
+        Assert-Throws { Get-GameDirectory } 'was not found in Steam'
+    }
+    'comments and escaped VDF paths are parsed without false libraries' = {
+        $path = Join-Path $script:Fixture 'parser.vdf'
+        Write-FixtureFile $path @'
+"libraryfolders"
+{
+    // "path" "Z:\\not a real library"
+    "0" { "path" "D:\\Steam Library" }
+    "1" "E:\\Old Library"
+}
+'@
+        $pairs = @(Read-SteamVdfPairs $path)
+        Assert-True ($pairs.Count -eq 2) 'Included a commented path'
+        Assert-True ($pairs[0].Value -eq 'D:\Steam Library') 'Did not decode escaped path'
+        Assert-True ($pairs[1].Value -eq 'E:\Old Library') 'Did not parse numbered path'
+    }
+    'missing game and invalid explicit override fail clearly' = {
+        $env:STEAM_DIR = Join-Path $script:Fixture 'missing Steam'
+        Assert-Throws { Get-GameDirectory } 'was not found in Steam'
+        Assert-Throws { Get-GameDirectory (Join-Path $script:Fixture 'missing game') } 'Planetbase.exe was not found'
+        Assert-Throws { Get-GameDirectory 'Z:\missing game' } 'Planetbase.exe was not found'
+        $env:STEAM_DIR = 'Z:\missing Steam'
+        Assert-Throws { Get-GameDirectory } 'was not found in Steam'
+    }
+    'install and uninstall share automatic discovery without a game argument' = {
+        $root = Join-Path $script:Fixture 'custom Steam'
+        Register-FixtureLibrary $root
+        Write-FixtureManifest $script:Game
+        $script:RegistryEntries['HKLM:\SOFTWARE\Valve\Steam'] = [pscustomobject]@{ InstallPath = $root }
+        Invoke-TweaksInstall '' $script:Compiler
+        Assert-True (Test-Path -LiteralPath $script:Plugin) 'Automatic install missed the game'
+        Invoke-TweaksUninstall ''
+        Assert-True (!(Test-Path -LiteralPath $script:Plugin)) 'Automatic uninstall missed the game'
+    }
 }
 
 foreach ($file in Get-ChildItem -LiteralPath (Join-Path $script:Repository 'scripts') -Filter '*.ps1') {
@@ -300,6 +460,10 @@ foreach ($file in Get-ChildItem -LiteralPath (Join-Path $script:Repository 'scri
     if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
 }
 $passed = 0
+$originalEnvironment = @{}
+foreach ($name in @('STEAM_DIR', 'PLANETBASE_DIR', 'ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA')) {
+    $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name)
+}
 foreach ($case in $cases.GetEnumerator()) {
     New-Fixture
     try {
@@ -308,6 +472,9 @@ foreach ($case in $cases.GetEnumerator()) {
         $passed++
     } finally {
         Remove-Item -LiteralPath $script:Fixture -Recurse -Force
+        foreach ($name in $originalEnvironment.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])
+        }
     }
 }
 Write-Host "Windows script fixture checks: $passed passed."

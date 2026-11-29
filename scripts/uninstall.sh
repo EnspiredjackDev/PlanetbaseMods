@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-steam_dir="${STEAM_DIR:-/home/jack/.steam/debian-installation}"
-game_dir="${PLANETBASE_DIR:-$steam_dir/steamapps/common/Planetbase}"
-proton_dir="${PROTON_DIR:-$steam_dir/steamapps/common/Proton 11.0}"
-compat_dir="${COMPAT_DIR:-$steam_dir/steamapps/compatdata/403190}"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+source "$script_dir/steam-common.sh"
+find_steam_game
+set_proton_paths
 marker="$game_dir/BepInEx/.planetbase-tweaks-install"
 manifest="$game_dir/BepInEx/.planetbase-tweaks-files"
 legacy_plugin_hash="9096b40c152f2ee7a33bb07e8ea228b3f0248bfbefeb279620fbdfad5e2e55fe"

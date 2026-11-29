@@ -27,48 +27,133 @@ function Test-FileHash {
         (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -eq $Expected)
 }
 
-function Get-GameDirectory {
-    param([string]$GameDir)
-    if ($GameDir) {
-        $resolved = (Resolve-Path -LiteralPath $GameDir).ProviderPath
-        if (!(Test-Path -LiteralPath (Join-Path $resolved 'Planetbase.exe') -PathType Leaf)) {
-            throw "Planetbase.exe was not found in $resolved."
+function Read-SteamVdfPairs {
+    param([string]$Path)
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+    # Read quoted key/value pairs, including older numbered library entries.
+    # Consume comments separately so commented-out paths cannot become candidates.
+    $text = [IO.File]::ReadAllText($Path)
+    foreach ($match in [regex]::Matches($text, '//[^\r\n]*|"((?:\\.|[^"\\])*)"\s+"((?:\\.|[^"\\])*)"')) {
+        if ($match.Groups[1].Success) {
+            [pscustomobject]@{
+                Name = $match.Groups[1].Value
+                Value = $match.Groups[2].Value.Replace('\\', '\').Replace('\"', '"')
+            }
         }
-        return $resolved
     }
+}
 
-    $steamRoots = @($env:STEAM_DIR)
+function Get-SteamRegistryEntry {
+    param([string]$Path)
     if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) {
-        foreach ($key in @('HKCU:\Software\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
-            $entry = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
-            if ($entry) {
-                foreach ($property in @('SteamPath', 'InstallPath')) {
-                    if ($entry.PSObject.Properties[$property]) { $steamRoots += $entry.$property }
+        Get-ItemProperty -LiteralPath $Path -ErrorAction SilentlyContinue
+    }
+}
+
+function Get-SteamRoots {
+    # An explicit Steam root limits discovery to that installation and its libraries.
+    if ($env:STEAM_DIR) { return $env:STEAM_DIR }
+    foreach ($key in @('HKCU:\Software\Valve\Steam',
+            'HKLM:\SOFTWARE\Valve\Steam', 'HKLM:\SOFTWARE\WOW6432Node\Valve\Steam')) {
+        $entry = Get-SteamRegistryEntry $key
+        if ($entry) {
+            foreach ($property in @('SteamPath', 'InstallPath', 'SteamExe')) {
+                if ($entry.PSObject.Properties[$property] -and $entry.$property) {
+                    if ($property -eq 'SteamExe') { Split-Path -Parent $entry.$property }
+                    else { $entry.$property }
                 }
             }
         }
-        $programFiles = ${env:ProgramFiles(x86)}
-        if (!$programFiles) { $programFiles = $env:ProgramFiles }
-        if ($programFiles) { $steamRoots += Join-Path $programFiles 'Steam' }
     }
-    $libraries = @($steamRoots | Where-Object { $_ } | Select-Object -Unique)
-    foreach ($root in @($libraries)) {
-        $vdf = Join-Path $root 'steamapps/libraryfolders.vdf'
-        if (Test-Path -LiteralPath $vdf -PathType Leaf) {
-            $text = [IO.File]::ReadAllText($vdf)
-            foreach ($match in [regex]::Matches($text, '"path"\s+"((?:\\.|[^"])*)"')) {
-                $libraries += $match.Groups[1].Value.Replace('\\', '\')
+    foreach ($process in @(Get-Process -Name steam -ErrorAction SilentlyContinue)) {
+        if ($process.PSObject.Properties['Path'] -and $process.Path) {
+            Split-Path -Parent $process.Path
+        }
+    }
+    foreach ($directory in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $env:LOCALAPPDATA)) {
+        if ($directory) { Join-Path $directory 'Steam' }
+    }
+}
+
+function Get-GameDirectory {
+    param([string]$GameDir = $env:PLANETBASE_DIR)
+    if ($GameDir) {
+        if (!(Test-Path -LiteralPath $GameDir -PathType Container) -or
+            !(Test-Path -LiteralPath (Join-Path $GameDir 'Planetbase.exe') -PathType Leaf)) {
+            throw "Planetbase.exe was not found in $GameDir."
+        }
+        $resolved = (Resolve-Path -LiteralPath $GameDir).ProviderPath
+        Write-Host "Planetbase folder: $resolved"
+        return $resolved
+    }
+
+    $steamRoots = @(Get-SteamRoots | Where-Object {
+        $_ -and (Test-Path -LiteralPath $_ -PathType Container)
+    } | Select-Object -Unique)
+    $libraries = @($steamRoots)
+    foreach ($root in $steamRoots) {
+        foreach ($relative in @('steamapps/libraryfolders.vdf', 'config/libraryfolders.vdf')) {
+            foreach ($pair in @(Read-SteamVdfPairs (Join-Path $root $relative))) {
+                if ($pair.Name -eq 'path' -or
+                    ($pair.Name -match '^\d+$' -and [IO.Path]::IsPathRooted($pair.Value))) {
+                    $libraries += $pair.Value
+                }
             }
         }
     }
-    $games = @($libraries | Select-Object -Unique | ForEach-Object {
-        $candidate = Join-Path $_ 'steamapps/common/Planetbase'
-        if (Test-Path -LiteralPath (Join-Path $candidate 'Planetbase.exe') -PathType Leaf) {
-            (Resolve-Path -LiteralPath $candidate).ProviderPath
+    $libraries = @($libraries | Where-Object {
+        Test-Path -LiteralPath $_ -PathType Container
+    } | Select-Object -Unique)
+    $registeredGames = @()
+    $fallbackGames = @()
+    foreach ($library in $libraries) {
+        $manifest = Join-Path $library 'steamapps/appmanifest_403190.acf'
+        $pairs = @(Read-SteamVdfPairs $manifest)
+        $appIds = @($pairs | Where-Object { $_.Name -eq 'appid' })
+        if ($appIds.Count -eq 1 -and $appIds[0].Value -eq '403190') {
+            foreach ($pair in @($pairs | Where-Object { $_.Name -eq 'installdir' })) {
+                # Steam install names belong directly beneath steamapps/common.
+                if ($pair.Value -and $pair.Value -notmatch '[/\\:]' -and $pair.Value -notin @('.', '..')) {
+                    $registeredGames += Join-Path $library "steamapps/common/$($pair.Value)"
+                }
+            }
+        }
+        $fallbackGames += Join-Path $library 'steamapps/common/Planetbase'
+    }
+    if (!$env:STEAM_DIR) {
+        foreach ($key in @(
+                'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190',
+                'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190',
+                'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190')) {
+            $entry = Get-SteamRegistryEntry $key
+            if ($entry -and $entry.PSObject.Properties['InstallLocation'] -and $entry.InstallLocation) {
+                $fallbackGames += $entry.InstallLocation
+            }
+        }
+    }
+    $games = @($registeredGames | ForEach-Object {
+        if ((Test-Path -LiteralPath $_ -PathType Container) -and
+            (Test-Path -LiteralPath (Join-Path $_ 'Planetbase.exe') -PathType Leaf)) {
+            (Resolve-Path -LiteralPath $_).ProviderPath
         }
     } | Select-Object -Unique)
-    if ($games.Count -eq 1) { return $games[0] }
-    throw 'Could not choose a Planetbase installation. Pass its folder, e.g. install.cmd "D:\SteamLibrary\steamapps\common\Planetbase", or set PLANETBASE_DIR.'
+    if ($games.Count -eq 0) {
+        $games = @($fallbackGames | ForEach-Object {
+            if ((Test-Path -LiteralPath $_ -PathType Container) -and
+                (Test-Path -LiteralPath (Join-Path $_ 'Planetbase.exe') -PathType Leaf)) {
+                (Resolve-Path -LiteralPath $_).ProviderPath
+            }
+        } | Select-Object -Unique)
+    }
+    if ($games.Count -eq 1) {
+        Write-Host "Planetbase folder: $($games[0])"
+        return $games[0]
+    }
+    if ($games.Count -gt 1) {
+        throw ("More than one Planetbase installation was found:`n" + ($games -join "`n") +
+            "`nPass the intended folder to the .cmd command, or set PLANETBASE_DIR.")
+    }
+    throw 'Planetbase was not found in Steam. Install it through Steam and launch it once, then retry. For a custom Steam setup, set STEAM_DIR; PLANETBASE_DIR or a game-folder argument also works.'
 }
 
 function Get-CSharpCompiler {

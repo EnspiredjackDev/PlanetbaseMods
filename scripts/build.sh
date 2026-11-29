@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-steam_dir="${STEAM_DIR:-/home/jack/.steam/debian-installation}"
-game_dir="${PLANETBASE_DIR:-$steam_dir/steamapps/common/Planetbase}"
-proton_dir="${PROTON_DIR:-$steam_dir/steamapps/common/Proton 11.0}"
-compat_dir="${COMPAT_DIR:-$steam_dir/steamapps/compatdata/403190}"
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd -- "$script_dir/.." && pwd)"
+source "$script_dir/steam-common.sh"
+find_steam_game
+set_proton_paths
 
 [[ -f "$game_dir/BepInEx/core/BepInEx.dll" ]] || {
     echo "Install the Windows x86 BepInEx 5 package in $game_dir first." >&2
