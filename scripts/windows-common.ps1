@@ -75,6 +75,24 @@ function Get-SteamRoots {
     }
 }
 
+function Get-UniqueWindowsPaths {
+    [CmdletBinding()]
+    param([Parameter(ValueFromPipeline = $true)][AllowEmptyString()][string]$Path)
+    begin {
+        # Select-Object -Unique compares strings case-sensitively. Steam registry,
+        # process and library-file routes often spell the same Windows folder
+        # differently. Use a PS 5.1-compatible ordinal comparison at every stage.
+        $seen = New-Object 'Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    }
+    process {
+        if ($Path) {
+            $normalized = [IO.Path]::GetFullPath($Path.Replace('\', [IO.Path]::DirectorySeparatorChar))
+            $key = $normalized.TrimEnd([char[]]'\/')
+            if ($seen.Add($key)) { $normalized }
+        }
+    }
+}
+
 function Get-GameDirectory {
     param([string]$GameDir = $env:PLANETBASE_DIR)
     if ($GameDir) {
@@ -89,7 +107,7 @@ function Get-GameDirectory {
 
     $steamRoots = @(Get-SteamRoots | Where-Object {
         $_ -and (Test-Path -LiteralPath $_ -PathType Container)
-    } | Select-Object -Unique)
+    } | Get-UniqueWindowsPaths)
     $libraries = @($steamRoots)
     foreach ($root in $steamRoots) {
         foreach ($relative in @('steamapps/libraryfolders.vdf', 'config/libraryfolders.vdf')) {
@@ -103,7 +121,7 @@ function Get-GameDirectory {
     }
     $libraries = @($libraries | Where-Object {
         Test-Path -LiteralPath $_ -PathType Container
-    } | Select-Object -Unique)
+    } | Get-UniqueWindowsPaths)
     $registeredGames = @()
     $fallbackGames = @()
     foreach ($library in $libraries) {
@@ -136,14 +154,14 @@ function Get-GameDirectory {
             (Test-Path -LiteralPath (Join-Path $_ 'Planetbase.exe') -PathType Leaf)) {
             (Resolve-Path -LiteralPath $_).ProviderPath
         }
-    } | Select-Object -Unique)
+    } | Get-UniqueWindowsPaths)
     if ($games.Count -eq 0) {
         $games = @($fallbackGames | ForEach-Object {
             if ((Test-Path -LiteralPath $_ -PathType Container) -and
                 (Test-Path -LiteralPath (Join-Path $_ 'Planetbase.exe') -PathType Leaf)) {
                 (Resolve-Path -LiteralPath $_).ProviderPath
             }
-        } | Select-Object -Unique)
+        } | Get-UniqueWindowsPaths)
     }
     if ($games.Count -eq 1) {
         Write-Host "Planetbase folder: $($games[0])"

@@ -24,7 +24,7 @@ class WindowsScriptTests(unittest.TestCase):
             cwd=PROJECT.parent, text=True, capture_output=True, timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("Windows script fixture checks: 33 passed.", result.stdout)
+        self.assertIn("Windows script fixture checks: 36 passed.", result.stdout)
 
 
 if __name__ == "__main__":

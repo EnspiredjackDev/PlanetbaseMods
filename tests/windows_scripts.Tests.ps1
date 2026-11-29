@@ -392,6 +392,36 @@ $cases = [ordered]@{
         Write-FixtureManifest $script:Game -InstallName 'missing install'
         Assert-True ((Get-GameDirectory) -eq $script:Game) 'Stale entries or duplicate roots broke discovery'
     }
+    'Windows path identity ignores case separators and trailing slashes' = {
+        $paths = @('C:\program files (x86)\steam\steamapps\common\Planetbase',
+            'C:\Program Files (x86)\Steam\steamapps\common\Planetbase',
+            'C:/Program Files (x86)/Steam/steamapps/common/Planetbase/',
+            'D:\Steam\steamapps\common\Planetbase')
+        $unique = @($paths | Get-UniqueWindowsPaths)
+        Assert-True ($unique.Count -eq 2) 'Case variants of one Windows installation were not collapsed'
+        Assert-True ($unique[0] -like '*program files (x86)*') 'First discovered spelling was not preserved'
+    }
+    'registered game case variants do not create ambiguous installations' = {
+        $env:STEAM_DIR = Join-Path $script:Fixture 'steam root'
+        Register-FixtureLibrary $env:STEAM_DIR
+        $variant = Join-Path (Split-Path -Parent $script:Game) 'planetbase'
+        # Separate spellings exist on Linux to model Windows lookups, which
+        # accept either spelling. On Windows these already name the same file.
+        Write-FixtureFile (Join-Path $variant 'Planetbase.exe') 'fixture game'
+        Write-FixtureManifest $script:Game
+        Add-Content -LiteralPath (Join-Path (Split-Path -Parent (Split-Path -Parent $script:Game)) 'appmanifest_403190.acf') `
+            -Value '"installdir" "planetbase"'
+        Assert-True ((Get-GameDirectory) -eq $script:Game) 'Manifest casing created a duplicate game'
+    }
+    'fallback registry case variants do not create ambiguous installations' = {
+        $variant = Join-Path (Split-Path -Parent $script:Game) 'planetbase'
+        Write-FixtureFile (Join-Path $variant 'Planetbase.exe') 'fixture game'
+        $script:RegistryEntries['HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190'] = `
+            [pscustomobject]@{ InstallLocation = $script:Game }
+        $script:RegistryEntries['HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App 403190'] = `
+            [pscustomobject]@{ InstallLocation = $variant }
+        Assert-True ((Get-GameDirectory) -eq $script:Game) 'Registry casing created a duplicate game'
+    }
     'multiple installations require an explicit choice' = {
         $env:STEAM_DIR = Join-Path $script:Fixture 'steam root'
         Register-FixtureLibrary $env:STEAM_DIR
@@ -454,7 +484,9 @@ $cases = [ordered]@{
     }
 }
 
-foreach ($file in Get-ChildItem -LiteralPath (Join-Path $script:Repository 'scripts') -Filter '*.ps1') {
+foreach ($file in @(
+        Get-ChildItem -LiteralPath (Join-Path $script:Repository 'scripts') -Filter '*.ps1'
+        Get-ChildItem -LiteralPath (Join-Path $script:Repository 'vr/scripts') -Filter '*.ps1')) {
     $tokens = $null; $parseErrors = $null
     $null = [Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$parseErrors)
     if ($parseErrors.Count) { throw ($parseErrors | Out-String) }

@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -186,6 +188,39 @@ class VrInstallTests(unittest.TestCase):
             self.assertEqual(vr.os.environ["PROTON_USE_WINED3D"], "1")
             self.assertEqual(command[:2], [str(runtime), "--"])
             self.assertEqual(command[-1], str(self.game / "Planetbase.exe"))
+
+    def test_windows_discovery_surfaces_powershell_error(self):
+        details = ("More than one Planetbase installation was found:\n"
+                   "C:\\Steam\\steamapps\\common\\Planetbase\nD:\\Steam\\steamapps\\common\\Planetbase")
+        result = subprocess.CompletedProcess(["powershell.exe"], 1, "", details + "\n")
+        # Replace this module's os reference, not the process-wide os.name;
+        # pathlib must continue to use the test host's real filesystem.
+        with patch.object(vr, "os", SimpleNamespace(name="nt", environ={})), \
+                patch.object(vr.subprocess, "run", return_value=result):
+            with self.assertRaises(RuntimeError) as caught:
+                vr.discover()
+        self.assertIn(details, str(caught.exception))
+        self.assertNotIn("returned non-zero exit status", str(caught.exception))
+
+    def test_windows_discovery_reports_stdout_fallback_and_empty_error(self):
+        for stdout, expected in (("PowerShell discovery failure", "PowerShell discovery failure"),
+                                 ("", "PowerShell exited with code 1 without an error message.")):
+            with self.subTest(stdout=stdout), \
+                    patch.object(vr, "os", SimpleNamespace(name="nt", environ={})), \
+                    patch.object(vr.subprocess, "run",
+                                 return_value=subprocess.CompletedProcess([], 1, stdout, "")):
+                with self.assertRaisesRegex(RuntimeError, expected):
+                    vr.discover()
+
+    def test_windows_discovery_parses_clean_json_and_forwards_explicit_game(self):
+        output = "\ufeff" + json.dumps({"game": str(self.game), "compiler": "C:\\Windows\\csc.exe"})
+        with patch.object(vr, "os", SimpleNamespace(name="nt", environ={})), \
+                patch.object(vr.subprocess, "run",
+                             return_value=subprocess.CompletedProcess([], 0, output, "")) as run:
+            paths = vr.discover(str(self.game))
+        self.assertEqual(paths["game"], self.game)
+        self.assertEqual(run.call_args.kwargs["env"]["PLANETBASE_DIR"], str(self.game))
+        self.assertEqual(run.call_args.kwargs["encoding"], "utf-8")
 
 
 if __name__ == "__main__":

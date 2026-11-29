@@ -63,7 +63,11 @@ def discover(explicit=None):
         script = VR / "scripts/discover.ps1"
         result = subprocess.run(
             ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
-            env=env, check=True, capture_output=True, text=True)
+            env=env, check=False, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if result.returncode != 0:
+            details = result.stderr.strip() or result.stdout.strip() or (
+                "PowerShell exited with code " + str(result.returncode) + " without an error message.")
+            raise RuntimeError("Windows Steam discovery failed:\n" + details)
         values = json.loads(result.stdout.lstrip("\ufeff"))
         return {key: Path(value) for key, value in values.items()}
     # Fixed shell program, with the script path supplied as an argument, not
