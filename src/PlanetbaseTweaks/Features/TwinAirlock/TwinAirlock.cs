@@ -111,18 +111,14 @@ namespace PlanetbaseTweaks
         private static void SetDoors(GameObject model, int lane, string inner, float innerTime,
             string outer, float outerTime)
         {
-            var shell = model.transform.Find("Shell");
-            if (shell == null) return;
-            var animation = shell.GetComponent<Animation>();
+            // The model root is the native shell, which owns the door clips.
+            var animation = model.GetComponent<Animation>();
             if (animation == null) return;
             // Native clips also key the other doors' closed pose. Capture each
             // source door independently, then map the sampled motion onto the
             // lane's half-width visual doors.
             var inside = Sample(animation, inner, innerTime, new[] { "inner_door01" });
             var outside = Sample(animation, outer, outerTime, new[] { "outer_door" });
-            // The clip restores the native doors it keys; hide them again so
-            // only the lane's half-width visuals remain visible.
-            TwinAirlockArt.HideNativeParts(shell);
             var chamber = model.transform.Find("Chamber" + lane);
             if (chamber == null) return;
             float dx = inside[0].Position.x - TwinAirlockArt.InnerSourceClosedX;

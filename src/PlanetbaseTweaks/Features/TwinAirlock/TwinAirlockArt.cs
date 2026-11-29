@@ -44,12 +44,17 @@ namespace PlanetbaseTweaks
 
         internal static GameObject Create()
         {
-            var root = new GameObject("Twin airlock model");
-            var shell = ModuleTypeList.find<ModuleTypeAirlock>().createModel(0);
-            shell.name = "Shell";
-            shell.transform.SetParent(root.transform, false);
+            // The native shell itself is the model root. Native construction code
+            // hides every child of the model except direct children tagged
+            // DomeFloor while the building is under construction, and only
+            // registers build tasks for tagged objects parented directly to the
+            // model, so a wrapper object would leave the site invisible and the
+            // building would appear in one piece when it finished.
+            var model = ModuleTypeList.find<ModuleTypeAirlock>().createModel(0);
+            model.name = "Twin airlock model";
+            var root = model.transform;
 
-            var animation = shell.GetComponent<Animation>();
+            var animation = model.GetComponent<Animation>();
             if (animation != null)
             {
                 animation.playAutomatically = false;
@@ -57,32 +62,32 @@ namespace PlanetbaseTweaks
                 animation.enabled = false;
             }
 
-            // The native airlock shell tags its opaque mesh DomeStatic. The
-            // cutaway system wants a DomeOpaque object, so retag the shell and
-            // leave a hidden bounds proxy for the native DomeStatic uses.
-            var shellOpaque = shell.transform.Find("airlock_opaque");
+            // The native airlock tags its opaque mesh DomeStatic. The cutaway
+            // system wants a DomeOpaque object, so retag the shell and leave a
+            // bounds proxy for the native DomeStatic uses. The proxy sits under
+            // a container so it is not offered to the build-task list, which
+            // ignores objects whose parent is not the model.
+            var shellOpaque = root.Find("airlock_opaque");
             if (shellOpaque != null)
             {
                 shellOpaque.gameObject.tag = "DomeOpaque";
                 var bounds = new GameObject("airlock_static_bounds");
                 bounds.tag = "DomeStatic";
-                bounds.transform.SetParent(shell.transform, false);
+                var holder = new GameObject("Native bounds");
+                holder.transform.SetParent(root, false);
+                bounds.transform.SetParent(holder.transform, false);
                 var boundsFilter = bounds.AddComponent<MeshFilter>();
                 var sourceFilter = shellOpaque.GetComponent<MeshFilter>();
                 if (sourceFilter != null) boundsFilter.sharedMesh = sourceFilter.sharedMesh;
             }
 
-            // Keep the native doors as animation samples but do not draw them:
-            // the visible doors are the half-width pairs under each chamber.
-            HideNativeParts(shell.transform);
-
             // Root points remain centred on the colony connection for native
             // callers; interactions receive the lane points below.
             foreach (string name in PointNames)
             {
-                var source = shell.transform.Find(name);
+                var source = root.Find(name);
                 var point = new GameObject(name).transform;
-                point.SetParent(root.transform, false);
+                point.SetParent(root, false);
                 point.localPosition = source != null ? source.localPosition : Vector3.zero;
                 if (source != null) Object.Destroy(source.gameObject);
             }
@@ -90,30 +95,42 @@ namespace PlanetbaseTweaks
             for (int lane = 0; lane < 2; lane++)
             {
                 var chamber = new GameObject("Chamber" + lane).transform;
-                chamber.SetParent(root.transform, false);
+                chamber.SetParent(root, false);
                 for (int i = 0; i < PointNames.Length; i++)
                 {
                     var point = new GameObject(PointNames[i]).transform;
                     point.SetParent(chamber, false);
                     point.localPosition = LanePoint(lane, i);
                 }
-                CreateDoorVisuals(shell, chamber, lane);
+                CreateDoorVisuals(root, chamber, lane);
             }
 
-            CreateBulkhead(root, shell);
-            return root;
+            // The lane doors above are clones of the native doors, so the
+            // originals are cleared only afterwards. They stay as animation
+            // samples for the native door clips.
+            RemoveNativeDoorVisuals(root);
+            CreateBulkhead(model);
+            return model;
         }
 
-        // Sampling a native clip also restores the renderers it keys, so the
-        // hidden native parts have to be re-hidden after every sample.
-        internal static void HideNativeParts(Transform shell)
+        // Native code reveals the finished model with setVisibleRecursive, which
+        // re-enables every renderer it can find, so disabling the native doors
+        // only lasts until the building is finished. Their meshes are cleared
+        // instead and the transforms stay behind as animation samples.
+        private static void RemoveNativeDoorVisuals(Transform model)
         {
             foreach (string name in new[] { "outer_door", "inner_door01", "inner_door02", "inner_door_frame" })
             {
-                var source = shell.Find(name);
-                if (source == null) continue;
-                var renderers = source.GetComponentsInChildren<Renderer>(true);
+                var node = model.Find(name);
+                if (node == null) continue;
+                var renderers = node.GetComponentsInChildren<Renderer>(true);
                 for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = false;
+                var filters = node.GetComponentsInChildren<MeshFilter>(true);
+                for (int i = 0; i < filters.Length; i++) filters[i].sharedMesh = null;
+                // The native exterior door shares the dome's tag, so clear it
+                // rather than letting it compete with the dome for build tasks
+                // and cutaway lookups.
+                node.gameObject.tag = "Untagged";
             }
         }
 
@@ -131,9 +148,9 @@ namespace PlanetbaseTweaks
             }
         }
 
-        private static void CreateDoorVisuals(GameObject shell, Transform chamber, int lane)
+        private static void CreateDoorVisuals(Transform root, Transform chamber, int lane)
         {
-            var outerSource = shell.transform.Find("outer_door");
+            var outerSource = root.Find("outer_door");
             if (outerSource != null)
             {
                 var outer = Object.Instantiate(outerSource.gameObject);
@@ -152,7 +169,7 @@ namespace PlanetbaseTweaks
             for (int leaf = 0; leaf < 2; leaf++)
             {
                 string name = leaf == 0 ? "inner_door01" : "inner_door02";
-                var source = shell.transform.Find(name);
+                var source = root.Find(name);
                 if (source == null) continue;
                 var door = Object.Instantiate(source.gameObject);
                 door.name = name;
@@ -172,7 +189,7 @@ namespace PlanetbaseTweaks
 
             // Each lane gets its own native door frame; the full-width original
             // is hidden, so every lane has its own doorway.
-            var frameSource = shell.transform.Find("inner_door_frame");
+            var frameSource = root.Find("inner_door_frame");
             if (frameSource != null)
             {
                 var frame = Object.Instantiate(frameSource.gameObject);
@@ -196,10 +213,11 @@ namespace PlanetbaseTweaks
             for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = true;
         }
 
-        private static void CreateBulkhead(GameObject root, GameObject shell)
+        private static void CreateBulkhead(GameObject model)
         {
-            var frame = shell.transform.Find("inner_door_frame");
-            var body = shell.transform.Find("airlock_opaque");
+            var root = model.transform;
+            var frame = root.Find("inner_door_frame");
+            var body = root.Find("airlock_opaque");
             if (frame == null || body == null) return;
             var bodyRenderer = body.GetComponent<Renderer>();
             if (bodyRenderer == null) return;
@@ -214,13 +232,13 @@ namespace PlanetbaseTweaks
             if (trimMesh == null) trimMesh = BuildTrim();
 
             var wall = new GameObject("Central pressure bulkhead");
-            wall.transform.SetParent(root.transform, false);
+            wall.transform.SetParent(root, false);
             wall.AddComponent<MeshFilter>().sharedMesh = wallMesh;
             wall.AddComponent<MeshRenderer>().sharedMaterial = material;
             wall.layer = layer;
 
             var trim = new GameObject("Bulkhead framing");
-            trim.transform.SetParent(root.transform, false);
+            trim.transform.SetParent(root, false);
             trim.AddComponent<MeshFilter>().sharedMesh = trimMesh;
             trim.AddComponent<MeshRenderer>().sharedMaterial = material;
             trim.layer = layer;

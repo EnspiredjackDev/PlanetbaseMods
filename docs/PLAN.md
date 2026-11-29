@@ -667,7 +667,8 @@ checked again after that launch.
 
 ## Twin Airlock model and walk points (November 28, 2026)
 
-1. Version 1.7.1 rebuilds the Twin Airlock model at the user's request: the
+1. Version 1.7.1 rebuilds the Twin Airlock model at the user's request (see
+   the November 29 section below for the follow-up construction-site fix): the
    previous two squashed shells and free-standing wall read as two Airlocks
    pushed together. The finished building is **one** native airlock shell with
    two door pairs, a native door frame per lane and one framed interior
@@ -718,6 +719,53 @@ checked again after that launch.
    rather than by watching a character. Physical mouse input, long-term colony
    traffic, other feature suites and native Windows gameplay were not rerun.
    Diagnostic exits again produced the known native shutdown dump.
+
+## Twin Airlock construction site (November 29, 2026)
+
+1. Reported bug: a freshly placed Twin Airlock was invisible until it finished
+   building, so the player could not see the site or connect a corridor to it.
+   Version 1.7.2 fixes it.
+2. Cause: `Construction.onPlaced` calls `hideAllButFloors`, which walks only
+   the model's **direct** children and hides every one that is not tagged
+   `DomeFloor`. `initBuildtasks`/`addBuildTask` likewise only accept tagged
+   objects whose parent is `mModel`. The previous model put the native shell
+   under a wrapper object, so every part — including the floor — was hidden and
+   nothing reappeared until `onBuilt` ran `setVisibleRecursive(mModel, true)`.
+3. Fix: the native shell is the model root again. `airlock_floor` stays a
+   direct child tagged `DomeFloor`, so the placed site shows the same dark
+   foundation slab as a vanilla Airlock, and `airlock_base` (`DomeBase`),
+   `airlock_opaque` (`DomeOpaque`) and `airlock_translucent`
+   (`DomeStaticTranslucent`) are direct children, so the three native build
+   tasks animate the shell rising into place. The hidden `DomeStatic` bounds
+   proxy now sits under a `Native bounds` container so it is not offered as a
+   build task.
+4. Related defect found while testing: `onBuilt`'s `setVisibleRecursive` also
+   re-enabled the native full-width doors and door frame that the lane visuals
+   replace, so they returned once construction finished until an interaction
+   re-hid them. Their `MeshFilter.sharedMesh` is now cleared permanently and
+   the transforms remain as animation samples. The native exterior door is also
+   tagged `DomeStaticTranslucent` in 1.4.2 (not `DomeTranslucent`), so its tag
+   is cleared to keep it out of lookups that belong to the dome glass.
+5. Verified with the protected Proton harness. The `new` phase passed 78
+   assertions, including new construction checks: the floor is a direct child
+   tagged `DomeFloor` and stays visible after `onUserPlaced`, the rest of the
+   shell is hidden, the three tagged build parts are direct children, exactly
+   three build tasks are created, the native doors are not drawn while placing,
+   and they stay hidden after `onBuilt` while the divider and lane doors are
+   revealed. `reload` passed in a fresh process, and the `art` phase captured a
+   newly placed Twin Airlock beside a newly placed vanilla Airlock for
+   comparison: both show the same foundation slab.
+6. No save migration is needed. The model is rebuilt from the module type when
+   a colony loads, so a Twin Airlock that was left half-built while invisible
+   becomes visible again on load.
+7. Limits: the visual checks ran in the disposable fixture. A real colony build
+   with workers hauling materials and the staged rise animation playing was not
+   watched end to end, and physical mouse placement/dragging was not automated.
+   Diagnostic DLL and path marker were removed, all player files matched their
+   pre-test hashes, and a normal Steam launch loaded only Planetbase Tweaks
+   1.7.2 and reached `GameStateTitle`. Evidence is in
+   `build/evidence/TwinAirlock/2026-11-29-building-site.jpg` with the matching
+   `assertions-new-20261129-construction.log`.
 
 ## References
 

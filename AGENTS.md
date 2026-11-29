@@ -174,12 +174,26 @@ other interactions are still loading.
 
 The model is **one** native airlock shell, not two joined shells: half-width
 door pairs sit in the native openings and each lane gets a half-width clone of
-the native `inner_door_frame`. Keep the native door nodes as animation samples
-but disable their renderers — and disable them again after every
-`Animation.Sample`, because native clips key those renderers and restore them.
-Native door clips also reset the other door's pose: sample each, retain its
-relevant transforms, stop animation, then apply both poses. This respects
-simulation time and restores door poses from saved stages.
+the native `inner_door_frame`. Keep the native door nodes as animation samples,
+but clear their `MeshFilter.sharedMesh` rather than only disabling renderers:
+`Construction.onBuilt` reveals the finished building with
+`setVisibleRecursive(mModel, true)`, which re-enables every renderer it finds.
+The native exterior door also carries the dome's `DomeStaticTranslucent` tag,
+so clear its tag to keep it out of tag lookups. Native door clips also reset
+the other door's pose: sample each, retain its relevant transforms, stop
+animation, then apply both poses. This respects simulation time and restores
+door poses from saved stages.
+
+**Never wrap the model in an extra GameObject.** `Construction.onPlaced` calls
+`hideAllButFloors`, which walks only the model's direct children and hides
+every one that is not tagged `DomeFloor`; `initBuildtasks`/`addBuildTask` also
+reject any tagged object whose parent is not `mModel`. A wrapper therefore
+leaves a placed-but-unbuilt building completely invisible and gives it no
+staged build animation. The returned native shell must stay the model root so
+`airlock_floor` (`DomeFloor`), `airlock_base` (`DomeBase`), `airlock_opaque`
+(`DomeOpaque`) and `airlock_translucent` (`DomeStaticTranslucent`) are direct
+children. Put helper objects such as the `DomeStatic` bounds proxy under a
+non-tagged container so they are not offered as build tasks.
 
 Custom renderers must use layer 11: the colony colour is a
 `MaterialPropertyBlock` colour that `GameObjectExtensions.setColorPropertyRecursive`

@@ -95,8 +95,74 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
     {
         var m = Module.create(site, type == "ModuleTypeSolarPanel" ? 1 : 0, ModuleTypeList.find(type));
         m.setPositionY(TerrainGenerator.getInstance().getFloorHeight());
-        if (type == "ModuleTypeTwinAirlock") Check(m.canPlaceModule(m.getPosition(), Vector3.up, Module.ValidSizes[0]), "native flat-ground placement accepts twin footprint");
-        m.onUserPlaced(); m.onBuilt(); m.setPower(true); return m;
+        if (type == "ModuleTypeTwinAirlock")
+        {
+            Check(m.canPlaceModule(m.getPosition(), Vector3.up, Module.ValidSizes[0]), "native flat-ground placement accepts twin footprint");
+            m.onUserPlaced();
+            CheckConstructionSite(m);
+            m.onBuilt();
+            CheckFinishedModel(m);
+        }
+        else
+        {
+            m.onUserPlaced();
+            m.onBuilt();
+        }
+        m.setPower(true);
+        return m;
+    }
+    // Regression for an invisible build site: native placement hides every
+    // child of the model except direct children tagged DomeFloor, and only
+    // registers build tasks for tagged objects parented directly to the model.
+    private static void CheckConstructionSite(Module module)
+    {
+        var model = (GameObject)Field(module, "mModel");
+        var floor = model.transform.Find("airlock_floor");
+        Check(floor != null && floor.parent == model.transform && floor.CompareTag("DomeFloor"),
+            "floor is a direct child of the model so the placement site is kept");
+        Check(floor.GetComponent<Renderer>().enabled, "placement site shows the floor like other buildings");
+        int hidden = 0;
+        foreach (Transform child in model.transform)
+        {
+            if (child.CompareTag("DomeFloor")) continue;
+            foreach (var renderer in child.GetComponentsInChildren<Renderer>(true))
+                if (!renderer.enabled) hidden++;
+        }
+        Check(hidden > 0, "unbuilt twin hides the rest of the shell");
+        foreach (string tag in new[] { "DomeBase", "DomeOpaque", "DomeStaticTranslucent" })
+        {
+            bool direct = false;
+            foreach (Transform child in model.transform) if (child.CompareTag(tag)) direct = true;
+            Check(direct, "native build task part " + tag + " is a direct child of the model");
+        }
+        foreach (string name in new[] { "outer_door", "inner_door01", "inner_door02", "inner_door_frame" })
+            Check(!HasVisibleMesh(model.transform.Find(name)),
+                "native " + name + " is not drawn while placing");
+        // Build tasks drive the staged rise-into-place animation; they only
+        // accept tagged objects parented directly to the model.
+        Call(module, "initBuildtasks");
+        var tasks = (System.Collections.IList)Field(module, "mBuildTasks");
+        Check(tasks != null && tasks.Count == 3, "three native build tasks staged for the shell");
+    }
+    private static bool HasVisibleMesh(Transform node)
+    {
+        if (node == null) return true;
+        foreach (var filter in node.GetComponentsInChildren<MeshFilter>(true))
+            if (filter.sharedMesh != null) return true;
+        return false;
+    }
+    private static void CheckFinishedModel(Module module)
+    {
+        var model = (GameObject)Field(module, "mModel");
+        Check(model.transform.Find("Central pressure bulkhead").GetComponent<Renderer>().enabled,
+            "finished model reveals the divider");
+        Check(model.transform.Find("Chamber0/outer_door").GetComponentInChildren<Renderer>().enabled,
+            "finished model reveals the lane doors");
+        // Building completion re-enables every renderer it finds, so the native
+        // full-width doors must have no mesh left to come back.
+        foreach (string name in new[] { "outer_door", "inner_door01", "inner_door02", "inner_door_frame" })
+            Check(!HasVisibleMesh(model.transform.Find(name)),
+                "native " + name + " stays hidden after the building is finished");
     }
     private static void Setup(GameStateGame game)
     {
@@ -126,7 +192,7 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         Check(Ordinary.calculateCost().getAmount(ResourceTypeList.find<Metal>()) == 1, "ordinary cost unchanged");
         Check(Twin.getMaxPowerGeneration() == Ordinary.getMaxPowerGeneration(), "same native airlock power draw");
         var model = (GameObject)Field(Twin, "mModel");
-        Check(model.transform.Find("Shell/airlock_opaque") != null, "twin reuses one native airlock shell");
+        Check(model.transform.Find("airlock_opaque") != null, "twin model root is the native airlock shell");
         Check(model.transform.Find("Chamber0/outer_door") != null && model.transform.Find("Chamber1/outer_door") != null, "two independent exterior doors");
         Check(model.transform.Find("Chamber0/inner_door01") != null && model.transform.Find("Chamber0/inner_door02") != null
             && model.transform.Find("Chamber1/inner_door01") != null && model.transform.Find("Chamber1/inner_door02") != null,
@@ -255,8 +321,8 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         var baseObject = (GameObject)Field(Twin, "mObjectBase");
         var floorObject = (GameObject)Field(Twin, "mObjectFloor");
         var translucent = (GameObject)Field(Twin, "mObjectTranslucent");
-        var shell = model.transform.Find("Shell");
-        var shellOpaque = shell == null ? null : shell.Find("airlock_opaque");
+        var shell = model.transform;
+        var shellOpaque = shell.Find("airlock_opaque");
         Info("OBJECTS base=" + (baseObject == null ? "null" : baseObject.name)
             + " floor=" + (floorObject == null ? "null" : floorObject.name)
             + " opaque=" + (opaque == null ? "null" : opaque.name)
@@ -280,11 +346,21 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
             "bulkhead shares the shell layer so the colony colour applies");
         Check(model.transform.Find("Chamber0/inner_door_frame") != null
             && model.transform.Find("Chamber1/inner_door_frame") != null, "each lane owns a native inner door frame");
-        Check(!shell.Find("inner_door_frame").GetComponent<Renderer>().enabled,
-            "native full-width frame stays hidden");
+        Check(!HasVisibleMesh(shell.Find("inner_door_frame")), "native full-width frame stays hidden");
         Check(opaque != null, "native opaque shell is registered for cutaway");
         yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, name + "-" + RunId + ".png"));
         for(int i=0;i<10;i++) yield return null;
+    }
+    private static IEnumerator CaptureSite(string name, Vector3 target, float distance)
+    {
+        var camera = CameraManager.getInstance().getTransform();
+        camera.position = target + new Vector3(distance * .65f, distance * .7f, distance);
+        camera.LookAt(target + Vector3.up);
+        CameraManager.getInstance().setCameraTransform(new SimpleTransform(camera));
+        for (int i = 0; i < 20; i++) yield return null;
+        yield return new WaitForEndOfFrame();
+        ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, name + "-" + RunId + ".png"));
+        for (int i = 0; i < 10; i++) yield return null;
     }
     private static void CheckDoors()
     {
@@ -353,6 +429,21 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
                 var oxygen = construction.getOxygenIndicator(); if (oxygen != null) oxygen.setValue(1);
                 construction.setPower(true); Call(construction, "updateTint");
             }
+            // A newly placed building must be visible while it is unbuilt; this
+            // is the state the player sees right after placing it.
+            var site = Twin.getPosition() + new Vector3(24f, 0, 0);
+            var pending = Module.create(site, 0, ModuleTypeList.find("ModuleTypeTwinAirlock"));
+            pending.setPositionY(TerrainGenerator.getInstance().getFloorHeight());
+            pending.onUserPlaced();
+            // A native airlock placed the same way is the reference for "looks
+            // like other buildings" while under construction.
+            var plainSite = site + new Vector3(-9f, 0, 0);
+            var plain = Module.create(plainSite, 0, ModuleTypeList.find("ModuleTypeAirlock"));
+            plain.setPositionY(TerrainGenerator.getInstance().getFloorHeight());
+            plain.onUserPlaced();
+            Check((GameObject)Field(plain, "mModel") != null, "vanilla airlock reference site placed");
+            yield return CaptureSite("twin-building-site", site + new Vector3(-4.5f, 0, 0), 22);
+            plain.destroy(); pending.destroy();
             yield return Capture("twin-healthy-cutaway", 14);
             yield return Capture("twin-healthy-normal-distance", 25);
             Twin.setRenderTop(true); if ((float)Field(Twin, "mTopAlpha") < 1) Call(Twin, "updateTopRender", 1f, true);
