@@ -102,6 +102,12 @@ choose stable names before releasing persistent content.
 
 ## Other kinds of files
 
+The independent experimental VR mod lives under `vr/`, with its own `src/`,
+assets, pinned dependency list and build/install/launch/uninstall commands.
+It compiles to `build/vr/PlanetbaseVR.dll`; nothing under `vr/src/` is included
+in Planetbase Tweaks. See [its instructions](../vr/README.md). Its separate
+diagnostic belongs under `tests/VR/`.
+
 - **Player-facing documentation:** `README.md` stays at the root. Keep
   reusable AI guidance in root `AGENTS.md`, which points to the current layout.
 - **Scripts:** implementation changes go in `scripts/`; root `.sh` and `.cmd`

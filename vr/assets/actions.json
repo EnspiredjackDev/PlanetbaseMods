@@ -1,0 +1,102 @@
+{
+  "action_sets": [
+    {
+      "name": "/actions/planetbase",
+      "usage": "leftright"
+    }
+  ],
+  "actions": [
+    {
+      "name": "/actions/planetbase/in/move",
+      "type": "vector2",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/liftturn",
+      "type": "vector2",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/click",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/back",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/panel",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/comfort",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/recenter",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/menu",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/pause",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/keyboard",
+      "type": "boolean",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/rightpose",
+      "type": "pose",
+      "requirement": "suggested"
+    },
+    {
+      "name": "/actions/planetbase/in/leftpose",
+      "type": "pose",
+      "requirement": "suggested"
+    }
+  ],
+  "default_bindings": [
+    {
+      "controller_type": "frame_controller",
+      "binding_url": "bindings_frame_controller.json"
+    },
+    {
+      "controller_type": "knuckles",
+      "binding_url": "bindings_knuckles.json"
+    },
+    {
+      "controller_type": "oculus_touch",
+      "binding_url": "bindings_oculus_touch.json"
+    }
+  ],
+  "localization": [
+    {
+      "language_tag": "en_us",
+      "/actions/planetbase": "Planetbase VR",
+      "/actions/planetbase/in/move": "move",
+      "/actions/planetbase/in/liftturn": "liftturn",
+      "/actions/planetbase/in/click": "click",
+      "/actions/planetbase/in/back": "back",
+      "/actions/planetbase/in/panel": "panel",
+      "/actions/planetbase/in/comfort": "comfort",
+      "/actions/planetbase/in/recenter": "recenter",
+      "/actions/planetbase/in/menu": "menu",
+      "/actions/planetbase/in/pause": "pause",
+      "/actions/planetbase/in/keyboard": "keyboard",
+      "/actions/planetbase/in/rightpose": "rightpose",
+      "/actions/planetbase/in/leftpose": "Left hand HUD"
+    }
+  ]
+}

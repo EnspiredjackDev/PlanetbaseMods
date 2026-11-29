@@ -1,0 +1,111 @@
+{
+  "controller_type": "knuckles",
+  "name": "Planetbase VR knuckles",
+  "description": "Right stick flight, left stick height / turn (UI scroll while panel is open), laser mouse.",
+  "bindings": {
+    "/actions/planetbase": {
+      "sources": [
+        {
+          "path": "/user/hand/right/input/thumbstick",
+          "mode": "joystick",
+          "inputs": {
+            "position": {
+              "output": "/actions/planetbase/in/move"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/left/input/thumbstick",
+          "mode": "joystick",
+          "inputs": {
+            "position": {
+              "output": "/actions/planetbase/in/liftturn"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/right/input/trigger",
+          "mode": "trigger",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/click"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/left/input/trigger",
+          "mode": "trigger",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/comfort"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/right/input/b",
+          "mode": "button",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/back"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/left/input/b",
+          "mode": "button",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/recenter"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/left/input/a",
+          "mode": "button",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/menu"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/right/input/a",
+          "mode": "button",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/panel"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/left/input/thumbstick",
+          "mode": "button",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/pause"
+            }
+          }
+        },
+        {
+          "path": "/user/hand/right/input/thumbstick",
+          "mode": "button",
+          "inputs": {
+            "click": {
+              "output": "/actions/planetbase/in/keyboard"
+            }
+          }
+        }
+      ],
+      "poses": [
+        {
+          "path": "/user/hand/right/pose/tip",
+          "output": "/actions/planetbase/in/rightpose"
+        },
+        {
+          "path": "/user/hand/left/pose/handgrip",
+          "output": "/actions/planetbase/in/leftpose"
+        }
+      ]
+    }
+  }
+}

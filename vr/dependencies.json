@@ -1,0 +1,27 @@
+[
+  {
+    "name": "XRSDKOpenVR.dll",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/unity-xr-plugin/a30a0100daacef8c3f0290ce5b179c8a1148abb0/com.valve.openvr/Runtime/x86/XRSDKOpenVR.dll",
+    "sha256": "8f77944032d87ff4bc6f369e97da20448857f6e423f2a6b4b43e05cf54b36ce1"
+  },
+  {
+    "name": "openvr_api.dll",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/unity-xr-plugin/a30a0100daacef8c3f0290ce5b179c8a1148abb0/com.valve.openvr/Runtime/x86/openvr_api.dll",
+    "sha256": "fd100f4f6730b5fb01d644edca96c7280a09481f044f61695908feba2d9663c6"
+  },
+  {
+    "name": "openvr_api.cs",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/unity-xr-plugin/a30a0100daacef8c3f0290ce5b179c8a1148abb0/com.valve.openvr/Runtime/openvr_api.cs",
+    "sha256": "76320ea3d45b5f4e384895ec0dd48e27b61213f05f092d4213fb1ba76a83cc5c"
+  },
+  {
+    "name": "LICENSE.unity-xr-plugin",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/unity-xr-plugin/a30a0100daacef8c3f0290ce5b179c8a1148abb0/LICENSE",
+    "sha256": "f7ca8340b17185cd707c3a6d3ccfbf68cdd041fd614967375a4cc7ee152388b8"
+  },
+  {
+    "name": "LICENSE.openvr",
+    "url": "https://raw.githubusercontent.com/ValveSoftware/openvr/0924064316de3effbcd1acf1e309182a2deb1c05/LICENSE",
+    "sha256": "f56ff606104d4ef18e617921a75c73ad73b5a1a1d70c69590c29de16919e04ad"
+  }
+]

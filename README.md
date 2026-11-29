@@ -1,5 +1,8 @@
 # Planetbase Tweaks
 
+For the separate experimental headset mod, see [Planetbase VR](vr/README.md).
+It has independent build, install, launch and uninstall commands.
+
 A small BepInEx mod for the Steam Windows build of Planetbase, with installers
 for Windows and Linux/Proton. Gameplay has been verified on Linux/Proton;
 native Windows installation and gameplay still need confirmation.

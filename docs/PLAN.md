@@ -799,6 +799,173 @@ checked again after that launch.
    confirmation on Windows. No gameplay code changed or game session was
    launched for this work; installed files and player saves were not modified.
 
+## Separate experimental VR mod (November 29, 2026)
+
+1. Added `vr/` as a separately compiled BepInEx plugin, DLL, ownership record,
+   config and build/install/uninstall commands. It has no dependency on
+   Planetbase Tweaks and writes no custom save types or metadata. The original
+   gameplay plugin was not modified.
+2. Implemented Valve's x86 Unity OpenVR subsystems, a floating capture of the
+   original GUI, native window mouse events for laser clicks/dragging,
+   controller-ray selection, right-stick flight, height and snap turns,
+   recenter and an optional moving comfort aperture. Dependencies are pinned
+   by commit and SHA-256 and retain Valve license files.
+3. Version 0.1.0 built through the actual Proton compiler. Fifty script tests
+   completed successfully, with twelve skips for unavailable PowerShell or
+   optional fixture prerequisites. The twelve VR ownership/binding cases
+   passed, including copy rollback and preservation of modified files.
+4. A separately installed temporary diagnostic passed 26 checks in an actual
+   disposable colony: native subsystem discovery, desktop preview GUI capture,
+   actual window mouse activation of a captured settings button, camera
+   movement/restoration, laser centre/bounds, world ray routing, blocking world
+   clicks behind the panel, comfort mask rendering and cleanup. Captured UI
+   and desktop views were inspected. The first run found a missing stock
+   Unity shader; using the bundled `Sprites/Default` fixed it. Player files
+   matched their backups exactly; temporary diagnostic DLL/path were removed.
+5. Initial real backend probing without the active headset returned OpenVR
+   initialization error 105. The user's subsequent Steam Frame attempt did
+   start OpenVR and actions, but both eye textures were rejected continuously
+   with `InvalidTexture` (102). The user saw the staging area, a monitor view
+   without head rotation, and slow joystick travel. These failures supersede
+   any impression that desktop preview checks established playable headset VR.
+6. Version 0.1.1 addresses that report: explicitly applies tracked head poses
+   to the world/overlay camera transforms and eye views; adds a separate
+   `vr/launch.sh` using DXVK through Steam Linux Runtime 3 while preserving the
+   ordinary Steam launch options; rejects VR activation in a WineD3D session
+   with an explanatory message; raises initial flight speed to 24 and permits
+   real-time movement steps up to 250 ms instead of the old 50 ms cap; scales
+   and moves the VR settings strip clear of the bottom build menu. Adds
+   tracking/input/frame-time logging and a real OpenVR pose fallback.
+7. Version 0.1.1 verification: the actual Proton compiler passed without source
+   warnings; 51 script tests completed with 12 optional-environment skips.
+   The updated disposable-colony diagnostic passed 27 individual checks plus
+   its completion marker, including new monitor head-transform and five-FPS
+   movement checks. All 24 player files matched their fresh backups and both
+   diagnostic files were removed. Evidence: `build/evidence/VR/20261129-011/`.
+8. The conventional DXVK launch initially failed before plugin startup:
+   the local system had a 64-bit AMD Vulkan driver but no matching i386 driver.
+   A separate-session `PROTON_USE_WOW64=1` launch reached the title with both
+   playable plugins, started OpenVR, and logged live head position/rotation and
+   controller input. No `InvalidTexture` errors appeared, unlike the first
+   WineD3D attempt. Initial sampled frame times were 7–11 ms. The launcher now
+   defaults its own child to WoW64 and leaves Steam's ordinary options intact.
+   This live session is left for the user to assess in the Frame; these logs
+   do not independently establish eye alignment or full interface usability.
+9. Headset acceptance remains open: visible stereo, head motion,
+   eye alignment, readable UI, laser selection/dragging, all native dialogs,
+   keyboard focus, comfort during motion and sustained performance. Windows
+   execution and coexistence with arbitrary XR mods remain unverified.
+
+## VR wrist HUD and altitude flight (November 29, 2026)
+
+1. After the user confirmed the DXVK/WoW64 headset path worked almost
+   perfectly, they requested substantially faster flight, speed increasing
+   with altitude, and separate HUD sections docked to the other hand while
+   keeping menus/dialogs usable. They also requested an obvious comfort-cone
+   toggle.
+2. Planetbase VR 0.2.0 replaces the normal colony's full-screen panel with
+   cropped native status, resource, toolbar, message, warning and selected-item
+   sections above the left controller. Text faces the head; missing tracking
+   hides the dock. The capture clears to transparent, removing the former
+   gray sheet. Dialog/title UI uses the larger panel automatically; right A
+   toggles a full-panel fallback. Laser hits map cropped coordinates back to
+   the original controls. A gesture started on UI stays a UI gesture through
+   release, protecting world construction when the hand moves.
+3. Ground speed is now 60, with `1 + max(0, height) / 30` altitude scaling,
+   capped initially at 1,200. These values, the scaling toggle and wrist width
+   are independent configuration entries. Height is measured above the
+   colony ground plane. The local prototype's 24-unit speed was raised to 60;
+   other user data and the original gameplay plugin were preserved.
+4. F9 and left trigger both toggle the comfort cone; the hand now has a
+   clearly labelled `Cone: ON/OFF` button. The existing adjustable angle and
+   transition at rest are preserved.
+5. The actual Proton compiler passed. All 51 script tests completed with the
+   same 12 optional-environment skips. The disposable-colony diagnostic
+   passed 37 checks plus its completion marker, including new altitude
+   minimum/cap and quadrupling checks, split UV mapping, controller-following
+   pose, tracking-loss hiding, laser hit, native menu opening/closing, head
+   camera, world protection and restoration. Rendered captures were inspected:
+   separate wrist rows appear beside an unobstructed colony with no gray
+   background. Evidence: `build/evidence/VR/20261129-wrist/`.
+6. All 24 player files matched the fresh backup after testing; the temporary
+   diagnostic DLL/path were removed and 0.2.0 was installed independently.
+   The wrist pose in those tests was injected for desktop rendering.
+   Live left-controller binding, hand placement/readability, resource-heavy
+   colonies, every menu/drag and long-term flight comfort still need user
+   headset feedback. Arbitrary mod UI and tooltips have the larger-panel
+   fallback.
+
+## VR direction option and compact wrist (November 29, 2026)
+
+1. The user approved the wrist/altitude update and requested controller-directed
+   flight as an option, notifications closer to the main controls, and a
+   smaller wrist HUD. Version 0.2.1 adds a persistent `ControllerDirection`
+   Boolean, selectable in VR settings or with F11. Head direction remains
+   the initial choice. Controller mode follows the current right-laser pose,
+   including pitch, and pauses right-stick travel if that tracking is lost.
+   Head motion still controls viewing independently; altitude scaling and
+   vertical flight are preserved.
+2. Wrist width now defaults to 0.45 metres, down from 0.65; the installed
+   prototype's unchanged 0.65 value was updated to 0.45 for this request.
+   A wrist-size slider is available in VR settings. Notifications are centred
+   directly beneath the control strip, with a crop sized to current message
+   count, and warnings are centred above status instead of far to the left.
+3. Real Proton compilation passed. The disposable-colony diagnostic verifies
+   controller direction/pitch, head-independence and mode selection, the
+   compact wrist width, notification centring, and the existing HUD/camera/
+   pointer/cleanup checks. A real notification is supplied in the paused
+   fixture, with only that fixture's entry animation advanced for capture.
+   Actual hand ergonomics and controller-directed flight feel still need
+   headset feedback.
+4. The diagnostic passed 41 checks plus its completion marker. Rendered
+   capture confirms the smaller dock and visible notification directly below
+   its controls. All 24 player files matched backup and the diagnostic
+   DLL/path were removed. The user's interruption happened after the pass
+   result; no Planetbase process remained when cleanup resumed. The installed
+   playable 0.2.1 files match their ownership record. Evidence is retained in
+   `build/evidence/VR/20261129-021/`.
+
+## VR tooltips, construction and wrist hiding (November 29, 2026)
+
+1. User report: hover descriptions were clipped at the wrist toolbar's crop;
+   right-trigger placement did not work; the native green connection preview
+   appeared without its confirmation button; optionally hide a lowered wrist.
+   Planetbase VR 0.3.0 addresses these within the separate plugin.
+2. Native hover tooltips now render into a separate transparent target. Scoped
+   patches measure the actual native tooltip box; a descriptive wrist card
+   samples those complete bounds above status. Its ray hits are excluded so it
+   cannot steal the underlying button's hover. The larger floating interface
+   retains the native tooltip presentation.
+3. Game-owned mouse-button call sites now read per-frame controller world
+   press/hold/release state. GUI clicks retain native window events, while
+   world actions no longer depend on desktop mouse focus or event delivery.
+   Tracking/UI ownership loss cancels world releases. Native module and
+   component placement rays extend from 150/100 to 20,000 units only in VR;
+   collision, terrain and placement validation remain native.
+4. The missing world-projected confirmation is replaced in VR with an explicit
+   `Connect buildings` control beneath wrist controls. It is shown only for
+   native `Selection.isLinkable()` and invokes the normal `onButtonLink`.
+   It also appears in the full-panel fallback. Desktop presentation is unchanged.
+5. `UI.HideLoweredWrist` defaults to true. Raise the hand near chest height
+   and toward the view to show it; lower it or move it behind the viewer to
+   hide it. Hysteresis avoids flicker and an active UI gesture holds visibility.
+   VR settings provides a toggle, while dialogs/fallback panels remain separate.
+6. Actual Proton compilation passed. The protected diagnostic passed 57
+   individual checks plus its completion marker. New checks placed a real
+   native construction site using controller release through `updateUi` with
+   a 250-unit ray, confirmed hold/release timing, selected compatible modules,
+   activated the wrist button through window mouse events and verified a
+   real cable. Complete native build-tooltip bounds and watch visibility
+   checks passed. Rendered captures show the entire Oxygen Generator
+   description/costs and the visible connection button beside the green link
+   preview. Evidence: `build/evidence/VR/20261129-030/`.
+7. All 24 player files matched backup. Diagnostic DLL/path were removed and
+   installed 0.3.0 hashes matched its independent ownership record. Physical
+   trigger/gesture ergonomics, interior component placement in the headset,
+   very long tooltips and every native/modal GUI remain user-feedback limits.
+   Tests inject controller states into a desktop preview; they do not establish
+   how the new wrist gesture feels in the Frame.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
