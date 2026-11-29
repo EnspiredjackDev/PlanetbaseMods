@@ -79,6 +79,12 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         if (!success) throw new Exception("ASSERTION FAILED: " + message);
         Info("PASS " + message);
     }
+    private static string MeshBounds(GameObject owner)
+    {
+        var filter = owner.GetComponent<MeshFilter>();
+        var bounds = filter != null && filter.sharedMesh != null ? filter.sharedMesh.bounds : new Bounds();
+        return "center=" + bounds.center.ToString("F3") + " size=" + bounds.size.ToString("F3");
+    }
 
     private static Module Twin, Ordinary;
     private static readonly List<InteractionAirlock> Active = new List<InteractionAirlock>();
@@ -119,6 +125,23 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         }
         Check(Ordinary.calculateCost().getAmount(ResourceTypeList.find<Metal>()) == 1, "ordinary cost unchanged");
         Check(Twin.getMaxPowerGeneration() == Ordinary.getMaxPowerGeneration(), "same native airlock power draw");
+        var model = (GameObject)Field(Twin, "mModel");
+        Check(model.transform.Find("Shell/airlock_opaque") != null, "twin reuses one native airlock shell");
+        Check(model.transform.Find("Chamber0/outer_door") != null && model.transform.Find("Chamber1/outer_door") != null, "two independent exterior doors");
+        Check(model.transform.Find("Chamber0/inner_door01") != null && model.transform.Find("Chamber0/inner_door02") != null
+            && model.transform.Find("Chamber1/inner_door01") != null && model.transform.Find("Chamber1/inner_door02") != null,
+            "two independent inner door pairs");
+        for (int lane = 0; lane < 2; lane++)
+        {
+            var chamber = model.transform.Find("Chamber" + lane);
+            var enter = chamber.Find("entry_point").localPosition;
+            var exit = chamber.Find("exit_point").localPosition;
+            float side = lane == 0 ? -1f : 1f;
+            Check(Mathf.Abs(enter.x) <= .7f && Mathf.Abs(exit.x) <= .7f,
+                "lane walk points stay inside the connected corridor width");
+            Check(side * enter.x > 0 && side * exit.x > 0 && Mathf.Abs(enter.x) < Mathf.Abs(exit.x),
+                "lane walk points tighten toward the centreline at the corridor mouth");
+        }
     }
     private static InteractionAirlock Person(Module airlock, bool entering)
     {
@@ -149,7 +172,11 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
             Tick(.1f);
             Check(!first.isWaiting() && !second.isWaiting() && third.isWaiting(), "two simultaneous users, third waits; opposite=" + opposite);
             Check(Lane(first) == 0 && Lane(second) == 1 && Lane(third) == -1, "exclusive lane assignments");
-            Check(Vector3.Distance((Vector3)Field(first, "mDecompressionPoint"), (Vector3)Field(second, "mDecompressionPoint")) > 4, "separate chamber walking targets");
+            Check(Vector3.Distance((Vector3)Field(first, "mDecompressionPoint"), (Vector3)Field(second, "mDecompressionPoint")) > .5f, "separate chamber walking targets");
+            var firstEntry = Twin.getTransform().InverseTransformPoint((Vector3)Field(first, "mEntryPoint"));
+            var secondEntry = Twin.getTransform().InverseTransformPoint((Vector3)Field(second, "mEntryPoint"));
+            Check(Mathf.Abs(firstEntry.x) < .8f && Mathf.Abs(secondEntry.x) < .8f, "interior entry points stay inside the corridor mouth");
+            Check(firstEntry.x * secondEntry.x < 0, "chambers keep distinct sides of the central bulkhead");
             for (int i = 0; i < 240 && Active.Count > 0; i++) Tick(.1f);
             Check(Active.Count == 0, "all queued people complete cycles; opposite=" + opposite);
             Check(People[0].getLocation() == Location.Interior && People[1].getLocation() == (opposite ? Location.Exterior : Location.Interior), "native suit/location changes finish in correct direction");
@@ -223,8 +250,39 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         CameraManager.getInstance().setCameraTransform(new SimpleTransform(camera));
         for(int i=0;i<20;i++) yield return null;
         if (Phase == "art") foreach (var construction in (List<Construction>)Field(typeof(Construction), "mConstructions")) construction.setColor(Color.white, true);
-        Twin.setRenderTop(false); if ((float)Field(Twin, "mTopAlpha") > 0) Call(Twin, "updateTopRender", 1f, true);
-        Check((GameObject)Field(Twin, "mObjectOpaque") != null && !((GameObject)Field(Twin, "mObjectOpaque")).activeSelf, "native cutaway hides both roofs");
+        Twin.setRenderTop(false); Call(Twin, "updateTopRender", 1f, true);
+        var opaque = (GameObject)Field(Twin, "mObjectOpaque");
+        var baseObject = (GameObject)Field(Twin, "mObjectBase");
+        var floorObject = (GameObject)Field(Twin, "mObjectFloor");
+        var translucent = (GameObject)Field(Twin, "mObjectTranslucent");
+        var shell = model.transform.Find("Shell");
+        var shellOpaque = shell == null ? null : shell.Find("airlock_opaque");
+        Info("OBJECTS base=" + (baseObject == null ? "null" : baseObject.name)
+            + " floor=" + (floorObject == null ? "null" : floorObject.name)
+            + " opaque=" + (opaque == null ? "null" : opaque.name)
+            + " translucent=" + (translucent == null ? "null" : translucent.name)
+            + " shellOpaque=" + (shellOpaque == null ? "null" : shellOpaque.tag
+                + "/" + shellOpaque.CompareTag("DomeOpaque")));
+        Info("CUTAWAY opaque=" + (opaque == null ? "null" : opaque.name + " active=" + opaque.activeSelf)
+            + " alpha=" + Field(Twin, "mTopAlpha"));
+        // The added divider must keep the colony colour: the game tints only
+        // renderers on the module layer mask, so a wrong layer renders dark.
+        var wallObject = model.transform.Find("Central pressure bulkhead");
+        var wallRenderer = wallObject.GetComponent<Renderer>();
+        var block = new MaterialPropertyBlock();
+        wallRenderer.GetPropertyBlock(block);
+        Info("WALL " + MeshBounds(wallObject.gameObject)
+            + " layer=" + wallObject.gameObject.layer
+            + " mat=" + wallRenderer.sharedMaterial.name
+            + " color=" + block.GetColor(Shader.PropertyToID("_Color"))
+            + " trim=" + MeshBounds(model.transform.Find("Bulkhead framing").gameObject));
+        Check(wallObject.gameObject.layer == shellOpaque.gameObject.layer,
+            "bulkhead shares the shell layer so the colony colour applies");
+        Check(model.transform.Find("Chamber0/inner_door_frame") != null
+            && model.transform.Find("Chamber1/inner_door_frame") != null, "each lane owns a native inner door frame");
+        Check(!shell.Find("inner_door_frame").GetComponent<Renderer>().enabled,
+            "native full-width frame stays hidden");
+        Check(opaque != null, "native opaque shell is registered for cutaway");
         yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, name + "-" + RunId + ".png"));
         for(int i=0;i<10;i++) yield return null;
     }

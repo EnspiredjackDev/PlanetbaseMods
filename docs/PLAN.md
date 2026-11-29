@@ -627,9 +627,9 @@ checked again after that launch.
    completion or cancellation frees only that person's lane. Optional
    `tweaks-airlock-lane` metadata saves the booking alongside native interaction
    stages, progress and targets. `ModuleTypeTwinAirlock` is a persistent type ID.
-3. Art combines two half-width native airlock shells and door rigs, retaining
-   native textures and one colony corridor connection. A private ivory atlas
-   material supplies the central wall; merged mesh caches preserve selection.
+3. Art uses a single native airlock shell — not two joined shells — with half
+   width door pairs inside the native openings and one corridor connection.
+   See the November 28 section below for the current interior and walk points.
    The 64px transparent green icon pairs the native Airlock symbol. Door poses
    follow simulation progress, including pause and restoration after loading.
 4. Real Proton compilation and protected disposable-colony diagnostics passed:
@@ -664,6 +664,60 @@ checked again after that launch.
    saves, settings and profile files matched their pre-test hashes, so no
    restoration was needed. A normal Steam launch loaded only Planetbase Tweaks
    1.7.0 and reached `GameStateTitle`; the playable session is left at the title.
+
+## Twin Airlock model and walk points (November 28, 2026)
+
+1. Version 1.7.1 rebuilds the Twin Airlock model at the user's request: the
+   previous two squashed shells and free-standing wall read as two Airlocks
+   pushed together. The finished building is **one** native airlock shell with
+   two door pairs, a native door frame per lane and one framed interior
+   bulkhead, so it reads as a single purpose-built airlock.
+2. `TwinAirlockArt.Create` instantiates one shell from
+   `ModuleTypeAirlock.createModel`. Native door and frame nodes are kept as
+   animation samples but their renderers are disabled; each lane gets
+   half-width `outer_door` clones (scale 0.47 at x ±0.53), half-width
+   `inner_door01/02` clones (scale 0.5 at x ±0.66) and a half-width
+   `inner_door_frame` clone. Lane points are entry x ±0.45 (z 4.62), change
+   x ±0.66 (z 2.12), decompression x ±0.66 (z −1.29) and exit x ±0.53
+   (z −5.5).
+3. The bulkhead spans z 0.30 to −2.30 (the native exterior glass door mesh is
+   centred at z −2.758, so the wall stops clear of it), is 0.30 thick, and is
+   capped at y 2.62 to match the native inner door frame height of 2.64. A
+   base skirt, top rail and four posts stand 0.03 proud. Panel and trim UVs
+   come from the shell's own `MaterialAirlockOpaque` atlas: an ivory faceted
+   patch for the panels and the painted orange structure patch for the
+   framing. Custom meshes get explicit outward normals; winding alone left
+   faces lit from inside.
+4. Two traps were found by measurement rather than inspection. Native clips
+   key the renderers of the parts they animate, so hiding the native doors
+   once is not enough: `TwinAirlockArt.HideNativeParts` runs again after every
+   `Animation.Sample`. And the colony colour is a `MaterialPropertyBlock`
+   colour applied by `GameObjectExtensions.setColorPropertyRecursive` to
+   renderers on layer mask 0x403800 (layers 11, 12, 13 and 22), so added
+   renderers must use layer 11 or they keep the untinted atlas and render
+   dark. A `DomeStatic` bounds proxy keeps native repair/grid use working with
+   the shell retagged `DomeOpaque` for cutaway.
+5. Walk points fix the reported clipping: the old chamber points sat near the
+   two former shell centres (x ±2.05), outside a corridor's width, so people
+   finished their cycle inside the connection wall. Lane points now stay
+   within x ±0.7, stay on their own side, and tighten toward the centreline at
+   the corridor mouth. Both are asserted in the runtime diagnostic.
+6. Verified with the protected Proton harness. `new` passed 54 assertions
+   (build menu, placement, cost, power, concurrency, queueing, cancellation,
+   blackout, native AI hauling, running journeys, model parts, lane points)
+   and wrote a fresh `airlock.sav`; `reload` passed in a fresh process with
+   lanes, stages, timers, positions and targets restored, and the bulkhead
+   tinted with the module colour; `art` passed the cutaway, roof and icon
+   captures. Captures are kept in `build/evidence/TwinAirlock/`. The
+   diagnostic DLL and path marker were removed afterwards, all 22 player files
+   matched their pre-test hashes, and a normal Steam launch loaded only
+   Planetbase Tweaks 1.7.1 and reached `GameStateTitle`.
+7. Limits: the rendered inspection was done in the disposable fixture with
+   neutral tint, not by walking a person through a connection in a real
+   colony, so the clipping fix is established by point geometry and assertions
+   rather than by watching a character. Physical mouse input, long-term colony
+   traffic, other feature suites and native Windows gameplay were not rerun.
+   Diagnostic exits again produced the known native shutdown dump.
 
 ## References
 

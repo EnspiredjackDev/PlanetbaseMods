@@ -22,22 +22,25 @@ namespace PlanetbaseTweaks
         private static readonly string[] PointNames =
             { "entry_point", "change_point", "decompression_point", "exit_point" };
 
-        // Bulkhead profile in the wall's z/y plane. The top follows the native
-        // dome roof with a small clearance; the wall ends at the inner doors.
-        private static readonly float[] WallZ =
-            { -2.62f, -2.30f, -1.95f, -1.55f, -1.15f, -.75f, -.40f, -.05f, .20f, .33f };
-        private static readonly float[] WallTop =
-            { 3.00f, 3.28f, 3.52f, 3.72f, 3.86f, 3.96f, 4.05f, 4.35f, 4.48f, 4.42f };
-        private const float WallBottom = .18f;
-        private const float WallHalfThickness = .09f;
+        // The bulkhead matches the native inner door frame height so the two
+        // lane frames and the divider read as one constructed wall.
+        private const float WallTop = 2.62f;
+        private const float WallBottom = .02f;
+        private const float WallHalfThickness = .15f;
+        private const float WallFrontZ = .30f;
+        private const float WallBackZ = -2.30f;
+
+        // Native airlock atlas patches (v is measured from the image bottom):
+        // an ivory faceted panel and the painted orange structure.
+        private static readonly Vector2 PanelU = new Vector2(.050f, .150f);
+        private static readonly Vector2 PanelV = new Vector2(.620f, .720f);
+        private static readonly Vector2 TrimU = new Vector2(.710f, .790f);
+        private static readonly Vector2 TrimV = new Vector2(.340f, .440f);
+        private const float PanelTile = 1.20f;
+        private const float TrimTile = .80f;
 
         private static Mesh wallMesh;
-        private static Mesh wallCapMesh;
-        private static Mesh trimCubeMesh;
-        private static Mesh panelCubeMesh;
-        private static Material wallMaterial;
-        private static Material trimMaterial;
-        private static Material panelMaterial;
+        private static Mesh trimMesh;
 
         internal static GameObject Create()
         {
@@ -71,13 +74,7 @@ namespace PlanetbaseTweaks
 
             // Keep the native doors as animation samples but do not draw them:
             // the visible doors are the half-width pairs under each chamber.
-            foreach (string name in new[] { "outer_door", "inner_door01", "inner_door02" })
-            {
-                var source = shell.transform.Find(name);
-                if (source == null) continue;
-                var sourceRenderer = source.GetComponent<Renderer>();
-                if (sourceRenderer != null) sourceRenderer.enabled = false;
-            }
+            HideNativeParts(shell.transform);
 
             // Root points remain centred on the colony connection for native
             // callers; interactions receive the lane points below.
@@ -105,6 +102,19 @@ namespace PlanetbaseTweaks
 
             CreateBulkhead(root, shell);
             return root;
+        }
+
+        // Sampling a native clip also restores the renderers it keys, so the
+        // hidden native parts have to be re-hidden after every sample.
+        internal static void HideNativeParts(Transform shell)
+        {
+            foreach (string name in new[] { "outer_door", "inner_door01", "inner_door02", "inner_door_frame" })
+            {
+                var source = shell.Find(name);
+                if (source == null) continue;
+                var renderers = source.GetComponentsInChildren<Renderer>(true);
+                for (int i = 0; i < renderers.Length; i++) renderers[i].enabled = false;
+            }
         }
 
         private static Vector3 LanePoint(int lane, int index)
@@ -159,6 +169,25 @@ namespace PlanetbaseTweaks
                 InnerClosedX[lane, leaf] = closed;
                 if (lane == 0 && leaf == 0) InnerSourceClosedX = source.localPosition.x;
             }
+
+            // Each lane gets its own native door frame; the full-width original
+            // is hidden, so every lane has its own doorway.
+            var frameSource = shell.transform.Find("inner_door_frame");
+            if (frameSource != null)
+            {
+                var frame = Object.Instantiate(frameSource.gameObject);
+                frame.name = "inner_door_frame";
+                frame.transform.SetParent(chamber, false);
+                var frameFilter = frame.GetComponent<MeshFilter>();
+                float frameCenter = frameFilter != null && frameFilter.sharedMesh != null
+                    ? frameFilter.sharedMesh.bounds.center.x : 0f;
+                frame.transform.localPosition = new Vector3(
+                    InnerLaneX[lane] - frameCenter * InnerDoorScale,
+                    frameSource.localPosition.y, frameSource.localPosition.z);
+                frame.transform.localRotation = Quaternion.identity;
+                frame.transform.localScale = new Vector3(InnerDoorScale, 1, 1);
+                EnableVisual(frame);
+            }
         }
 
         private static void EnableVisual(GameObject door)
@@ -169,78 +198,32 @@ namespace PlanetbaseTweaks
 
         private static void CreateBulkhead(GameObject root, GameObject shell)
         {
-            var body = shell.transform.Find("airlock_opaque");
-            var basePart = shell.transform.Find("airlock_base");
             var frame = shell.transform.Find("inner_door_frame");
-            if (body == null || basePart == null || frame == null) return;
+            var body = shell.transform.Find("airlock_opaque");
+            if (frame == null || body == null) return;
             var bodyRenderer = body.GetComponent<Renderer>();
-            var baseRenderer = basePart.GetComponent<Renderer>();
-            var frameRenderer = frame.GetComponent<Renderer>();
-            if (bodyRenderer == null || baseRenderer == null || frameRenderer == null) return;
+            if (bodyRenderer == null) return;
 
-            wallMaterial = bodyRenderer.sharedMaterial;
-            trimMaterial = baseRenderer.sharedMaterial;
-            panelMaterial = frameRenderer.sharedMaterial;
+            // The divider reuses the shell's own atlas so the ivory panels and
+            // painted frame come from the same artwork as the airlock. Its layer
+            // must be one of the module layers (11-13, 22) so the colony colour
+            // is applied to it like the rest of the shell.
+            var material = bodyRenderer.sharedMaterial;
+            int layer = body.gameObject.layer;
             if (wallMesh == null) wallMesh = BuildWall();
-            if (wallCapMesh == null) wallCapMesh = BuildWallCap();
-            if (trimCubeMesh == null) trimCubeMesh = BuildTrimCube();
-            if (panelCubeMesh == null) panelCubeMesh = BuildPanelCube();
+            if (trimMesh == null) trimMesh = BuildTrim();
 
             var wall = new GameObject("Central pressure bulkhead");
             wall.transform.SetParent(root.transform, false);
             wall.AddComponent<MeshFilter>().sharedMesh = wallMesh;
-            wall.AddComponent<MeshRenderer>().sharedMaterial = wallMaterial;
-            wall.layer = 11;
+            wall.AddComponent<MeshRenderer>().sharedMaterial = material;
+            wall.layer = layer;
 
-            var cap = new GameObject("Bulkhead top trim");
-            cap.transform.SetParent(root.transform, false);
-            cap.AddComponent<MeshFilter>().sharedMesh = wallCapMesh;
-            cap.AddComponent<MeshRenderer>().sharedMaterial = trimMaterial;
-            cap.layer = 11;
-
-            // A lintel and central mullion tie the two exterior doors together
-            // instead of leaving them as two unrelated openings.
-            TrimBox("Exterior door mullion", root.transform,
-                new Vector3(0, 1.35f, -2.72f), new Vector3(.10f, 2.30f, .22f));
-            TrimBox("Exterior door lintel", root.transform,
-                new Vector3(0, 2.48f, -2.72f), new Vector3(2.25f, .14f, .22f));
-            TrimBox("Interior door mullion", root.transform,
-                new Vector3(0, 1.42f, .46f), new Vector3(.10f, 2.50f, .14f));
-
-            // Finish both faces of the bulkhead like native structure: a mid
-            // beam, a base skirt, and a recessed service hatch.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float x = side * .105f;
-                TrimBox("Bulkhead beam", root.transform,
-                    new Vector3(x, 2.62f, -1.10f), new Vector3(.03f, .10f, 2.90f));
-                TrimBox("Bulkhead skirt", root.transform,
-                    new Vector3(x, .28f, -1.10f), new Vector3(.03f, .14f, 2.90f));
-                PanelBox("Bulkhead service hatch", root.transform,
-                    new Vector3(x, 3.15f, -1.10f), new Vector3(.025f, .72f, .72f));
-            }
-        }
-
-        private static void PanelBox(string name, Transform parent, Vector3 position, Vector3 scale)
-        {
-            var box = new GameObject(name);
-            box.transform.SetParent(parent, false);
-            box.transform.localPosition = position;
-            box.transform.localScale = scale;
-            box.AddComponent<MeshFilter>().sharedMesh = panelCubeMesh;
-            box.AddComponent<MeshRenderer>().sharedMaterial = panelMaterial;
-            box.layer = 11;
-        }
-
-        private static void TrimBox(string name, Transform parent, Vector3 position, Vector3 scale)
-        {
-            var box = new GameObject(name);
-            box.transform.SetParent(parent, false);
-            box.transform.localPosition = position;
-            box.transform.localScale = scale;
-            box.AddComponent<MeshFilter>().sharedMesh = trimCubeMesh;
-            box.AddComponent<MeshRenderer>().sharedMaterial = trimMaterial;
-            box.layer = 11;
+            var trim = new GameObject("Bulkhead framing");
+            trim.transform.SetParent(root.transform, false);
+            trim.AddComponent<MeshFilter>().sharedMesh = trimMesh;
+            trim.AddComponent<MeshRenderer>().sharedMaterial = material;
+            trim.layer = layer;
         }
 
         private static Mesh BuildWall()
@@ -248,153 +231,111 @@ namespace PlanetbaseTweaks
             var verts = new List<Vector3>();
             var tris = new List<int>();
             var uvs = new List<Vector2>();
-            float z0 = WallZ[0];
-            float z1 = WallZ[WallZ.Length - 1];
-            float maxTop = WallTop[0];
-            for (int i = 1; i < WallTop.Length; i++)
-                if (WallTop[i] > maxTop) maxTop = WallTop[i];
-
-            for (int i = 0; i < WallZ.Length - 1; i++)
-            {
-                float za = WallZ[i], zb = WallZ[i + 1];
-                float ya = WallTop[i], yb = WallTop[i + 1];
-                float h = WallHalfThickness;
-                // +x face
-                AddQuad(verts, tris, uvs,
-                    new Vector3(h, WallBottom, za), new Vector3(h, ya, za),
-                    new Vector3(h, yb, zb), new Vector3(h, WallBottom, zb), z0, z1, maxTop);
-                // -x face
-                AddQuad(verts, tris, uvs,
-                    new Vector3(-h, WallBottom, za), new Vector3(-h, WallBottom, zb),
-                    new Vector3(-h, yb, zb), new Vector3(-h, ya, za), z0, z1, maxTop);
-                // bottom
-                AddQuad(verts, tris, uvs,
-                    new Vector3(-h, WallBottom, za), new Vector3(h, WallBottom, za),
-                    new Vector3(h, WallBottom, zb), new Vector3(-h, WallBottom, zb), z0, z1, maxTop);
-                // top
-                AddQuad(verts, tris, uvs,
-                    new Vector3(-h, ya, za), new Vector3(-h, yb, zb),
-                    new Vector3(h, yb, zb), new Vector3(h, ya, za), z0, z1, maxTop);
-            }
-            float half = WallHalfThickness;
-            AddQuad(verts, tris, uvs,
-                new Vector3(-half, WallBottom, z0), new Vector3(-half, WallTop[0], z0),
-                new Vector3(half, WallTop[0], z0), new Vector3(half, WallBottom, z0), z0, z1, maxTop);
-            AddQuad(verts, tris, uvs,
-                new Vector3(-half, WallBottom, z1), new Vector3(half, WallBottom, z1),
-                new Vector3(half, WallTop[WallTop.Length - 1], z1),
-                new Vector3(-half, WallTop[WallTop.Length - 1], z1), z0, z1, maxTop);
-
-            var mesh = new Mesh();
-            mesh.name = "Twin airlock bulkhead";
-            mesh.vertices = verts.ToArray();
-            mesh.triangles = tris.ToArray();
-            mesh.uv = uvs.ToArray();
-            mesh.RecalculateNormals();
-            mesh.RecalculateTangents();
-            return mesh;
+            var normals = new List<Vector3>();
+            AppendBox(normals, verts, tris, uvs,
+                new Vector3(0, (WallBottom + WallTop) * .5f, (WallFrontZ + WallBackZ) * .5f),
+                new Vector3(WallHalfThickness * 2, WallTop - WallBottom, WallFrontZ - WallBackZ),
+                PanelU, PanelV, PanelTile);
+            return Finish("Twin airlock bulkhead", verts, tris, uvs, normals);
         }
 
-        private static Mesh BuildWallCap()
+        private static Mesh BuildTrim()
         {
             var verts = new List<Vector3>();
             var tris = new List<int>();
             var uvs = new List<Vector2>();
-            float h = .11f;
-            float thickness = .09f;
-            Vector2 uv = new Vector2(.06f, .075f);
-            for (int i = 0; i < WallZ.Length - 1; i++)
-            {
-                float za = WallZ[i], zb = WallZ[i + 1];
-                float ya = WallTop[i], yb = WallTop[i + 1];
-                AddDarkQuad(verts, tris, uvs,
-                    new Vector3(h, ya, za), new Vector3(h, ya + thickness, za),
-                    new Vector3(h, yb + thickness, zb), new Vector3(h, yb, zb), uv);
-                AddDarkQuad(verts, tris, uvs,
-                    new Vector3(-h, ya, za), new Vector3(-h, yb, zb),
-                    new Vector3(-h, yb + thickness, zb), new Vector3(-h, ya + thickness, za), uv);
-                AddDarkQuad(verts, tris, uvs,
-                    new Vector3(-h, ya + thickness, za), new Vector3(-h, yb + thickness, zb),
-                    new Vector3(h, yb + thickness, zb), new Vector3(h, ya + thickness, za), uv);
-            }
-            AddDarkQuad(verts, tris, uvs,
-                new Vector3(-h, WallTop[0], WallZ[0]),
-                new Vector3(-h, WallTop[0] + thickness, WallZ[0]),
-                new Vector3(h, WallTop[0] + thickness, WallZ[0]),
-                new Vector3(h, WallTop[0], WallZ[0]), uv);
-            int last = WallTop.Length - 1;
-            AddDarkQuad(verts, tris, uvs,
-                new Vector3(-h, WallTop[last], WallZ[last]),
-                new Vector3(h, WallTop[last], WallZ[last]),
-                new Vector3(h, WallTop[last] + thickness, WallZ[last]),
-                new Vector3(-h, WallTop[last] + thickness, WallZ[last]), uv);
+            var normals = new List<Vector3>();
+            float midZ = (WallFrontZ + WallBackZ) * .5f;
+            float length = WallFrontZ - WallBackZ;
+            float midY = (WallBottom + WallTop) * .5f;
+            float height = WallTop - WallBottom;
 
+            // Base skirt, capping rail and posts stand slightly proud of the
+            // panel so the bulkhead reads as a framed structure, as native
+            // corridor segments do.
+            AppendBox(normals, verts, tris, uvs,
+                new Vector3(0, WallBottom + .16f, midZ),
+                new Vector3(.36f, .32f, length), TrimU, TrimV, TrimTile);
+            AppendBox(normals, verts, tris, uvs,
+                new Vector3(0, WallTop - .09f, midZ),
+                new Vector3(.36f, .18f, length), TrimU, TrimV, TrimTile);
+            float[] posts = { WallFrontZ - .09f, -.65f, -1.50f, WallBackZ + .09f };
+            for (int i = 0; i < posts.Length; i++)
+                AppendBox(normals, verts, tris, uvs,
+                    new Vector3(0, midY, posts[i]),
+                    new Vector3(.36f, height, .18f), TrimU, TrimV, TrimTile);
+            return Finish("Twin airlock bulkhead framing", verts, tris, uvs, normals);
+        }
+
+        private static Mesh Finish(string name, List<Vector3> verts, List<int> tris,
+            List<Vector2> uvs, List<Vector3> normals)
+        {
             var mesh = new Mesh();
-            mesh.name = "Twin airlock bulkhead trim";
+            mesh.name = name;
             mesh.vertices = verts.ToArray();
             mesh.triangles = tris.ToArray();
             mesh.uv = uvs.ToArray();
-            mesh.RecalculateNormals();
+            mesh.normals = normals.ToArray();
             mesh.RecalculateTangents();
             return mesh;
         }
 
-        private static void AddQuad(List<Vector3> verts, List<int> tris, List<Vector2> uvs,
-            Vector3 a, Vector3 b, Vector3 c, Vector3 d, float z0, float z1, float maxTop)
+        private static void AppendBox(List<Vector3> normals, List<Vector3> verts, List<int> tris,
+            List<Vector2> uvs, Vector3 center, Vector3 size,
+            Vector2 uRange, Vector2 vRange, float tile)
+        {
+            float hx = size.x * .5f, hy = size.y * .5f, hz = size.z * .5f;
+            Vector3 p000 = center + new Vector3(-hx, -hy, -hz);
+            Vector3 p100 = center + new Vector3(hx, -hy, -hz);
+            Vector3 p110 = center + new Vector3(hx, hy, -hz);
+            Vector3 p010 = center + new Vector3(-hx, hy, -hz);
+            Vector3 p001 = center + new Vector3(-hx, -hy, hz);
+            Vector3 p101 = center + new Vector3(hx, -hy, hz);
+            Vector3 p111 = center + new Vector3(hx, hy, hz);
+            Vector3 p011 = center + new Vector3(-hx, hy, hz);
+
+            // Faces are given explicit outward normals: quad winding alone is
+            // easy to get backwards and leaves the mesh lit from inside.
+            AddQuad(normals, verts, tris, uvs, p000, p100, p110, p010,
+                Vector3.back, 0, 1, uRange, vRange, tile);
+            AddQuad(normals, verts, tris, uvs, p001, p011, p111, p101,
+                Vector3.forward, 0, 1, uRange, vRange, tile);
+            AddQuad(normals, verts, tris, uvs, p000, p010, p011, p001,
+                Vector3.left, 2, 1, uRange, vRange, tile);
+            AddQuad(normals, verts, tris, uvs, p100, p101, p111, p110,
+                Vector3.right, 2, 1, uRange, vRange, tile);
+            AddQuad(normals, verts, tris, uvs, p000, p001, p101, p100,
+                Vector3.down, 0, 2, uRange, vRange, tile);
+            AddQuad(normals, verts, tris, uvs, p010, p110, p111, p011,
+                Vector3.up, 0, 2, uRange, vRange, tile);
+        }
+
+        private static void AddQuad(List<Vector3> normals, List<Vector3> verts, List<int> tris,
+            List<Vector2> uvs, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 normal,
+            int uAxis, int vAxis, Vector2 uRange, Vector2 vRange, float tile)
         {
             int start = verts.Count;
             verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
-            uvs.Add(WallUv(a, z0, z1, maxTop)); uvs.Add(WallUv(b, z0, z1, maxTop));
-            uvs.Add(WallUv(c, z0, z1, maxTop)); uvs.Add(WallUv(d, z0, z1, maxTop));
-            tris.Add(start); tris.Add(start + 1); tris.Add(start + 2);
-            tris.Add(start); tris.Add(start + 2); tris.Add(start + 3);
+            normals.Add(normal); normals.Add(normal); normals.Add(normal); normals.Add(normal);
+            uvs.Add(PatchUv(a, uAxis, vAxis, uRange, vRange, tile));
+            uvs.Add(PatchUv(b, uAxis, vAxis, uRange, vRange, tile));
+            uvs.Add(PatchUv(c, uAxis, vAxis, uRange, vRange, tile));
+            uvs.Add(PatchUv(d, uAxis, vAxis, uRange, vRange, tile));
+            // Unity treats clockwise triangles as front facing, so wind the
+            // quad away from the viewer for outward-facing normals.
+            tris.Add(start); tris.Add(start + 2); tris.Add(start + 1);
+            tris.Add(start); tris.Add(start + 3); tris.Add(start + 2);
         }
 
-        private static Vector2 WallUv(Vector3 point, float z0, float z1, float maxTop)
+        private static Vector2 PatchUv(Vector3 point, int uAxis, int vAxis,
+            Vector2 uRange, Vector2 vRange, float tile)
         {
-            float u = Mathf.InverseLerp(z0, z1, point.z);
-            float v = Mathf.InverseLerp(WallBottom, maxTop, point.y);
-            // Clean beige panel region of the native airlock opaque atlas.
-            return new Vector2(Mathf.Lerp(.66f, .75f, u), Mathf.Lerp(.78f, .94f, v));
+            float u = Mathf.Repeat(point[uAxis] / tile, 1f);
+            float v = Mathf.Repeat(point[vAxis] / tile, 1f);
+            return new Vector2(Mathf.Lerp(uRange.x, uRange.y, u),
+                Mathf.Lerp(vRange.x, vRange.y, v));
         }
 
-        private static void AddDarkQuad(List<Vector3> verts, List<int> tris, List<Vector2> uvs,
-            Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector2 uv)
-        {
-            int start = verts.Count;
-            verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
-            uvs.Add(uv); uvs.Add(uv); uvs.Add(uv); uvs.Add(uv);
-            tris.Add(start); tris.Add(start + 1); tris.Add(start + 2);
-            tris.Add(start); tris.Add(start + 2); tris.Add(start + 3);
-        }
-
-        private static Mesh BuildTrimCube()
-        {
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            var mesh = Object.Instantiate(cube.GetComponent<MeshFilter>().sharedMesh);
-            Object.Destroy(cube);
-            var uv = mesh.uv;
-            for (int i = 0; i < uv.Length; i++)
-                uv[i] = new Vector2(Mathf.Lerp(.02f, .10f, uv[i].x),
-                    Mathf.Lerp(.03f, .12f, uv[i].y));
-            mesh.uv = uv;
-            mesh.name = "Twin airlock trim cube";
-            return mesh;
-        }
-
-        private static Mesh BuildPanelCube()
-        {
-            var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            var mesh = Object.Instantiate(cube.GetComponent<MeshFilter>().sharedMesh);
-            Object.Destroy(cube);
-            var uv = mesh.uv;
-            for (int i = 0; i < uv.Length; i++)
-                uv[i] = new Vector2(Mathf.Lerp(.03f, .27f, uv[i].x),
-                    Mathf.Lerp(.70f, .95f, uv[i].y));
-            mesh.uv = uv;
-            mesh.name = "Twin airlock service hatch cube";
-            return mesh;
-        }
     }
 
     [HarmonyPatch(typeof(ModuleType), "createModel")]

@@ -120,6 +120,9 @@ namespace PlanetbaseTweaks
             // lane's half-width visual doors.
             var inside = Sample(animation, inner, innerTime, new[] { "inner_door01" });
             var outside = Sample(animation, outer, outerTime, new[] { "outer_door" });
+            // The clip restores the native doors it keys; hide them again so
+            // only the lane's half-width visuals remain visible.
+            TwinAirlockArt.HideNativeParts(shell);
             var chamber = model.transform.Find("Chamber" + lane);
             if (chamber == null) return;
             float dx = inside[0].Position.x - TwinAirlockArt.InnerSourceClosedX;

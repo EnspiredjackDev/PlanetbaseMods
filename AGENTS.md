@@ -172,15 +172,28 @@ each native interaction. A departing/cancelled occupant releases only its
 own lane. Restore queued `-1` bookings without claiming a chamber while
 other interactions are still loading.
 
-The model combines two half-width native shells with separate native door
-rigs and walking points. Native door clips also reset the other door's pose:
-sample each, retain its relevant transforms, stop animation, then apply both
-poses. This respects simulation time and restores door poses from saved stages.
-Merged shell meshes must update `MeshComponent` as well as `MeshFilter`.
-Use one `DomeOpaque`/`DomeTranslucent` merged pair for native cutaway. Keep
-the central bulkhead untagged like native door frames: `DomeStatic` gets cut
-by corridor geometry, while `DomeProp` gets disabled near the corridor.
-See `tests/TwinAirlock/README.md` for protected runtime checks.
+The model is **one** native airlock shell, not two joined shells: half-width
+door pairs sit in the native openings and each lane gets a half-width clone of
+the native `inner_door_frame`. Keep the native door nodes as animation samples
+but disable their renderers — and disable them again after every
+`Animation.Sample`, because native clips key those renderers and restore them.
+Native door clips also reset the other door's pose: sample each, retain its
+relevant transforms, stop animation, then apply both poses. This respects
+simulation time and restores door poses from saved stages.
+
+Custom renderers must use layer 11: the colony colour is a
+`MaterialPropertyBlock` colour that `GameObjectExtensions.setColorPropertyRecursive`
+applies only to the layer mask used by built constructions (layers 11, 12, 13
+and 22). Anywhere else, added meshes keep the untinted atlas and render dark.
+Retag the shell `DomeOpaque` for cutaway and leave a hidden `DomeStatic` bounds
+proxy for native repair and grid use; custom bulkhead pieces stay untagged.
+
+Lane walking points must stay inside a corridor's width and converge at the
+corridor mouth (entry x ±0.45, chamber x ±0.66, exterior x ±0.53); points near
+the old two-shell centres put people into the connection wall. Give custom
+meshes explicit outward normals — winding alone is easy to invert and leaves
+faces lit from inside. See `tests/TwinAirlock/README.md` for protected runtime
+checks.
 
 ### Esc landing skip
 
