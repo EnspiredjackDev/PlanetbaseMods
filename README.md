@@ -13,6 +13,12 @@ In a colony, open **Help → Planetbase Tweaks** for a guide to the mod. The
 Press **Esc** during the new-game colony ship landing to finish the landing and
 enter gameplay. The normal ship and crew setup still runs.
 
+During play, press **Esc → Settings** to change graphics, volume, language or
+controls without leaving your colony. **Back** returns to the pause menu.
+Changes use the same settings as the main menu and apply across colonies.
+**SFX Volume** adjusts sounds already playing, including looping machinery,
+without restarting them or changing music volume.
+
 **Large colonies** get a rendering speedup by default. As you zoom out,
 shadows from distant dome lights fade away. Crates, props, indoor characters
 and equipment also stop casting shadows from the main light at long range.

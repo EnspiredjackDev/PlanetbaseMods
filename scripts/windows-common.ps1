@@ -213,10 +213,10 @@ function Invoke-TweaksBuild {
         (Join-Path $LoaderDirectory 'BepInEx/core/BepInEx.dll'),
         (Join-Path $LoaderDirectory 'BepInEx/core/0Harmony.dll')
     )
-    foreach ($name in @('Assembly-CSharp', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
+    foreach ($name in @('Assembly-CSharp', 'Assembly-CSharp-firstpass', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
             'UnityEngine.InputLegacyModule', 'UnityEngine.IMGUIModule',
             'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule',
-            'UnityEngine.AnimationModule')) {
+            'UnityEngine.AnimationModule', 'UnityEngine.AudioModule')) {
         $references += Join-Path $GameDir "Planetbase_Data/Managed/$name.dll"
     }
     foreach ($reference in $references) {

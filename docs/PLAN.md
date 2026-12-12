@@ -1281,6 +1281,67 @@ checked again after that launch.
    quitting. Removed the diagnostic and verified the player files and
    installed plugin hash.
 
+## Exercise Bike icon (December 12, 2026)
+
+Replaced the single-wheel outline with two matching tires and a simpler
+frame. Built and installed with Proton. Checked an offline 64px/32px
+comparison against the previous icon and native treadmill in
+`build/evidence/Sports/20261212/bike-comparison.png`. The live menu was
+not rechecked.
+
+## Pause menu settings (December 12, 2026)
+
+1. Version 1.11.0 adds Settings below Save Game. The native Settings and
+   Controls screens run inside a paused window without replacing the colony.
+   Quality changes use the gameplay camera setup. Back and Esc return one
+   level, except for native binding and reset dialogs.
+2. Built and installed with Proton. A diagnostic on a disposable colony
+   verified Settings → Controls → Settings → Game Menu, pause throughout,
+   music volume change and restoration, Save Game still enabled and resume.
+   Reapplied the current quality level. The first screenshots caught a
+   clipped slide-in; after removing the offset, both panels fit at 3840x2160.
+   See `build/evidence/PauseSettings/20261212/`.
+3. All 32 player files matched backups. Both automated exits logged the
+   previously observed native crash after application shutdown began.
+   Removed the diagnostic, verified the installation hash and confirmed
+   normal Steam startup to title with Tweaks and the existing VR plugin.
+   Physical clicks, Escape, rebinding, switching languages, resolutions
+   and quality levels, headset display and native Windows remain unchecked.
+
+## Live SFX volume (December 12, 2026)
+
+1. Version 1.11.1 updates playing effects when SFX Volume changes, including
+   ship and weather sources outside the normal sound pool. Preserve per-clip
+   random volume through mute, leave music alone and refresh rain attenuation.
+   Both builds now reference Unity's AudioModule.
+2. Built and installed with Proton. In a paused disposable colony, changing
+   the native setting from 8 to 4 halved active construction and ship engine
+   source volumes without resetting the construction loop. Mute, unmute,
+   a repair loop started muted, per-sound attenuation and unchanged music
+   passed. Measured source values, not speaker output. Actual weather events
+   and native Windows gameplay were not tested. Results are in
+   `build/evidence/PauseSettings/20261212/sfx-results.txt`.
+3. All 58 script tests passed including PowerShell fixtures. Removed the
+   diagnostic, verified all 33 player files and the installed plugin hash,
+   and checked regular Steam startup with Tweaks and the existing VR plugin.
+
+## Resume after graphics quality changes (December 12, 2026)
+
+1. The player log located the exception at `updateDayNightCycle` IL offset
+   `0x82`: the environment still referenced the previous camera's scattering
+   material. Version 1.11.2 rebinds the replacement camera's material and
+   refreshes lighting at the unchanged colony time. Both builds reference
+   `Assembly-CSharp-firstpass.dll` for the image effect's base class.
+2. Tested on a disposable copy of `save28.sav` using native settings and
+   menu callbacks. Ten camera replacements across all four quality levels
+   retained the correct live material and frozen clock. Five resumes
+   advanced time through 239 day/night updates without the exception.
+   Results: `build/evidence/PauseSettings/20261212/quality-results.txt`.
+3. All 58 script checks passed. Removed the diagnostic, verified the
+   installation hash and all 34 player files, and confirmed normal Steam
+   startup with Tweaks and VR. Physical input, unrelated combinations of
+   settings and native Windows gameplay were not tested.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

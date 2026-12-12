@@ -39,6 +39,7 @@ STEAM_COMPAT_DATA_PATH="$compat_dir" \
     "-r:$(windows_path "$game_dir/BepInEx/core/BepInEx.dll")" \
     "-r:$(windows_path "$game_dir/BepInEx/core/0Harmony.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/Assembly-CSharp.dll")" \
+    "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/Assembly-CSharp-firstpass.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/netstandard.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.CoreModule.dll")" \
@@ -47,6 +48,7 @@ STEAM_COMPAT_DATA_PATH="$compat_dir" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.TextRenderingModule.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.PhysicsModule.dll")" \
     "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.AnimationModule.dll")" \
+    "-r:$(windows_path "$game_dir/Planetbase_Data/Managed/UnityEngine.AudioModule.dll")" \
     "${sources[@]}"
 
 echo "Built $project_dir/build/PlanetbaseTweaks.dll"

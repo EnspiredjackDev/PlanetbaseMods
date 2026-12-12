@@ -23,6 +23,7 @@ planetbaseMods/
 │       └── Features/
 │           ├── Help/                # native help topics and contextual selection links
 │           ├── OxygenUpgrades/      # generator levels, hauling, construction, utilities and UI
+│           ├── PauseSettings/       # native settings and controls over a paused colony
 │           ├── Performance/         # distance-based dome and small-object shadows
 │           ├── Sports/              # Multi-Dome equipment, fitness, animation, games and UI
 │           ├── TwinAirlock/         # two native pressure cycles, chamber art and saved lanes

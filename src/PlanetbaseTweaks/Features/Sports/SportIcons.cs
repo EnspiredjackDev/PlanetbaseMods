@@ -84,10 +84,11 @@ namespace PlanetbaseTweaks
                     m.Stroke(13, 32,22, 32,33);
                     break;
                 case SportIcon.Bike:
-                    m.Ring(44,23,9,3); m.Ring(29,21,4,3);
-                    m.Stroke(4, 13,12, 21,39, 29,22, 48,43, 53,44);
-                    m.Stroke(4, 43,35, 48,12); m.Stroke(5, 14,40, 25,40);
-                    m.Stroke(3, 9,11, 21,11); m.Stroke(3, 40,11, 54,11);
+                    m.Ring(16,23,10,3.5f); m.Ring(48,23,10,3.5f);
+                    m.Stroke(3.5f, 16,23, 25,38, 43,38, 32,23, 16,23);
+                    m.Stroke(3.5f, 32,23, 22,45);
+                    m.Stroke(5, 17,45, 27,45);
+                    m.Stroke(4, 48,23, 40,48, 49,48);
                     break;
                 case SportIcon.Yoga:
                     m.Stroke(10, 32,42, 32,42); m.Stroke(6, 32,33, 32,22);

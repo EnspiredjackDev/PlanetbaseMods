@@ -58,10 +58,10 @@ function New-Fixture {
     ${env:ProgramFiles(x86)} = Join-Path $script:Fixture 'Program Files (x86)'
     $env:ProgramFiles = Join-Path $script:Fixture 'Program Files'
     $env:LOCALAPPDATA = Join-Path $script:Fixture 'Local AppData'
-    foreach ($name in @('Assembly-CSharp', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
+    foreach ($name in @('Assembly-CSharp', 'Assembly-CSharp-firstpass', 'netstandard', 'UnityEngine', 'UnityEngine.CoreModule',
             'UnityEngine.InputLegacyModule', 'UnityEngine.IMGUIModule',
             'UnityEngine.TextRenderingModule', 'UnityEngine.PhysicsModule',
-            'UnityEngine.AnimationModule')) {
+            'UnityEngine.AnimationModule', 'UnityEngine.AudioModule')) {
         Write-FixtureFile (Join-Path $script:Game "Planetbase_Data/Managed/$name.dll") 'fixture game reference'
     }
     $exe = New-Object byte[] 256
@@ -145,7 +145,7 @@ $cases = [ordered]@{
         Assert-True (@($argsFile | Where-Object { $_ -like '*.cs"' }).Count -eq 2) 'Wrong source count'
         Assert-True (@($argsFile | Where-Object { $_ -match 'Nested.cs' }).Count -eq 1) 'Nested source omitted'
         Assert-True (@($argsFile | Where-Object { $_ -match 'Excluded.cs' }).Count -eq 0) 'Test compiled'
-        Assert-True (@($argsFile | Where-Object { $_ -like '/reference:*' }).Count -eq 11) 'Wrong reference count'
+        Assert-True (@($argsFile | Where-Object { $_ -like '/reference:*' }).Count -eq 13) 'Wrong reference count'
         Install-Fixture
         Assert-True ($script:Downloads -eq 1) 'Update downloaded an existing loader'
         Invoke-TweaksUninstall $script:Game
