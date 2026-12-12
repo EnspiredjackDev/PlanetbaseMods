@@ -58,6 +58,8 @@ planetbaseMods/
 │   ├── steam-common.sh              # Linux Steam libraries, game and Proton paths
 │   └── windows-common.ps1           # Windows build, discovery, ownership
 ├── docs/
+│   ├── GUIDE.md                     # player reference, costs and advanced setup
+│   ├── images/                      # optimized gameplay and VR previews for GitHub
 │   ├── PLAN.md                      # plans and dated validation outcomes
 │   ├── TESTING.md                   # runtime testing recipes and known traps
 │   └── STRUCTURE.md                 # this guide and growth conventions
@@ -121,7 +123,8 @@ It compiles to `build/vr/PlanetbaseVR.dll`; nothing under `vr/src/` is included
 in Planetbase Tweaks. See [its instructions](../vr/README.md). Its separate
 diagnostic belongs under `tests/VR/`.
 
-- **Player-facing documentation:** `README.md` stays at the root. Keep
+- **Player-facing documentation:** Keep quick setup in `README.md` and
+  `vr/README.md`, and detailed Tweaks mechanics in `docs/GUIDE.md`. Keep
   reusable AI guidance in root `AGENTS.md`, which points to the current layout.
 - **Scripts:** implementation changes go in `scripts/`; root `.sh` and `.cmd`
   commands delegate there and work from any current directory. Windows

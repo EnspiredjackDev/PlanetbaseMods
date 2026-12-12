@@ -11,7 +11,7 @@ namespace PlanetbaseTweaks
         private static readonly Dictionary<Material, Material> Signs = new Dictionary<Material, Material>();
         private static Texture2D signTexture;
         private static Material trim;
-        private static Mesh trimCube, trimCylinder, containment;
+        private static Mesh trimCube, containment;
 
         private static bool Trefoil(float x, float y)
         {
@@ -230,23 +230,22 @@ namespace PlanetbaseTweaks
             if (surface != null) Plaque(surface, Mathf.Min(.24f, surface.sharedMesh.bounds.size.x * .5f));
         }
 
-        private static GameObject TrimPart(Transform parent, PrimitiveType type, Vector3 position, Vector3 size)
+        private static GameObject HatchCasing(Transform parent)
         {
             EnsureTrim();
-            var part = Primitive(parent, type, "Reactor heat exchanger", position, size, trim);
+            var part = Primitive(parent, PrimitiveType.Cube, "Fuel hatch casing",
+                new Vector3(0, .3f, 0), new Vector3(.7f, .6f, .6f), trim);
             var filter = part.GetComponent<MeshFilter>();
-            var mesh = type == PrimitiveType.Cube ? trimCube : trimCylinder;
-            if (mesh == null)
+            if (trimCube == null)
             {
-                mesh = Object.Instantiate(filter.sharedMesh);
-                var uv = mesh.uv;
+                trimCube = Object.Instantiate(filter.sharedMesh);
+                var uv = trimCube.uv;
                 // The approved native console ivory swatch, diffuse and normal together.
                 for (int i = 0; i < uv.Length; i++)
                     uv[i] = new Vector2((250 + uv[i].x * 100) / 1024, (820 + uv[i].y * 90) / 1024);
-                mesh.uv = uv;
-                if (type == PrimitiveType.Cube) trimCube = mesh; else trimCylinder = mesh;
+                trimCube.uv = uv;
             }
-            filter.sharedMesh = mesh;
+            filter.sharedMesh = trimCube;
             return part;
         }
 
@@ -264,8 +263,7 @@ namespace PlanetbaseTweaks
 
         internal static void Reactor(GameObject model)
         {
-            if (model == null || Marked(model)) return;
-            var opaque = model.GetComponentInChildren<Renderer>();
+            if (model == null) return;
             foreach (var filter in model.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (filter.CompareTag("Tank"))
@@ -279,28 +277,14 @@ namespace PlanetbaseTweaks
                 }
                 if (filter.CompareTag("DomeStatic"))
                 {
-                    opaque = filter.GetComponent<Renderer>();
+                    if (containment != null && filter.sharedMesh == containment) continue;
                     // Retain native footings/supports, shortened below the vessel.
                     filter.transform.localScale = new Vector3(1, .4f, 1);
                 }
                 if (filter.CompareTag("DomeStaticTranslucent"))
                 {
-                    // Native tank cap becomes an opaque containment vessel.
-                    // Clone geometry/UVs and keep the matching ivory atlas pair.
                     EnsureTrim();
-                    if (containment == null)
-                    {
-                        containment = Object.Instantiate(filter.sharedMesh);
-                        containment.name = "Nuclear containment vessel";
-                        var vertices = containment.vertices;
-                        for (int i = 0; i < vertices.Length; i++) vertices[i].y -= 5.3f;
-                        containment.vertices = vertices;
-                        var uv = containment.uv;
-                        for (int i = 0; i < uv.Length; i++)
-                            uv[i] = new Vector2((250 + uv[i].x * 100) / 1024, (820 + uv[i].y * 90) / 1024);
-                        containment.uv = uv;
-                        containment.RecalculateBounds();
-                    }
+                    if (containment == null) containment = new ReactorMesh().Build();
                     filter.sharedMesh = containment;
                     // Native prefabs cache a second mesh for selection smoothing.
                     // Update the clone's cache too, or selecting the reactor
@@ -310,17 +294,6 @@ namespace PlanetbaseTweaks
                     filter.GetComponent<Renderer>().sharedMaterial = trim;
                     filter.tag = "DomeStatic";
                 }
-            }
-            if (opaque == null) return;
-            Primitive(model.transform, PrimitiveType.Cube, Mark, new Vector3(0, 8.26f, 0),
-                new Vector3(1.8f, .035f, 1.8f), Sign(opaque.sharedMaterial));
-            // Paired heat exchangers stay inside the native footprint.
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var position = new Vector3(side * 3.4f, 1.7f, 0);
-                TrimPart(model.transform, PrimitiveType.Cylinder, position, new Vector3(1, 1.55f, 1));
-                TrimPart(model.transform, PrimitiveType.Cube, position + new Vector3(-side * .6f, .7f, 0),
-                    new Vector3(1.3f, .24f, .24f));
             }
         }
 
@@ -347,8 +320,7 @@ namespace PlanetbaseTweaks
             var model = new GameObject("Reactor fuel hatch template");
             var group = GameObject.Find(ComponentType.GroupName);
             if (group != null) model.transform.SetParent(group.transform, false);
-            var casing = TrimPart(model.transform, PrimitiveType.Cube, new Vector3(0, .3f, 0),
-                new Vector3(.7f, .6f, .6f));
+            var casing = HatchCasing(model.transform);
             Plaque(casing.GetComponent<MeshFilter>(), .5f);
             var point = new GameObject("ResourcePoint");
             point.transform.SetParent(model.transform, false);

@@ -5,6 +5,26 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Reactor art and colony banner (December 12, 2026)
+
+Installed Tweaks 1.12.4. The reactor now has a panelled vessel, finned
+exchangers and a bolted radiation-marked lid on the original supports.
+Verified an existing reactor in a disposable colony, selected and unselected
+at close range and selected at play distance. Recaptured a docked trading
+ship on flat terrain for the banner. No changes to saves or simulation.
+The baseline diagnostic logged a native crash after quitting. The updated
+art run passed, player files matched the backup, and a normal Steam launch
+reached the title with only Tweaks and VR after removing the diagnostic.
+Construction stages and the full production and hauling suite were not rerun.
+
+## Player documentation (December 12, 2026)
+
+Both mod pages now include AI disclosure, in-game imagery and ZIP setup.
+Detailed Tweaks costs, controls and advanced setup moved to [the player guide](GUIDE.md).
+Verified the public main ZIP downloads without sign-in and contains both
+mods' sources and scripts. Checked local links, anchors and image crops.
+No install or gameplay test was run for these documentation changes.
+
 ## Workshop panel spacing (December 12, 2026)
 
 Installed 1.12.3. The Rocket Parts and Reinforced Bot workshops use the native

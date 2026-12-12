@@ -84,7 +84,8 @@ Wine override or overwrite the launch options to enable the loader.
 | `build.cmd`, `install.cmd`, `uninstall.cmd` | Windows entry points, delegating to PowerShell scripts |
 | `scripts/windows-common.ps1` | Windows PowerShell 5.1 build, Steam library discovery, loader ownership |
 | `scripts/steam-common.sh` | Shared Linux Steam library, game-manifest and Proton/prefix discovery |
-| `README.md` | Player instructions, costs, controls, save compatibility |
+| `README.md`, `vr/README.md` | Player introductions and quick installation steps |
+| `docs/GUIDE.md` | Tweaks costs, controls, save compatibility and advanced installation |
 | `docs/PLAN.md` | Feature plan and dated verification history |
 | `docs/STRUCTURE.md` | Folder tree, responsibilities, and conventions for adding features |
 | `docs/TESTING.md` | Runtime testing procedure, harness compilation, pitfalls, and regression cases |
@@ -388,7 +389,7 @@ uninstalling; use a save from before the custom content/patent was acquired.
 The endgame chain adds `TechOrbitalShipbuilding`, `TechSolidPropellant`,
 `RocketParts`, `SolidRocketFuel`, `RocketPartsWorkshop`, `SolidFuelPress`,
 and `ModuleTypeTradingPort`. These and `OwnedTradingShip` are persistent type
-IDs. Costs, player instructions and initial balance are in README and
+IDs. Costs, player instructions and initial balance are in `docs/GUIDE.md` and
 `docs/features/TradingFleet.md`; current verification is in the plan.
 
 - Ports reuse the size-4 Starport shell but omit `FlagStarport` and

@@ -1,5 +1,9 @@
 # Nuclear power
 
+Since 1.12.4, the plant has a panelled vessel with two finned heat exchangers
+and a radiation symbol set into the lid. Existing plants get the new model
+without rebuilding.
+
 ## Implementation plan — November 22, 2026
 
 - Register a 500-coin Nuclear Fission patent, Uranium, Nuclear Fuel Rods,
