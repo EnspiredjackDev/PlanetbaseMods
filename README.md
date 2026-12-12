@@ -32,10 +32,12 @@ To keep the original shadows, close Planetbase, set
 after the first launch with version 1.8.1 or later.
 
 Choose **Build Interior → Twin Airlock** for two independent pressure chambers,
-separated by a central bulkhead. Two people can pass at the same time, including
+separated by a central bulkhead. Each interior door slides open from the centre.
+Two people can pass at the same time, including
 in opposite directions; additional people queue normally. It costs **3 metal
 and 3 bioplastic**—2 more of each than the regular Airlock—and keeps the regular
-airlock's power draw and cycle times. No patent is needed.
+airlock's power draw and cycle times. Like the regular Airlock, it keeps its
+full roof when **Show Tops** is off. No patent is needed.
 This is a separate building option; existing Airlocks stay as they are.
 Chamber assignments and journeys in progress survive saving and reloading.
 Saves containing a Twin Airlock require the mod.

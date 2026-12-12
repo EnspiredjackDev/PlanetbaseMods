@@ -121,14 +121,27 @@ namespace PlanetbaseTweaks
             var outside = Sample(animation, outer, outerTime, new[] { "outer_door" });
             var chamber = model.transform.Find("Chamber" + lane);
             if (chamber == null) return;
-            float dx = inside[0].Position.x - TwinAirlockArt.InnerSourceClosedX;
+            float travel = Mathf.Clamp((TwinAirlockArt.InnerSourceClosedX - inside[0].Position.x)
+                * TwinAirlockArt.InnerDoorScale, 0f, TwinAirlockArt.InnerLeafWidth);
             for (int i = 0; i < 2; i++)
             {
                 var leaf = chamber.Find(i == 0 ? "inner_door01" : "inner_door02");
                 if (leaf == null) continue;
                 var position = leaf.localPosition;
-                position.x = TwinAirlockArt.InnerClosedX[lane, i]
-                    + TwinAirlockArt.InnerDoorSign[lane] * dx;
+                float direction = i == 0 ? -1f : 1f;
+                position.x = TwinAirlockArt.InnerClosedX[lane, i] + direction * travel;
+                // The shared jamb has no pocket behind it. Retract the centre
+                // leaf into the jamb instead of sliding across the other lane.
+                if (i != lane)
+                {
+                    var bounds = leaf.GetComponent<MeshFilter>().sharedMesh.bounds;
+                    float edge = i == 0 ? bounds.max.x : bounds.min.x;
+                    float leadingX = position.x + edge * TwinAirlockArt.InnerDoorScale;
+                    float width = Mathf.Max(0f, -direction * leadingX);
+                    float scale = Mathf.Min(TwinAirlockArt.InnerDoorScale, width / bounds.size.x);
+                    leaf.localScale = new Vector3(scale, 1f, 1f);
+                    position.x = leadingX - edge * scale;
+                }
                 leaf.localPosition = position;
             }
             var outerDoor = chamber.Find("outer_door");

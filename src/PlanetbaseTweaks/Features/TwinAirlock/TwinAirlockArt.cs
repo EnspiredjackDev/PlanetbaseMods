@@ -14,8 +14,7 @@ namespace PlanetbaseTweaks
         internal static readonly float[] OuterLaneX = { -0.53f, 0.53f };
         internal const float InnerDoorScale = 0.5f;
         internal const float OuterDoorScale = 0.47f;
-        internal static readonly float[] InnerDoorOffset = { -0.323f, 0.323f };
-        internal static readonly float[] InnerDoorSign = { 1f, -1f };
+        internal const float InnerLeafWidth = .646f;
         internal static float InnerSourceClosedX = -1.245f;
         internal static readonly float[,] InnerClosedX = new float[2, 2];
 
@@ -44,6 +43,7 @@ namespace PlanetbaseTweaks
 
         internal static GameObject Create()
         {
+            // Keep the native DomeStatic shell intact so Show Tops never cuts it away.
             // The native shell itself is the model root. Native construction code
             // hides every child of the model except direct children tagged
             // DomeFloor while the building is under construction, and only
@@ -60,25 +60,6 @@ namespace PlanetbaseTweaks
                 animation.playAutomatically = false;
                 animation.Stop();
                 animation.enabled = false;
-            }
-
-            // The native airlock tags its opaque mesh DomeStatic. The cutaway
-            // system wants a DomeOpaque object, so retag the shell and leave a
-            // bounds proxy for the native DomeStatic uses. The proxy sits under
-            // a container so it is not offered to the build-task list, which
-            // ignores objects whose parent is not the model.
-            var shellOpaque = root.Find("airlock_opaque");
-            if (shellOpaque != null)
-            {
-                shellOpaque.gameObject.tag = "DomeOpaque";
-                var bounds = new GameObject("airlock_static_bounds");
-                bounds.tag = "DomeStatic";
-                var holder = new GameObject("Native bounds");
-                holder.transform.SetParent(root, false);
-                bounds.transform.SetParent(holder.transform, false);
-                var boundsFilter = bounds.AddComponent<MeshFilter>();
-                var sourceFilter = shellOpaque.GetComponent<MeshFilter>();
-                if (sourceFilter != null) boundsFilter.sharedMesh = sourceFilter.sharedMesh;
             }
 
             // Root points remain centred on the colony connection for native
@@ -177,7 +158,7 @@ namespace PlanetbaseTweaks
                 var filter = door.GetComponent<MeshFilter>();
                 float center = filter != null && filter.sharedMesh != null
                     ? filter.sharedMesh.bounds.center.x : 0f;
-                float closed = InnerLaneX[lane] + InnerDoorOffset[leaf] - center * InnerDoorScale;
+                float closed = InnerLaneX[lane] + (leaf - .5f) * InnerLeafWidth - center * InnerDoorScale;
                 door.transform.localPosition = new Vector3(closed, source.localPosition.y,
                     source.localPosition.z);
                 door.transform.localRotation = Quaternion.identity;

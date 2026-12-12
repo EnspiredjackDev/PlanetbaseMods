@@ -129,7 +129,7 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
                 if (!renderer.enabled) hidden++;
         }
         Check(hidden > 0, "unbuilt twin hides the rest of the shell");
-        foreach (string tag in new[] { "DomeBase", "DomeOpaque", "DomeStaticTranslucent" })
+        foreach (string tag in new[] { "DomeBase", "DomeStatic", "DomeStaticTranslucent" })
         {
             bool direct = false;
             foreach (Transform child in model.transform) if (child.CompareTag(tag)) direct = true;
@@ -305,6 +305,19 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         return person.getId() + "|" + Lane(interaction) + "|" + Stage(interaction) + "|" + ((float)Field(interaction, "mStageProgress")).ToString("R", Culture)
             + "|" + person.getLocation() + "|" + person.getPosition().ToString("F4") + "|" + ((Vector3)Field(interaction, "mTarget")).ToString("F4");
     }
+    private static void CheckShell(bool showTops)
+    {
+        Twin.setRenderTop(showTops);
+        Call(Twin, "updateTopRender", 1f, true);
+        var model = (GameObject)Field(Twin, "mModel");
+        foreach (string name in new[] { "airlock_opaque", "airlock_translucent" })
+        {
+            var part = model.transform.Find(name);
+            Check(part.gameObject.activeInHierarchy && part.GetComponent<Renderer>().enabled
+                && part.GetComponent<MeshFilter>().sharedMesh != null,
+                name + " visible with Show Tops " + showTops);
+        }
+    }
     private static IEnumerator Capture(string name, float distance)
     {
         var model = (GameObject)Field(Twin, "mModel");
@@ -316,7 +329,7 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         CameraManager.getInstance().setCameraTransform(new SimpleTransform(camera));
         for(int i=0;i<20;i++) yield return null;
         if (Phase == "art") foreach (var construction in (List<Construction>)Field(typeof(Construction), "mConstructions")) construction.setColor(Color.white, true);
-        Twin.setRenderTop(false); Call(Twin, "updateTopRender", 1f, true);
+        CheckShell(false);
         var opaque = (GameObject)Field(Twin, "mObjectOpaque");
         var baseObject = (GameObject)Field(Twin, "mObjectBase");
         var floorObject = (GameObject)Field(Twin, "mObjectFloor");
@@ -327,8 +340,7 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
             + " floor=" + (floorObject == null ? "null" : floorObject.name)
             + " opaque=" + (opaque == null ? "null" : opaque.name)
             + " translucent=" + (translucent == null ? "null" : translucent.name)
-            + " shellOpaque=" + (shellOpaque == null ? "null" : shellOpaque.tag
-                + "/" + shellOpaque.CompareTag("DomeOpaque")));
+            + " shellOpaque=" + (shellOpaque == null ? "null" : shellOpaque.tag));
         Info("CUTAWAY opaque=" + (opaque == null ? "null" : opaque.name + " active=" + opaque.activeSelf)
             + " alpha=" + Field(Twin, "mTopAlpha"));
         // The added divider must keep the colony colour: the game tints only
@@ -347,7 +359,8 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         Check(model.transform.Find("Chamber0/inner_door_frame") != null
             && model.transform.Find("Chamber1/inner_door_frame") != null, "each lane owns a native inner door frame");
         Check(!HasVisibleMesh(shell.Find("inner_door_frame")), "native full-width frame stays hidden");
-        Check(opaque != null, "native opaque shell is registered for cutaway");
+        Check(shellOpaque.CompareTag("DomeStatic") && opaque == null,
+            "native shell is not registered for cutaway");
         yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, name + "-" + RunId + ".png"));
         for(int i=0;i<10;i++) yield return null;
     }
@@ -361,6 +374,49 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
         yield return new WaitForEndOfFrame();
         ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, name + "-" + RunId + ".png"));
         for (int i = 0; i < 10; i++) yield return null;
+    }
+    private static Vector2 DoorEdges(GameObject model, int lane)
+    {
+        var chamber = model.transform.Find("Chamber" + lane);
+        var left = chamber.Find("inner_door01");
+        var right = chamber.Find("inner_door02");
+        return new Vector2(
+            left.localPosition.x + left.localScale.x * left.GetComponent<MeshFilter>().sharedMesh.bounds.max.x,
+            right.localPosition.x + right.localScale.x * right.GetComponent<MeshFilter>().sharedMesh.bounds.min.x);
+    }
+    private static IEnumerator CheckDoorMotion()
+    {
+        var model = (GameObject)Field(Twin, "mModel");
+        var camera = CameraManager.getInstance().getTransform();
+        camera.position = model.transform.TransformPoint(new Vector3(0, 1.45f, 3.8f));
+        camera.LookAt(model.transform.TransformPoint(new Vector3(0, 1.3f, .37f)));
+        CameraManager.getInstance().setCameraTransform(new SimpleTransform(camera));
+        for (int i = 0; i < 10; i++) yield return null;
+        for (int lane = 0; lane < 2; lane++)
+            Call(Mod("TwinAirlock"), "SetDoors", model, lane, "airlock_close_interior", 10f, "airlock_close_exterior", 10f);
+        for (int lane = 0; lane < 2; lane++)
+        {
+            var closed = DoorEdges(model, lane);
+            var other = DoorEdges(model, 1 - lane);
+            foreach (float time in new[] { 0f, .05f, 10f })
+            {
+                Call(Mod("TwinAirlock"), "SetDoors", model, lane, "airlock_open_interior", time, "airlock_close_exterior", 10f);
+                var edges = DoorEdges(model, lane);
+                Info("Lane " + lane + " time " + time + " edges " + edges.ToString("F3"));
+                Check(Mathf.Abs(edges.x + edges.y - closed.x - closed.y) < .01f, "opening stays centred");
+                Check(DoorEdges(model, 1 - lane) == other, "other chamber is stationary");
+                var centre = model.transform.Find(lane == 0 ? "Chamber0/inner_door02" : "Chamber1/inner_door01");
+                var bounds = centre.GetComponent<MeshFilter>().sharedMesh.bounds;
+                float back = centre.localPosition.x + centre.localScale.x * (lane == 0 ? bounds.max.x : bounds.min.x);
+                Check(lane == 0 ? back <= .001f : back >= -.001f, "centre leaf stays out of the other lane");
+                if (time == 10f) Check(edges.x < closed.x - .5f && edges.y > closed.y + .5f, "both leaves slide apart");
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "split-" + lane + "-" + time + "-" + RunId + ".png"));
+                for (int i = 0; i < 5; i++) yield return null;
+            }
+            Call(Mod("TwinAirlock"), "SetDoors", model, lane, "airlock_close_interior", 10f, "airlock_close_exterior", 10f);
+            Check(Vector2.Distance(DoorEdges(model, lane), closed) < .001f, "leaves close back at the seam");
+        }
     }
     private static void CheckDoors()
     {
@@ -444,9 +500,10 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
             Check((GameObject)Field(plain, "mModel") != null, "vanilla airlock reference site placed");
             yield return CaptureSite("twin-building-site", site + new Vector3(-4.5f, 0, 0), 22);
             plain.destroy(); pending.destroy();
+            yield return CheckDoorMotion();
             yield return Capture("twin-healthy-cutaway", 14);
             yield return Capture("twin-healthy-normal-distance", 25);
-            Twin.setRenderTop(true); if ((float)Field(Twin, "mTopAlpha") < 1) Call(Twin, "updateTopRender", 1f, true);
+            CheckShell(true);
             yield return new WaitForEndOfFrame(); ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "twin-healthy-roof-" + RunId + ".png"));
             for(int i=0;i<10;i++) yield return null;
             yield return Icons(game);

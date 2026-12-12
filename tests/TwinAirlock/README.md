@@ -17,7 +17,7 @@ separate diagnostic plugin, excluded from the playable build.
 | `new` | Disposable colony and native landing; build-menu availability, placement, corridor connection, 3/3 cost, unchanged native airlock cost/power; concurrent same/opposite-direction cycles, queueing, cancellation and blackout; native AI and running simulation with hauling colonists; rendered comparison; save two active chambers and one waiting person to `airlock.sav`. Refuses to overwrite that fixture. |
 | `reload` | Load `airlock.sav` in a fresh process, compare saved lane, stage, timer, character ID, position, target and suit/location; finish both cycles and the queue. |
 | `old` | Load an untouched existing colony copied to scratch as `old.sav`; verify it loads without adding a Twin Airlock. |
-| `art` | Reload the fixture for close/distant cutaway, roof and icon/menu captures. Sets fixture oxygen/power and neutral construction colour for the material comparison; does not save these presentation changes. |
+| `art` | Reload the fixture, check each interior door's centre split, neighbouring lane clearance and closing pose, verify both shell meshes stay visible with Show Tops off and on, and capture interior, close/distant and icon/menu views. Sets fixture oxygen/power and neutral construction colour for the material comparison; does not save these presentation changes. |
 
 The harness suppresses autosaves and permits only its explicit scratch save.
 Assertions and captures have unique run names. It requests exit when finished.

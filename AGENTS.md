@@ -225,16 +225,15 @@ reject any tagged object whose parent is not `mModel`. A wrapper therefore
 leaves a placed-but-unbuilt building completely invisible and gives it no
 staged build animation. The returned native shell must stay the model root so
 `airlock_floor` (`DomeFloor`), `airlock_base` (`DomeBase`), `airlock_opaque`
-(`DomeOpaque`) and `airlock_translucent` (`DomeStaticTranslucent`) are direct
-children. Put helper objects such as the `DomeStatic` bounds proxy under a
-non-tagged container so they are not offered as build tasks.
+(`DomeStatic`) and `airlock_translucent` (`DomeStaticTranslucent`) are direct
+children. Keep both shell tags intact so Show Tops leaves the roof visible
+like the vanilla Airlock. The shell itself provides native repair and grid bounds.
 
 Custom renderers must use layer 11: the colony colour is a
 `MaterialPropertyBlock` colour that `GameObjectExtensions.setColorPropertyRecursive`
 applies only to the layer mask used by built constructions (layers 11, 12, 13
 and 22). Anywhere else, added meshes keep the untinted atlas and render dark.
-Retag the shell `DomeOpaque` for cutaway and leave a hidden `DomeStatic` bounds
-proxy for native repair and grid use; custom bulkhead pieces stay untagged.
+Custom bulkhead pieces stay untagged.
 
 Lane walking points must stay inside a corridor's width and converge at the
 corridor mouth (entry x ±0.45, chamber x ±0.66, exterior x ±0.53); points near

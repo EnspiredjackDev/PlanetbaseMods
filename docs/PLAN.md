@@ -720,6 +720,33 @@ checked again after that launch.
    traffic, other feature suites and native Windows gameplay were not rerun.
    Diagnostic exits again produced the known native shutdown dump.
 
+## Twin Airlock interior doors (December 12, 2026)
+
+Version 1.11.4 mirrors half-width native travel by leaf rather than moving
+both panels in the lane's direction. The centre-facing panel narrows into
+the shared jamb to avoid crossing into the neighbouring doorway. Exterior
+doors, cycle timing and saves are unchanged.
+
+Built and installed with Proton. The `art` phase passed: sampled opening
+poses showed both seams widening symmetrically, the other lane stationary,
+and both leaves returning to the seam on closing. Inspected the interior
+captures (`build/evidence/TwinAirlock/split-204330-726.jpg`). The `reload`
+phase restored two occupants and cleared the queue. The full new-colony
+suite was not rerun. Player files matched the backup, diagnostics were
+removed and normal Steam startup reached the title.
+
+## Twin Airlock roof (December 12, 2026)
+
+Version 1.11.3 keeps the regular Airlock's `DomeStatic` shell instead of
+registering it for cutaway and creating a separate bounds proxy. No save
+changes are needed. Built and installed with Proton. The `art` diagnostic
+loaded a copied colony and verified both shell meshes stayed visible with
+Show Tops off and on. Close and play-distance captures showed the intact
+roof (`build/evidence/TwinAirlock/roof-20261212-203955.jpg`). The diagnostic
+drove rendering directly; manual menu input and the full construction and
+traffic suites were not rerun. Player files matched the backup. Removed the
+diagnostic and confirmed normal Steam startup reached the title.
+
 ## Twin Airlock construction site (November 29, 2026)
 
 1. Reported bug: a freshly placed Twin Airlock was invisible until it finished
