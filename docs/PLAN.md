@@ -5,6 +5,17 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Workshop panel spacing (December 12, 2026)
+
+Installed 1.12.3. The Rocket Parts and Reinforced Bot workshops use the native
+second storage row instead of overlapping the recipe. Verified both with full
+slots, progress and visible controls in a paused disposable colony at 3840x2160.
+The Solid Fuel Press, Fuel Rod Processor, Reinforcement Foundry and vanilla Bot
+Workshop fit inline (`build/evidence/ProductionPanel/check-20261212-2109.jpg`).
+Other resolutions and physical input were not tested. Both diagnostic runs
+logged native crashes after quitting; player hashes matched, the diagnostic
+was removed and a regular Steam launch reached the title with Tweaks and VR.
+
 ## Completed (November 15, 2026)
 
 1. Checked the installed Windows 32-bit Unity/Mono game and its Proton prefix.

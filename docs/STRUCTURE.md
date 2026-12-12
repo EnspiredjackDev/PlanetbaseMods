@@ -19,7 +19,8 @@ planetbaseMods/
 │   └── PlanetbaseTweaks/
 │       ├── Plugin.cs                # BepInEx entry point and Harmony setup
 │       ├── Shared/
-│       │   └── ItemIcons.cs          # native-style symbols and reinforcement badges
+│       │   ├── ItemIcons.cs          # native-style symbols and reinforcement badges
+│       │   └── ProductionPanel.cs    # separate storage row for four-input workshops
 │       └── Features/
 │           ├── ColonyStats/         # F2 resource visibility
 │           ├── Help/                # native help topics and contextual selection links
