@@ -285,6 +285,11 @@ all three flags and specifically the sandstorm's partial timer across restart.
 
 ## Reinforced robotics harness
 
+Use phase `stats` for a disposable F2 check without saving. It checks the
+locked, bot-only, patent-only and mixed populations on the same window,
+plus resource visibility before and after acquiring a fuel rod, removing it
+and unlocking each patent. It captures both locked and unlocked grids.
+
 [RuntimeChecks.cs](../tests/ReinforcedRobots/RuntimeChecks.cs) is a separate
 BepInEx plugin with a dependency on the playable mod. Back up player files
 and close the game before installing it, as above. Use the diagnostic compiler

@@ -124,6 +124,31 @@ with Linux/Proton and native Windows installation commands.
 4. Documentation-only follow-up: gameplay tests were not rerun and the
    active game session was left alone.
 
+## F2 resource visibility (December 12, 2026)
+
+1. Installed 1.12.2. F2 filters the five advanced resources before native
+   layout, using total stock or the corresponding production patent.
+2. Disposable `stats` checks passed for a fresh colony, adding and removing
+   one fuel rod without uranium, all four patent unlocks, resource ordering
+   and the bot split. Locked and unlocked 3840x2160 captures in
+   `build/evidence/ColonyStats/` showed compact four- and five-row grids.
+   Other resolutions were not checked.
+3. Player files matched backups. Removed the diagnostic and verified normal
+   Steam startup to title with Tweaks and the existing VR plugin.
+
+## Reinforced bot stats (December 12, 2026)
+
+1. Installed 1.12.1. F2 keeps the combined bot total and shows normal /
+   reinforced counts with labelled tooltips per role when the patent or
+   a reinforced bot is present. No production, limit or save changes.
+2. The disposable `stats` phase passed locked, bot-only, back to locked,
+   patent-only and mixed checks on one window. The 3840x2160 capture
+   `build/evidence/ReinforcedRobots/stats-639327059834875552.png` showed
+   5 total, 1 / 1 Carriers, 1 / 1 Constructors and 0 / 1 Drillers without
+   overlap. Smaller resolutions and physical hover were not checked.
+3. Player files matched backups. Removed the diagnostic and confirmed a
+   normal Steam launch reached title with Tweaks and the existing VR plugin.
+
 ## Reinforced robotics (November 19, 2026)
 
 1. Add an 800-coin base-value Reinforced Robotics trading patent. Gate a

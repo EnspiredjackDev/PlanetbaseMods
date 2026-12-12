@@ -171,6 +171,52 @@ namespace PlanetbaseTweaks
         }
     }
 
+    [HarmonyPatch(typeof(GuiStatsWindow), "addSpecializationItem")]
+    internal static class ReinforcedBotStats
+    {
+        private static void Postfix(Specialization specialization, GuiWindowItem parentItem)
+        {
+            // Driller completes the native bot row. Decide visibility for all roles together.
+            if (!(specialization is Driller)) return;
+
+            var carrier = SpecializationList.find<Carrier>();
+            var constructor = SpecializationList.find<Constructor>();
+            int carriers = CountReinforced(carrier);
+            int constructors = CountReinforced(constructor);
+            int drillers = CountReinforced(specialization);
+            if (carriers + constructors + drillers == 0
+                && !TechManager.getInstance().isAcquired(TechList.find<TechReinforcedRobotics>()))
+                return;
+
+            foreach (var child in parentItem.getChildren())
+            {
+                var label = child as GuiLabelItem;
+                if (label == null) continue;
+                var icon = label.getIcon();
+                if (icon == carrier.getIcon()) Split(label, carrier, carriers);
+                else if (icon == constructor.getIcon()) Split(label, constructor, constructors);
+                else if (icon == specialization.getIcon()) Split(label, specialization, drillers);
+            }
+        }
+
+        private static int CountReinforced(Specialization role)
+        {
+            var bots = Character.getSpecializationCharacters(role);
+            int count = 0;
+            if (bots != null)
+                foreach (var bot in bots)
+                    if (ReinforcedRobots.IsReinforced(bot as Bot)) count++;
+            return count;
+        }
+
+        private static void Split(GuiLabelItem label, Specialization role, int reinforced)
+        {
+            int normal = Character.getCountOfSpecialization(role) - reinforced;
+            label.setText(normal + " / " + reinforced);
+            label.setTooltip(role.getNamePlural() + " (Normal: " + normal + ", Reinforced: " + reinforced + ")");
+        }
+    }
+
     [HarmonyPatch(typeof(Bot), "getSubtitle")]
     internal static class ReinforcedBotSubtitle
     {

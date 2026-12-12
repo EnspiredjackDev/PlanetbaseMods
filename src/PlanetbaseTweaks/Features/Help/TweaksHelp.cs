@@ -50,7 +50,8 @@ namespace PlanetbaseTweaks
             var robotics = Add(items, Robotics, "Reinforced Bots", null,
                 "Buy the Reinforced Robotics patent from a trader. In a Factory, build a Reinforcement Foundry. An Engineer combines one Semiconductor and one Metal to make a Reinforced Semiconductor.\n\n"
                 + "In a Robotics Facility, build a Reinforced Bot Workshop. Each bot takes one Metal, one Bioplastic, one Semiconductor and one Reinforced Semiconductor. Constructor Bots and Driller Bots still require their usual patents.\n\n"
-                + "Reinforced bots take 50% longer to assemble. They do the same jobs as ordinary bots and lose condition and integrity at half the usual rate. They still need repairs.",
+                + "Reinforced bots take 50% longer to assemble. They do the same jobs as ordinary bots and lose condition and integrity at half the usual rate. They still need repairs.\n\n"
+                + "Once you have the patent or a reinforced bot, F2 shows normal / reinforced counts for each bot role.",
                 "Factory", "RoboticsFacility", "bots");
             Icon.SetValue(robotics, TechReinforcedRobotics.CreateIcon(GuiStyles.UiColorMain));
             Add(items, Nuclear, "Nuclear Power", ModuleTypeList.find<ModuleTypeNuclearPowerPlant>().getIcon(),

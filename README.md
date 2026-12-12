@@ -13,6 +13,10 @@ In a colony, open **Help → Planetbase Tweaks** for a guide to the mod. The
 Press **Esc** during the new-game colony ship landing to finish the landing and
 enter gameplay. The normal ship and crew setup still runs.
 
+**F2 → Resources** hides Uranium, Nuclear Fuel Rods, Reinforced Semiconductors,
+Rocket Parts and Solid Rocket Fuel until you have stock of that item or unlock
+its production patent. Once unlocked, the item stays visible even at zero.
+
 During play, press **Esc → Settings** to change graphics, volume, language or
 controls without leaving your colony. **Back** returns to the pause menu.
 Changes use the same settings as the main menu and apply across colonies.
@@ -173,6 +177,10 @@ permanent integrity wear **half as fast**, giving twice the expected lifespan.
 They retain their normal jobs, speeds, and repairs; existing robots stay as
 they are. Damage from storms and solar flares is also halved, but they still
 need protection and can be destroyed.
+
+**F2 → Colony Stats** shows **normal / reinforced** counts for Carriers,
+Constructors and Drillers once you own the Reinforced Robotics patent or
+have a reinforced bot. The bot total still includes both kinds.
 
 Added items use the game's icon colours: green for build menus, cyan for the
 patent, and teal for semiconductors. A small shield identifies reinforced

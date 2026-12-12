@@ -21,6 +21,7 @@ planetbaseMods/
 │       ├── Shared/
 │       │   └── ItemIcons.cs          # native-style symbols and reinforcement badges
 │       └── Features/
+│           ├── ColonyStats/         # F2 resource visibility
 │           ├── Help/                # native help topics and contextual selection links
 │           ├── OxygenUpgrades/      # generator levels, hauling, construction, utilities and UI
 │           ├── PauseSettings/       # native settings and controls over a paused colony

@@ -1,6 +1,6 @@
 // Diagnostic plugin only. Compile separately following docs/TESTING.md.
 // Place a RuntimeChecks.path beside the diagnostic DLL containing an absolute
-// Windows scratch directory. phase.txt selects new, reload, or old.
+// Windows scratch directory. phase.txt selects new, reload, old, or stats.
 using BepInEx;
 using HarmonyLib;
 using Planetbase;
@@ -102,9 +102,76 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
         module.setPower(true);
         return module;
     }
+    private static void CheckStats(GuiStatsWindow window, bool split)
+    {
+        window.update();
+        var row = window.getRootItem().getChildren().OfType<GuiSectionItem>()
+            .SelectMany(section => section.getChildren()).OfType<GuiRowItem>()
+            .Single(item => item.getChildren().OfType<GuiLabelItem>()
+                .Any(label => label.getIcon() == ResourceList.StaticIcons.Bot));
+        var labels = row.getChildren().OfType<GuiLabelItem>().ToArray();
+        Check(labels[0].getText() == Characters.OfType<Bot>().Count().ToString(), "F2 combined total");
+        foreach (var role in new Specialization[] { SpecializationList.find<Carrier>(),
+            SpecializationList.find<Constructor>(), SpecializationList.find<Driller>() })
+        {
+            var bots = Characters.OfType<Bot>().Where(b => b.getSpecialization() == role).ToArray();
+            var label = labels.Single(l => l.getIcon() == role.getIcon());
+            string expected = split ? bots.Count(b => !Reinforced(b)) + " / " + bots.Count(Reinforced)
+                : bots.Length.ToString();
+            Check(label.getText() == expected && label.getTooltip().Contains("Reinforced:") == split,
+                "F2 " + role.getNamePlural() + " " + expected);
+        }
+    }
+
+    private static void CheckResources(GuiStatsWindow window, params string[] visible)
+    {
+        window.update();
+        var labels = window.getRootItem().getChildren().OfType<GuiSectionItem>().Last()
+            .getChildren().OfType<GuiRowItem>().Where(row => row.getChildren() != null)
+            .SelectMany(row => row.getChildren())
+            .OfType<GuiLabelItem>().ToArray();
+        var gated = new[] { "Uranium", "NuclearFuelRod", "ReinforcedSemiconductors", "RocketParts", "SolidRocketFuel" };
+        var expected = ResourceTypeList.get().Where(type => !gated.Contains(type.GetType().Name)
+            || visible.Contains(type.GetType().Name)).Select(type => type.getIcon());
+        Check(labels.Select(label => label.getIcon()).SequenceEqual(expected),
+            "F2 resources in order, extras: " + string.Join(", ", visible));
+    }
+
     private static void RunChecks(GameStateGame state)
     {
         TimeManager.getInstance().pause();
+        if (Phase == "stats")
+        {
+            var window = new GuiStatsWindow();
+            CheckStats(window, false);
+            CheckResources(window);
+            var bot = Characters.OfType<Bot>().First();
+            var rod = Resource.create(ResourceTypeList.find("NuclearFuelRod"), bot.getPosition(), bot.getLocation());
+            CheckResources(window, "NuclearFuelRod");
+            rod.destroy();
+            CheckResources(window);
+            Call(Mod("ReinforcedRobots"), "Set", bot, true);
+            CheckStats(window, true);
+            Call(Mod("ReinforcedRobots"), "Set", bot, false);
+            CheckStats(window, false);
+            new ProductTech(TechList.find("TechReinforcedRobotics")).instantiate(Vector3.zero, 1);
+            CheckStats(window, true);
+            const string chipId = "ReinforcedSemiconductors";
+            CheckResources(window, chipId);
+            new ProductTech(TechList.find("TechOrbitalShipbuilding")).instantiate(Vector3.zero, 1);
+            CheckResources(window, chipId, "RocketParts");
+            new ProductTech(TechList.find("TechSolidPropellant")).instantiate(Vector3.zero, 1);
+            CheckResources(window, chipId, "RocketParts", "SolidRocketFuel");
+            new ProductTech(TechList.find("TechNuclearFission")).instantiate(Vector3.zero, 1);
+            CheckResources(window, chipId, "RocketParts", "SolidRocketFuel", "Uranium", "NuclearFuelRod");
+            foreach (var role in new Specialization[] { SpecializationList.find<Carrier>(),
+                SpecializationList.find<Constructor>(), SpecializationList.find<Driller>() })
+                Call(Mod("ReinforcedRobots"), "Set",
+                    Character.create(role, bot.getPosition(), bot.getLocation()), true);
+            CheckStats(window, true);
+            ((GameGui)Field(state, "mGameGui")).setWindow(window);
+            return;
+        }
         if (Phase == "reload")
         {
             var expected = File.ReadAllLines(Path.Combine(Scratch, "expected.txt"));
@@ -312,10 +379,27 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
             Application.Quit();
             yield break;
         }
+        if (Phase == "stats")
+        {
+            TimeManager.getInstance().pause();
+            var gui = (GameGui)Field(state, "mGameGui");
+            gui.setWindow(new GuiStatsWindow());
+            yield return new WaitForSecondsRealtime(1f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "locked-" + DateTime.UtcNow.Ticks + ".png"));
+            yield return new WaitForSecondsRealtime(2f);
+            gui.setWindow(null);
+        }
         // Catch exceptions explicitly so failed assertions cannot silently strand the game.
         try { RunChecks(state); }
         catch (Exception ex) { Info("FAIL " + ex); Application.Quit(); yield break; }
         yield return new WaitForEndOfFrame();
+        if (Phase == "stats")
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "stats-" + DateTime.UtcNow.Ticks + ".png"));
+            yield return new WaitForSecondsRealtime(2f);
+            Info("ALL PASS stats");
+        }
         if (Phase == "new")
         {
             try { state.saveGame(Path.Combine(Scratch, "reinforced.sav")); }
@@ -357,7 +441,7 @@ internal static class StartChecks
     {
         if (ReinforcedChecks.Started) return;
         ReinforcedChecks.Started = true;
-        if (ReinforcedChecks.Phase == "new")
+        if (ReinforcedChecks.Phase == "new" || ReinforcedChecks.Phase == "stats")
             GameManager.getInstance().setGameStateGameNew(711944, 0, false, null);
         else
             GameManager.getInstance().setGameStateGameLoad(Path.Combine(ReinforcedChecks.Scratch,
