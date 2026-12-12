@@ -1090,6 +1090,49 @@ checked again after that launch.
    every pose and body combination, smaller dome layouts, physical mouse input,
    VR interaction and native Windows gameplay remain unverified.
 
+## Large-colony rendering (December 12, 2026)
+
+1. Reproduced the slowdown on Planetbase 1.4.2 under Proton using a scratch
+   copy with 187 colonists, 106 bots, 146 modules and 172 connections.
+   Version 1.8.0 averaged 28.85 FPS paused and 28.52 FPS running at night in
+   the saved wide view. The fixed simulation update took about 0.85 ms per
+   tick. A separate paused test found 47 shadow-casting dome lights. Removing
+   only their shadows raised the frame rate from roughly 29 to 47 FPS.
+2. Installed 1.8.1 through `./install.sh`. Dome shadows retain native strength
+   through 65 units, fade smoothly to 90 and turn off beyond that distance.
+   The main directional light limits shadows from resources, props, indoor
+   characters and components to 90 units. The camera keeps its normal draw
+   distances, and the simulation, saves and global graphics settings are
+   unchanged. `Performance.OptimizeDistantShadows` defaults to true.
+3. The [repeatable benchmark](../tests/Performance/README.md) ran in separate
+   Steam processes with the 1.8.1 option off and on. The same saved camera,
+   3840×2160 resolution and quality index 3 were used, with VSync temporarily
+   disabled to measure throughput. Each running sample covers 240 frames.
+   The paused pan covers 180 frames.
+
+   | Scene | Off, FPS | On, FPS | Off → on, 95th-percentile frame time |
+   | --- | ---: | ---: | ---: |
+   | Night, 1× | 28.15 | 61.20 | 43.19 → 18.09 ms |
+   | Day, 1× | 48.13 | 58.01 | 23.02 → 19.23 ms |
+   | Night, paused pan | 27.20 | 43.57 | 43.74 → 25.72 ms |
+   | Night, cutaway at 4× | 29.00 | 43.99 | 41.20 → 25.70 ms |
+
+4. The saved view kept all 47 powered lights lit, with 8 full, 6 fading
+   and 33 distant shadows omitted. Checks passed for paused close-up and
+   return, light recreation after power loss, the point-shadow quality flag,
+   daylight cleanup, a second night, unchanged camera distances and restoring
+   the shared main light at the title. Inspected daytime and nighttime
+   captures. Distant interiors can look slightly brighter. Local evidence
+   including a comparison slider is in `build/evidence/Performance/20261212/`.
+5. Removed the temporary diagnostic and marker. All 27 player files matched
+   the backup and the installed DLL matched its ownership hash. A regular
+   Steam launch reached `GameStateTitle` with 1.8.1 enabled and the existing
+   VR plugin. Some automated exits on both plugin versions logged a native
+   crash after `Application quitting`. The cause remains unknown.
+6. These short desktop measurements use controlled times of day and a single
+   colony. They do not predict FPS with VSync active or establish performance
+   in other colonies, on native Windows, in a headset or during extended play.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

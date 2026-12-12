@@ -12,6 +12,10 @@ when needed. Keep harness source here; put compiled test plugins under
 `build/tests/`. Compile them separately with their own BepInEx plugin ID.
 Production `install.sh` must install only `build/PlanetbaseTweaks.dll`.
 
+The [large-colony benchmark](Performance/README.md) compares the same saved
+camera with distant shadow optimization off and on. It includes daytime,
+nighttime, panning, and a 4× cutaway view.
+
 The retained [reinforced robotics harness](ReinforcedRobots/RuntimeChecks.cs)
 checks a disposable colony, a full-process reload, and a copied existing save.
 Its explicit setup and phases are documented in

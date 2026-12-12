@@ -9,6 +9,18 @@ native Windows installation and gameplay still need confirmation.
 Press **Esc** during the new-game colony ship landing to finish the landing and
 enter gameplay. The normal ship and crew setup still runs.
 
+**Large colonies** get a rendering speedup by default. As you zoom out,
+shadows from distant dome lights fade away. Crates, props, indoor characters
+and equipment also stop casting shadows from the main light at long range.
+The lights stay on, objects keep their usual draw distances, and full shadow
+detail returns as you move closer, even while paused. This leaves simulation
+speed, gameplay and saves unchanged.
+
+To keep the original shadows, close Planetbase, set
+`OptimizeDistantShadows = false` in the game folder's
+`BepInEx/config/local.planetbase.tweaks.cfg`, then relaunch. The file appears
+after the first launch with version 1.8.1 or later.
+
 Choose **Build Interior → Twin Airlock** for two independent pressure chambers,
 separated by a central bulkhead. Two people can pass at the same time, including
 in opposite directions; additional people queue normally. It costs **3 metal

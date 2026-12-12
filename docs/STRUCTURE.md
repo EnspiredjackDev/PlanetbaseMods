@@ -21,6 +21,7 @@ planetbaseMods/
 │       ├── Shared/
 │       │   └── ItemIcons.cs          # native-style symbols and reinforcement badges
 │       └── Features/
+│           ├── Performance/         # distance-based dome and small-object shadows
 │           ├── Sports/              # Multi-Dome equipment, fitness, animation, games and UI
 │           ├── TwinAirlock/         # two native pressure cycles, chamber art and saved lanes
 │           ├── TradingFleet/        # ports, production, native ships, cargo, market, UI and saves
@@ -56,6 +57,7 @@ planetbaseMods/
 │   ├── TESTING.md                   # runtime testing recipes and known traps
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
+│   ├── Performance/                # protected day/night frame timings and shadow checks
 │   ├── Sports/                     # workouts, broadcasts, competitions and reloads
 │   ├── TwinAirlock/                # protected concurrency, native behavior and reload checks
 │   ├── README.md                    # test/harness conventions
