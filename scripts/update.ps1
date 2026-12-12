@@ -33,8 +33,13 @@ try {
         Write-Host 'Building and installing the current revision...'
         # A fresh process loads the installer and shared code just pulled from Git.
         $shell = (Get-Process -Id $PID).Path
-        & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'install.ps1') `
-            -GameDir $GameDir -CompilerPath $CompilerPath
+        $installerArguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+            (Join-Path $PSScriptRoot 'install.ps1'), '-GameDir', $GameDir)
+        # Windows PowerShell 5.1 drops an empty native-command argument, leaving
+        # a bare -CompilerPath switch. Omit the optional parameter so the
+        # installer can discover the default .NET Framework compiler itself.
+        if ($CompilerPath) { $installerArguments += @('-CompilerPath', $CompilerPath) }
+        & $shell @installerArguments
         if ($LASTEXITCODE -ne 0) {
             throw 'Installation failed. Fix the reported problem and run update.cmd again to retry.'
         }

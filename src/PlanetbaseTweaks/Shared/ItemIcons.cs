@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    internal static class ItemIcons
+    internal static partial class ItemIcons
     {
         internal static Texture2D TwinAirlock(Texture2D original)
         {

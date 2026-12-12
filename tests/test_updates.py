@@ -38,6 +38,7 @@ class UpdateChecks:
                         GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid")
         self.env.pop("GIT_DIR", None)
         self.env.pop("GIT_WORK_TREE", None)
+        self.env.pop("CSC_PATH", None)
         scripts = self.project / "scripts"
         scripts.mkdir()
         for name in ("update.sh", "update.ps1", "windows-common.ps1", "steam-common.sh"):
@@ -91,9 +92,12 @@ class UpdateChecks:
             echo installed >> "$UPDATE_TEST_STATE/installs"
             """))
         (project / "scripts/install.ps1").write_text(textwrap.dedent(f"""\
-            param([string]$GameDir, [string]$CompilerPath)
+            param([string]$GameDir, [ValidateNotNullOrEmpty()][string]$CompilerPath)
             $ErrorActionPreference = 'Stop'
             if (Test-Path (Join-Path $env:UPDATE_TEST_STATE 'fail')) {{ exit 1 }}
+            $arguments = @{{ compiler_bound = $PSBoundParameters.ContainsKey('CompilerPath'); compiler = $CompilerPath }}
+            [IO.File]::WriteAllText((Join-Path $env:UPDATE_TEST_STATE 'installer-arguments.json'),
+                ($arguments | ConvertTo-Json -Compress))
             $plugin = Join-Path $GameDir 'BepInEx/plugins/PlanetbaseTweaks.dll'
             $null = New-Item -ItemType Directory -Force -Path (Split-Path -Parent $plugin)
             $version = [IO.File]::ReadAllText((Join-Path (Split-Path -Parent $PSScriptRoot) 'version.txt'))
@@ -103,9 +107,11 @@ class UpdateChecks:
             Add-Content -LiteralPath (Join-Path $env:UPDATE_TEST_STATE 'installs') -Value 'installed'
             """))
 
-    def update(self, success=True):
+    def update(self, success=True, compiler=None):
         command = ([POWERSHELL, "-NoProfile", "-File", str(self.project / "scripts/update.ps1")]
                    if self.windows else ["bash", str(self.project / "update.sh")])
+        if compiler is not None:
+            command += ["-CompilerPath", compiler]
         result = subprocess.run(command, cwd=self.base, env=self.env,
                                 text=True, capture_output=True, timeout=30)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
@@ -263,6 +269,35 @@ class LinuxUpdateTests(UpdateChecks, unittest.TestCase):
 @unittest.skipUnless(POWERSHELL, "PowerShell required for Windows updater checks")
 class WindowsUpdateTests(UpdateChecks, unittest.TestCase):
     windows = True
+
+    def installer_arguments(self):
+        import json
+        return json.loads((self.base / "installer-arguments.json").read_text())
+
+    def test_default_compiler_parameter_is_omitted(self):
+        self.update()
+        arguments = self.installer_arguments()
+        self.assertFalse(arguments["compiler_bound"])
+        self.assertEqual(arguments["compiler"], "")
+
+    def test_blank_compiler_environment_uses_default_discovery(self):
+        self.env["CSC_PATH"] = ""
+        self.update()
+        self.assertFalse(self.installer_arguments()["compiler_bound"])
+
+    def test_custom_compiler_environment_preserves_spaces(self):
+        compiler = str(self.base / "custom compiler/.NET Framework/csc.exe")
+        self.env["CSC_PATH"] = compiler
+        self.update()
+        arguments = self.installer_arguments()
+        self.assertTrue(arguments["compiler_bound"])
+        self.assertEqual(arguments["compiler"], compiler)
+
+    def test_explicit_compiler_takes_precedence_over_environment(self):
+        compiler = str(self.base / "explicit compiler/csc.exe")
+        self.env["CSC_PATH"] = str(self.base / "other compiler/csc.exe")
+        self.update(compiler=compiler)
+        self.assertEqual(self.installer_arguments()["compiler"], compiler)
 
 
 if __name__ == "__main__":

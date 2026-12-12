@@ -76,6 +76,11 @@ discovery, `.cmd` launching, or gameplay work. Confirm those on Windows.
 Registry-root, running-client and app-uninstall discovery routes are exercised
 with simulated Windows API results, including native/32-bit HKLM keys and
 fallback install locations. Missing Windows drive letters are tested too.
+Windows path identity cases cover capitalization, slash direction, trailing
+separators, and duplicate manifest or uninstall-registry game paths. Separate
+installations must still produce an ambiguity error. VR discovery tests
+check that PowerShell stderr reaches the user, with stdout and empty-output
+fallbacks, and that explicit game paths and clean JSON are handled.
 
 `test_updates.py` runs both updater implementations against disposable local
 Git remotes, with temporary game folders and installer stubs. Windows updater
@@ -89,6 +94,10 @@ fake Proton, checking the ownership receipt and modified-DLL protection.
 No updater tests contact GitHub or change the installed game.
 Both updaters are also checked with no game-folder override, using Steam metadata
 for a library on another drive and a nonstandard game-folder name.
+Windows updater checks also cover an unset/blank compiler override, custom
+compiler paths containing spaces, and explicit-argument precedence. The fixture
+installer rejects an explicitly bound empty compiler so newer PowerShell
+argument handling cannot conceal a Windows PowerShell 5.1 forwarding bug.
 
 For future runtime tests, protect existing saves, settings, profile, and
 autosaves; use a disposable colony and a dedicated test save. Log actual

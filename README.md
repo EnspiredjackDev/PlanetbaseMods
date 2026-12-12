@@ -18,6 +18,46 @@ This is a separate building option; existing Airlocks stay as they are.
 Chamber assignments and journeys in progress survive saving and reloading.
 Saves containing a Twin Airlock require the mod.
 
+Use **Multi-Dome → Edit** to equip a gym. Existing treadmills and exercise
+bars train colonists too. Idle colonists can volunteer even at full morale.
+Select a colonist and click the **treadmill icon** to see fitness, training
+time, skills and championship wins. At 20, 50 and 75 fitness, walking and work
+speed increase by 5%, 10% and 15%. Athletic colonists also lose sleep 15%
+more slowly. Fitness and skills fade by 5 points per colony day. Colonists
+without training keep their normal abilities.
+
+| Equipment | Metal | Bioplastic | Chips | kW | Use |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Yoga Mat | 0 | 1 | 0 | 0 | Endurance and morale |
+| Punching Bag | 1 | 1 | 0 | 0 | Strength and rapid morale recovery |
+| Weight Bench | 2 | 1 | 0 | 0 | Faster strength training |
+| Exercise Bike | 1 | 2 | 0 | 0 | Cardio and endurance |
+| Climbing Wall | 3 | 2 | 1 | 1 | All three skills |
+| Sports Terminal | 1 | 1 | 1 | 1 | Host competitions and view results |
+| Gravity Training Chamber | 4 | 3 | 2 | 5 | Double training gain across all skills |
+| Recovery Pod | 2 | 3 | 1 | 2 | Restores sleep and morale |
+| Fitness Scanner | 2 | 1 | 2 | 1 | Colony ranking, training minutes and titles |
+
+The mat and bag fit the small dome. The other additions require a medium or
+large dome. The last three require the **Advanced Sports Science** patent
+from a trader (750 coins base value before commission).
+
+Select a **Sports Terminal → trophy** to start a one-day competition. Build
+two treadmills for running, two weight benches for weightlifting or two walls
+for climbing in the same dome. For the **Colony Olympics**, put one of each
+and the terminal in a large dome. One meet can run at a time. Disabling the
+terminal pauses it and recycling it cancels the meet.
+
+Colonists qualify by spending 15 simulation seconds on event equipment in
+that dome. Fitness, the relevant skill and up to 60 seconds of event training
+determine the podium. With at least two entrants, the winner earns a permanent
+title and every colonist gains 10 percentage points of morale, up to full.
+Allow two days between meets. During a live meet, bar and canteen video screens
+show the event and its progress. Spectators recover morale twice as fast.
+
+Older colonies start untrained. **Keep the mod installed for saves containing
+new gym equipment or the patent.** Keep a separate pre-upgrade save for vanilla.
+
 When a telescope detects a **sandstorm, blizzard, or solar flare**, a
 **Telescope Warnings** panel stays below the top-left colony stats until the
 hazard starts. It shows minutes and seconds at your current game speed and
@@ -192,6 +232,9 @@ The command windows stay open so you can read the result.
 For automatic GitHub downloads and installation, use `update.cmd` as described below.
 `install.cmd`, `update.cmd`, `uninstall.cmd` and `build.cmd` all use the same
 automatic discovery. Steam does not have to be running.
+Path comparisons ignore capitalization and normalize separators, so registry
+entries such as `C:\program files (x86)\steam` and
+`C:\Program Files (x86)\Steam` count as the same installation.
 
 The scripts use Windows PowerShell 5.1 and the **.NET Framework 4 C# compiler**.
 If the compiler is missing, enable/install .NET Framework 4.8, or set `CSC_PATH`
@@ -213,6 +256,19 @@ These are separate commands. You can also set `PLANETBASE_DIR` to the game
 folder or `STEAM_DIR` to a Steam installation. In PowerShell, use
 `.\install.cmd` / `.\uninstall.cmd`. Set `PLANETBASE_NO_PAUSE=1` when running
 the commands unattended.
+
+Older checkouts can incorrectly report the same Windows installation twice
+with different capitalization. To bypass their discovery, open Command Prompt
+in the project and set the exact folder, then run the desired command in that
+same window:
+
+```bat
+set "PLANETBASE_DIR=C:\Program Files (x86)\Steam\steamapps\common\Planetbase"
+```
+
+This override works for the main mod and the separate VR commands. Adjust
+the path if Steam is elsewhere. The updater checks discovery before pulling,
+so this also allows an affected older updater to reach its normal update step.
 
 The installer builds before changing the game files. It refuses a different
 or incomplete loader and protects unrecognized or modified copies of the mod.
@@ -272,6 +328,12 @@ already current. Later runs skip rebuilding when the installed revision and
 DLL hash still match. Updates pulled manually are detected too. A failed build
 or installation can be retried by running the update command again, even when
 there are no further commits to download.
+
+If an older Windows updater reports **Missing an argument for parameter
+`CompilerPath`**, its optional compiler argument was forwarded incorrectly.
+The fixed updater omits that argument when no override is set. Run
+`install.cmd` directly for an immediate rebuild/install, or fetch the updated
+scripts with `git pull --ff-only` and then rerun `update.cmd`.
 
 Commit or stash local edits and untracked files before updating. The updater
 stops for a running game, detached checkout, missing upstream, failed pull, or
