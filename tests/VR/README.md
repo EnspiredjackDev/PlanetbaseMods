@@ -65,6 +65,14 @@ Watch checks cover raising, lowering, and a hand behind the head. These are
 controlled runtime checks, not an optical assessment of the physical wrist
 gesture. The protected colony is never saved.
 
+Version 0.4.0 exercises grabbing a floating menu by its visible handle,
+controller movement, pushing/pulling depth, release consumption, retained
+position and recentering. Construction checks now grow/shrink the real solar
+panel preview through native Zoom input, verify minimum/maximum sizes, and
+activate the wrist plus button using window mouse events. The preview must
+remain unplaced during that UI click; only the later injected world-trigger
+release can place it. The local requested wrist width is checked at 0.35 m.
+
 For script checks use:
 
 ```bash

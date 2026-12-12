@@ -35,7 +35,7 @@ namespace PlanetbaseVR
             dock = new GameObject("Left hand HUD dock");
             dock.transform.SetParent(parent, false);
             foreach (string name in new[] { "Colony status", "Resources", "Action toolbar",
-                "Selected object", "Messages", "Warnings", "VR controls", "Connect buildings", "Tooltip" })
+                "Selected object", "Messages", "Warnings", "VR controls", "Connect buildings", "Tooltip", "Building size" })
                 tiles.Add(new Tile(name, dock.transform, material));
             tooltipMaterial = new Material(material);
             tiles[8].Object.GetComponent<MeshRenderer>().sharedMaterial = tooltipMaterial;
@@ -94,7 +94,9 @@ namespace PlanetbaseVR
             cursor -= size * 0.11f;
             bool linkable = Selection.isLinkable();
             Set(7, UiSurface.LinkRect, new Vector2(0, cursor - size * 0.06f), size * 0.65f, linkable);
-            if (linkable) cursor -= size * 0.16f;
+            bool placing = BuildingSize.Placing;
+            Set(9, UiSurface.SizeRect, new Vector2(0, cursor - size * 0.06f), size * 0.65f, placing);
+            if (linkable || placing) cursor -= size * 0.16f;
             // Keep notifications beneath the central stack rather than making
             // the player turn to a separate column beside the wrist.
             int messages = MessageLog.getInstance().getMessageCount();

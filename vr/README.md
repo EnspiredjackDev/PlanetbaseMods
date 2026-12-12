@@ -5,9 +5,10 @@ build, installation record and uninstaller. It does not require Planetbase
 Tweaks and adds no persistent content to saves. Both mods can share BepInEx.
 
 This is an experimental prototype. The user confirmed working headset VR
-with the DXVK/WoW64 launcher in version 0.1.1. Version 0.2.0 adds a split
-left-hand HUD and altitude-scaled flight; its desktop runtime checks passed
-and the new hand placement still needs in-headset assessment.
+with the DXVK/WoW64 launcher in version 0.1.1. The mod now includes a split
+left-hand HUD, altitude-scaled flight, movable floating menus and building-size
+controls. Version 0.4.0's desktop runtime checks passed; the new grab gesture
+and size controls still need in-headset assessment.
 See [verification](../docs/PLAN.md).
 
 ## Install and launch on Linux / Proton
@@ -52,6 +53,9 @@ controllers and Oculus Touch. SteamVR bindings can be edited normally.
 | Right stick | Fly forward/backward and sideways relative to where you look |
 | Left stick, laser away from UI | Up/down; left/right gives 30-degree snap turns |
 | Left stick, laser on UI / dialog open | Scroll the native interface |
+| Left stick up/down, placing a building | Select a larger/smaller building size |
+| Right trigger on the MOVE MENU bar | Hold to move the floating menu |
+| Left stick up/down, holding MOVE MENU | Push the menu away / pull it closer |
 | Right trigger | Laser left-click, including hold/drag |
 | Right grip | Right-click / cancel (Index: right B) |
 | Right A | Open/close a larger fallback UI panel; restore hidden HUD |
@@ -76,7 +80,7 @@ Native dialogs and title screens use the larger floating panel. Opening a
 dialog hides wrist duplicates; closing it brings the wrist HUD back.
 Right A opens a full-panel fallback for extra UI from other mods or awkward
 layouts. Ordinary build/action toolbar controls remain on the hand.
-The wrist defaults to 45 cm wide (previously 65 cm), with a size slider in
+The wrist defaults to **35 cm wide**, with a size slider in
 VR settings and a `WristWidth` configuration entry. Notifications now sit
 directly below the central controls; warnings sit above status.
 Losing left-hand tracking hides the dock;
@@ -99,6 +103,22 @@ release, following the normal game behavior. Right grip cancels (Index:
 right B). VR placement rays extend to 20,000 units instead of the desktop
 game's 150-unit module / 100-unit component limits; all normal terrain,
 collision, component and resource rules still apply.
+
+**Change building size:** while a module preview is active, push the **left
+stick up for larger, down for smaller**. Holding repeats after a short delay.
+The wrist also shows **− / Size / +** controls. These use the native sizing
+path, so available sizes, patent restrictions, costs and the preview update
+normally. Left-stick vertical flight is reserved for size selection during
+placement; right-stick flight and normal GUI scrolling remain available.
+Buildings with one size stay at that size.
+
+**Move a menu closer:** aim at the **MOVE MENU** bar above a floating menu,
+hold **right trigger**, then move/point the right controller to reposition it.
+While holding, **left stick down pulls it closer; up pushes it farther away**.
+Release to leave it there. Flight and GUI clicks are suppressed throughout
+that grab. The chosen pose is retained for the current VR session; **F10** or
+**Recenter** restores the default pose. Dialogs and the right-A fallback share
+this position, while the wrist HUD still follows the left hand.
 
 **Connect buildings:** select two compatible modules with the right laser,
 raise the wrist, and click **Connect buildings** below the wrist controls.
@@ -168,6 +188,13 @@ Native Windows wrappers are `vr/build.cmd`, `vr/install.cmd`,
 `vr/uninstall.cmd` and `vr/launch.cmd`. They require Python 3.9+, Windows
 PowerShell 5.1 and .NET Framework 4's compiler. Windows behavior has not been
 tested on a Windows machine.
+
+VR uses the same Windows Steam discovery as the main mod. Differently
+capitalized paths to the same installation are deduplicated. Discovery
+failures include the actual PowerShell error instead of only its exit code.
+On an older checkout, setting `PLANETBASE_DIR` in Command Prompt before running
+the commands bypasses the duplicate-discovery bug; see the
+[Windows troubleshooting note](../README.md#windows-installation).
 
 ## Implementation and limits
 

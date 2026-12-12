@@ -19,6 +19,7 @@ namespace PlanetbaseVR
         private static readonly MethodInfo held = AccessTools.Method(typeof(Input), "GetMouseButton");
         private static readonly MethodInfo down = AccessTools.Method(typeof(Input), "GetMouseButtonDown");
         private static readonly MethodInfo up = AccessTools.Method(typeof(Input), "GetMouseButtonUp");
+        private static readonly MethodInfo axis = AccessTools.Method(typeof(Input), "GetAxisRaw", new[] { typeof(string) });
         private static IEnumerable<MethodBase> TargetMethods()
         {
             return typeof(GameStateGame).Assembly.GetTypes()
@@ -29,7 +30,7 @@ namespace PlanetbaseVR
                 .Where(m => PatchProcessor.GetOriginalInstructions(m).Any(i =>
                     i.Calls(original) || i.Calls(mouse) || i.Calls(held) || i.Calls(down) || i.Calls(up)));
         }
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, MethodBase __originalMethod)
         {
             foreach (CodeInstruction instruction in instructions)
             {
@@ -46,9 +47,13 @@ namespace PlanetbaseVR
                 else if (instruction.Calls(held) || instruction.Calls(down) || instruction.Calls(up))
                 {
                     string name = instruction.Calls(held) ? "Held" : instruction.Calls(down) ? "Down" : "Up";
+                    if (__originalMethod.DeclaringType == typeof(GameStateGame) && __originalMethod.Name == "updateUi")
+                        name = "World" + name;
                     instruction.opcode = OpCodes.Call;
                     instruction.operand = AccessTools.Method(typeof(WorldButtons), name);
                 }
+                else if (instruction.Calls(axis))
+                    instruction.operand = AccessTools.Method(typeof(BuildingSize), "Axis");
                 yield return instruction;
             }
         }

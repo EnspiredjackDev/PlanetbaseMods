@@ -73,8 +73,6 @@ namespace PlanetbaseVR
                 {
                     move = VrMath.Deadzone(OpenVrBackend.Axis("move"), 0.18f);
                     lift = VrMath.Deadzone(OpenVrBackend.Axis("liftturn"), 0.22f);
-                    scroll = UiSurface.NativeUiInput ? lift : Vector2.zero;
-                    if (UiSurface.NativeUiInput) lift = Vector2.zero;
                     if (OpenVrBackend.Button("panel", true))
                     {
                         UiSurface.Visible = true;
@@ -86,6 +84,24 @@ namespace PlanetbaseVR
                     if (OpenVrBackend.Button("menu", true)) DesktopInput.Key(0x1B);
                     if (OpenVrBackend.Button("pause", true)) DesktopInput.Key(0x20);
                     if (OpenVrBackend.Button("keyboard", true)) UiSurface.KeyboardVisible = !UiSurface.KeyboardVisible;
+                }
+                if (PointerValid)
+                    Pointer = new Ray(Origin + Heading * position * Plugin.Scale.Value, Heading * rotation * Vector3.forward);
+                UiSurface.UpdatePose();
+                bool movingPanel = !preview && PanelGrab.Process(Pointer, PointerValid,
+                    canInput && OpenVrBackend.Button("click", false), lift.y, Time.unscaledDeltaTime);
+                if (movingPanel) { move = Vector2.zero; lift = Vector2.zero; }
+                else
+                {
+                    bool sizing = !preview && canInput && BuildingSize.Placing && !UiSurface.FloatingPanel;
+                    if (sizing)
+                    {
+                        BuildingSize.Stick(lift.y, Time.realtimeSinceStartup);
+                        lift.y = 0f;
+                    }
+                    else if (!preview) BuildingSize.Stick(0f, Time.realtimeSinceStartup);
+                    scroll = UiSurface.NativeUiInput && !sizing ? lift : Vector2.zero;
+                    if (UiSurface.NativeUiInput) lift = Vector2.zero;
                 }
                 bool canFly = state is GameStateGame && !CameraManager.getInstance().isCinematic();
                 if (canFly && canInput)
@@ -131,13 +147,15 @@ namespace PlanetbaseVR
                     bool back = OpenVrBackend.Button("back", false);
                     // Retain the source of a press through release: a wrist click
                     // cannot turn into a world-placement release if the hand moves.
-                    if (!previousClick && (click || back)) UiSurface.UiGesture = UiHit || UiSurface.FloatingPanel;
+                    if (movingPanel) UiSurface.UiGesture = true;
+                    else if (!previousClick && (click || back)) UiSurface.UiGesture = UiHit || UiSurface.FloatingPanel;
                     else if (!previousClick && !click && !back) UiSurface.UiGesture = false;
-                    bool worldInput = !UiHit && !UiSurface.UiGesture && !UiSurface.FloatingPanel;
+                    bool worldInput = !movingPanel && !UiHit && !UiSurface.UiGesture && !UiSurface.FloatingPanel;
                     WorldButtons.Frame(click, back, worldInput);
-                    DesktopInput.Update(uv, UiHit || UiSurface.UiGesture || !UiSurface.FloatingPanel,
-                        UiSurface.UiGesture && click, UiSurface.UiGesture && back,
-                        scroll.y * Time.unscaledDeltaTime * 8f);
+                    if (movingPanel) DesktopInput.Release();
+                    else DesktopInput.Update(uv, UiHit || UiSurface.UiGesture || !UiSurface.FloatingPanel,
+                            UiSurface.UiGesture && click, UiSurface.UiGesture && back,
+                            scroll.y * Time.unscaledDeltaTime * 8f);
                     previousClick = click || back;
                 }
                 else if (!preview) { DesktopInput.Release(); WorldButtons.Clear(); }
@@ -283,6 +301,8 @@ namespace PlanetbaseVR
         {
             Application.onBeforeRender -= BeforeRender;
             WorldButtons.Clear();
+            BuildingSize.Clear();
+            PanelGrab.Clear();
             DesktopInput.Release();
             PointerValid = false;
             UiHit = false;

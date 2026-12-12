@@ -31,6 +31,15 @@ namespace PlanetbaseVR
         public static bool Held(int button) { return Read(button, 0); }
         public static bool Down(int button) { return Read(button, 1); }
         public static bool Up(int button) { return Read(button, 2); }
+        public static bool WorldHeld(int button) { return WorldRead(button, 0); }
+        public static bool WorldDown(int button) { return WorldRead(button, 1); }
+        public static bool WorldUp(int button) { return WorldRead(button, 2); }
+        private static bool WorldRead(int button, int kind)
+        {
+            if (VrSession.Active && (UiSurface.FloatingPanel || UiSurface.UiGesture || VrSession.UiHit || PanelGrab.Active))
+                return false;
+            return Read(button, kind);
+        }
         private static bool Read(int button, int kind)
         {
             if (VrSession.Active && frame == Time.frameCount && world && button >= 0 && button < 2)

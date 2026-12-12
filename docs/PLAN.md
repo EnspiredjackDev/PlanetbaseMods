@@ -966,6 +966,130 @@ checked again after that launch.
    Tests inject controller states into a desktop preview; they do not establish
    how the new wrist gesture feels in the Frame.
 
+## Windows duplicate Steam paths and VR discovery errors (November 29, 2026)
+
+1. User reported that the Windows updater saw the same Planetbase directory
+   twice with different capitalization, while VR install/launch only reported
+   `discover.ps1` exit status 1. Both use `Get-GameDirectory`; its
+   `Select-Object -Unique` stages compared paths case-sensitively.
+2. Added a Windows PowerShell 5.1-compatible path filter using
+   `StringComparer.OrdinalIgnoreCase`, normalized full paths, and slash/
+   trailing-separator normalization for identity. Steam roots, libraries,
+   registered games and fallback games all use it. Genuinely different
+   installations still require an explicit choice.
+3. VR discovery now emits clean UTF-8 JSON on success and a concise underlying
+   PowerShell error on failure. The Python caller preserves that error, using
+   stdout or a clear no-output message only when stderr is empty. This exposes
+   any additional cause instead of assuming the two previously hidden errors
+   must be identical to the updater failure.
+4. Reproduced the duplicate-directory failure against the pre-change source
+   using disposable case-variant paths, then confirmed the fixed source
+   selected one directory. All 54 Python tests passed with no skips, including
+   36 PowerShell fixture cases run through a checksum-verified portable
+   PowerShell 7.4.6 on Linux. New cases cover case/slash/trailing-separator
+   identity, duplicate manifest/fallback paths, VR error propagation and
+   successful explicit-path discovery. Existing genuine-ambiguity and updater
+   integration cases passed. PowerShell parsing includes the VR discovery
+   script. Logs: `build/windows-discovery-fix-tests.log`.
+5. Script-only change: no gameplay/plugin rebuild, install, game launch or
+   player-data modification was needed. Native Windows PowerShell 5.1 and
+   registry/process execution remain Windows confirmation limits. Documented
+   a `PLANETBASE_DIR` workaround for older checkouts because the updater runs
+   discovery before fetching fixes.
+
+## Windows updater optional compiler argument (November 29, 2026)
+
+1. After Windows VR installation succeeded, the main updater reached its
+   installer but failed with `Missing an argument for parameter 'CompilerPath'`.
+   It always forwarded the optional compiler switch, even when `CSC_PATH`
+   and the explicit compiler argument were unset. Windows PowerShell 5.1's
+   native argument handling could drop the empty value and leave a bare switch.
+2. The updater now builds an argument array and includes `-CompilerPath` only
+   when a value exists. The fresh installer process performs its normal
+   .NET Framework compiler discovery otherwise. Custom environment/explicit
+   paths, including spaces, remain supported with explicit arguments taking
+   precedence. The fresh-process installer/update-retry behavior is preserved.
+3. Added a fixture installer that rejects explicitly bound empty compiler
+   values. The old updater failed the regression; the fix passes. All 58
+   Python integration tests passed with portable PowerShell 7.4.6, including
+   unset/blank compiler defaults, custom paths with spaces, explicit override
+   precedence and the existing updater failure/retry cases. Log:
+   `build/windows-compiler-forwarding-tests.log`.
+4. Script-only fix; no game launch, plugin installation or player-data changes.
+   Native Windows PowerShell 5.1 still needs confirmation on the user's
+   machine. Running `install.cmd` directly provides an immediate workaround,
+   since that entry point already lets the installer discover its compiler.
+
+## VR movable menus, wrist default and building sizes (November 30, 2026)
+
+1. User requested movable/closer menus, a 0.35 m wrist default, and a controller
+   equivalent to scrolling between native building sizes. Planetbase VR 0.4.0
+   adds a `MOVE MENU` handle above floating menus/dialogs. Hold right trigger
+   on it and move the controller; left-stick down/up pulls/pushes the held
+   panel. Release leaves it in place. The custom pose is shared by floating
+   dialogs for that VR session; F10/Recenter restores the normal pose.
+   Grabs consume their entire press/release and suppress flight/GUI clicks.
+2. Wrist default is 0.35 m. The local saved slider value (about 0.355 m) was
+   set to exactly 0.35 for this request; arbitrary saved user settings are
+   otherwise preserved by the normal configuration system.
+3. During module placement, left-stick up/down selects a larger/smaller size,
+   repeating after a short hold. A `− / Size / +` wrist row provides explicit
+   buttons too. Input feeds the native Zoom selection so normal patent,
+   minimum/maximum and cost rules apply. Left-stick vertical flight is
+   reserved for sizing during placement. Right-stick flight remains available.
+4. Wrist clicks revealed another native constraint: preview resizing lives
+   inside the successful ground-raycast branch. Since UI interaction blocks
+   that ray, a scoped update postfix refreshes an already changed preview
+   model and costs immediately, then marks it invalid until aimed at valid
+   ground again. World input now explicitly rejects UI-owned button releases
+   in `GameStateGame.updateUi`, preventing size-button clicks from placing a
+   site underneath the UI.
+5. Real Proton compilation passed and the disposable-colony diagnostic passed
+   71 individual checks plus its completion marker. New assertions cover menu
+   handle acquisition, movement, depth adjustment, release consumption,
+   retained pose and recenter; native preview grow/shrink, minimum/maximum
+   sizes, left-stick resize, and real window activation of wrist plus without
+   placement. Existing site placement, cable construction, tooltip and
+   lifecycle checks passed. Moved-menu and building-size captures were
+   inspected; evidence is in `build/evidence/VR/20261130-040/`.
+6. All 25 player files matched the fresh backup. Temporary diagnostic DLL/path
+   were removed and installed playable VR hashes matched their ownership
+   record. The main-mod updater changes already present in the workspace
+   were preserved. Native Windows gameplay, physical grab feel, extra-size
+   patent acquisition and every possible menu layout remain verification
+   limits; runtime input tests use controlled controller poses/edges.
+
+## Multi-Dome fitness and colony games (December 12, 2026)
+
+1. Built and installed Planetbase Tweaks 1.8.0 on Linux with Proton. The
+   Multi-Dome gains nine components including a Sports Terminal and three
+   Advanced Sports Science unlocks. Existing exercise equipment also trains
+   colonists. Optional fitness, workout time and competition metadata retain
+   progress. New equipment type IDs and the acquired patent require the mod.
+2. The disposable diagnostic exercised native menu callbacks, patent locks and
+   delivery, placement in large domes, existing and new workouts, full-morale
+   idle targeting and arrival, simulation gains, walking, work, sleep, decay,
+   disabled terminal pause, a bar screen broadcast and spectator recovery.
+   Three entrants qualified in a controlled Olympics. Restarting with the meet
+   halfway through restored the patent, workout and timer. A second restart
+   retained the single winner, cooldown and podium. A copy of an earlier
+   colony loaded without fitness or an active meet.
+3. Inspected the native Multi-Dome material, exercise anchors and character
+   rig. New meshes use the existing painted rails, pads and metal atlas.
+   Checked 64px and 32px icons, disabled and enabled menus, individual
+   machines, an occupied dome, live presses and the bar display. Fixed a
+   terminal layout overlap using native clickable labels and accounted for
+   both halves of the video shader's texture. See `build/evidence/Sports/20261212/`
+   for local captures and [the diagnostic](../tests/Sports/README.md).
+4. Removed the test DLL and marker. All 26 player files matched their backup.
+   A regular Steam launch loaded 1.8.0 with the existing VR plugin and reached
+   `GameStateTitle`. Some automated exits, including the reload and old-save
+   checks, logged native crashes after `Application quitting`. Cause unknown.
+5. Balance is provisional. The harness controlled time, placement and some
+   interactions. Long-term attendance, crowded paths, all competition formats,
+   every pose and body combination, smaller dome layouts, physical mouse input,
+   VR interaction and native Windows gameplay remain unverified.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

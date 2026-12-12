@@ -13,6 +13,18 @@ namespace PlanetbaseVR
         internal static bool FullPanel;
         internal static bool FloatingPanel { get; private set; }
         internal static bool UiGesture;
+        internal static Vector3 PanelPosition { get { return panelLocal; } }
+        internal static Quaternion PanelRotation { get { return panelRotation; } }
+        private static bool customPanelPose;
+        internal static Rect MoveHandleRect
+        {
+            get
+            {
+                float scale = Mathf.Max(1f, Screen.height / 900f);
+                return new Rect(Screen.width * 0.5f - 290f * scale, 20f * scale, 580f * scale, 36f * scale);
+            }
+        }
+        internal static Rect SizeRect { get { return LinkRect; } }
         internal static bool NativeUiInput { get { return FloatingPanel || VrSession.UiHit || UiGesture || VrSession.DiagnosticPreview; } }
         internal static Rect ControlsRect
         {
@@ -119,9 +131,18 @@ namespace PlanetbaseVR
 
         internal static void Recenter()
         {
+            PanelGrab.Clear();
+            customPanelPose = false;
             panelLocal = VrSession.HeadPosition + VrSession.HeadRotation * Vector3.forward * Plugin.PanelDistance.Value;
             panelRotation = Quaternion.LookRotation(VrSession.HeadRotation * Vector3.forward,
                 VrSession.HeadRotation * Vector3.up);
+        }
+
+        internal static void MovePanel(Vector3 position, Quaternion rotation)
+        {
+            panelLocal = position;
+            panelRotation = rotation;
+            customPanelPose = true;
         }
 
         internal static void UpdatePose()
@@ -134,14 +155,14 @@ namespace PlanetbaseVR
             root.transform.localScale = Vector3.one * scale;
             width = Plugin.PanelWidth.Value;
             height = width * lastHeight / lastWidth;
-            panel.transform.localPosition = panelLocal;
-            panel.transform.localRotation = panelRotation;
-            panel.transform.localScale = new Vector3(width, height, 1f);
             var game = GameManager.getInstance().getGameState() as GameStateGame;
             bool floating = Visible && (game == null || WristHud.HasDialog(game) || FullPanel ||
                 VrSession.ShowSettings || KeyboardVisible);
-            if (floating && !FloatingPanel) Recenter();
+            if (floating && !FloatingPanel && !customPanelPose) Recenter();
             FloatingPanel = floating;
+            panel.transform.localPosition = panelLocal;
+            panel.transform.localRotation = panelRotation;
+            panel.transform.localScale = new Vector3(width, height, 1f);
             panel.SetActive(floating);
             WristHud.UpdatePose(Visible && !floating);
             laser.startWidth = 0.0025f * scale;
@@ -209,7 +230,7 @@ namespace PlanetbaseVR
         internal static void BeginGui()
         {
             if (!VrSession.Active || Texture == null) return;
-            if (!NativeUiInput)
+            if (!NativeUiInput || PanelGrab.Active)
             {
                 previousMouse = Event.current.mousePosition;
                 Event.current.mousePosition = new Vector2(-10000f, -10000f);
@@ -250,6 +271,10 @@ namespace PlanetbaseVR
             GUI.matrix = Matrix4x4.Scale(new Vector3(uiScale, uiScale, 1f));
             float x = Screen.width / uiScale * 0.5f - 290f;
             float y = 70f;
+            if (FloatingPanel)
+                GUI.Box(new Rect(x, 20f, 580f, 36f), PanelGrab.Active
+                    ? "Moving menu — left stick: closer / farther — release to drop"
+                    : "MOVE MENU — point here and hold right trigger");
             if (GUI.Button(new Rect(x, y, 110, 36), "VR settings")) VrSession.ShowSettings = !VrSession.ShowSettings;
             if (GUI.Button(new Rect(x + 115, y, 115, 36), Plugin.Comfort.Value ? "Cone: ON" : "Cone: OFF"))
                 Plugin.Comfort.Value = !Plugin.Comfort.Value;
@@ -261,7 +286,19 @@ namespace PlanetbaseVR
             }
             if (GUI.Button(new Rect(x + 465, y, 110, 36), "Recenter")) VrSession.Recenter();
             var game = GameManager.getInstance().getGameState() as GameStateGame;
-            if (game != null && Selection.isLinkable()
+            ModuleType placing = BuildingSize.CurrentType;
+            if (placing != null)
+            {
+                bool oldEnabled = GUI.enabled;
+                GUI.enabled = oldEnabled && BuildingSize.Current > placing.getMinSize();
+                if (GUI.Button(new Rect(x + 180f, 115f, 50f, 36f), "−")) BuildingSize.Queue(-1);
+                GUI.enabled = oldEnabled;
+                GUI.Label(new Rect(x + 235f, 119f, 120f, 30f), "Size " + (BuildingSize.Current + 1));
+                GUI.enabled = oldEnabled && BuildingSize.Current < placing.getMaxSize();
+                if (GUI.Button(new Rect(x + 350f, 115f, 50f, 36f), "+")) BuildingSize.Queue(1);
+                GUI.enabled = oldEnabled;
+            }
+            else if (game != null && Selection.isLinkable()
                 && GUI.Button(new Rect(x + 180f, 115f, 220f, 36f), "Connect buildings"))
             {
                 game.onButtonLink(null);
@@ -328,6 +365,8 @@ namespace PlanetbaseVR
             FloatingPanel = false;
             FullPanel = false;
             UiGesture = false;
+            customPanelPose = false;
+            PanelGrab.Clear();
         }
     }
 

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanetbaseVR
 {
-    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.3.0")]
+    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.0")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -47,7 +47,7 @@ namespace PlanetbaseVR
             PanelWidth = Config.Bind("UI", "Width", 2.4f,
                 new ConfigDescription("Floating interface width in metres.",
                     new AcceptableValueRange<float>(1f, 5f)));
-            WristWidth = Config.Bind("UI", "WristWidth", 0.45f,
+            WristWidth = Config.Bind("UI", "WristWidth", 0.35f,
                 new ConfigDescription("Width in metres of the split HUD docked above the left controller.",
                     new AcceptableValueRange<float>(0.25f, 1.2f)));
             WristAutoHide = Config.Bind("UI", "HideLoweredWrist", true,

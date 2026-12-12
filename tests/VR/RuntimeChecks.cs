@@ -98,6 +98,41 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         yield return new WaitForEndOfFrame();
         Check((bool)Get(Session, "Active"), "VR callbacks survive native root-object cleanup");
         Check(GameObject.Find("Planetbase VR presentation") != null, "presentation root survives game startup");
+        Type grab = AccessTools.TypeByName("PlanetbaseVR.PanelGrab");
+        GameObject panel = GameObject.Find("Floating native interface");
+        Rect handle = (Rect)Get(Ui, "MoveHandleRect");
+        Vector3 point = panel.transform.TransformPoint(new Vector3(handle.center.x / Screen.width - 0.5f,
+            0.5f - handle.center.y / Screen.height, 0));
+        Ray grabRay = new Ray(camera.transform.position, point - camera.transform.position);
+        Call(grab, "Process", grabRay, true, false, 0f, 0.05f);
+        Vector3 initialPanel = (Vector3)Get(Ui, "PanelPosition");
+        Check((bool)Call(grab, "Process", grabRay, true, true, 0f, 0.05f)
+            && (bool)Get(grab, "Active"), "right trigger grabs the menu's visible move handle");
+        Ray movedRay = new Ray(grabRay.origin + Vector3.right * 0.25f, grabRay.direction);
+        Call(grab, "Process", movedRay, true, true, 0f, 0.05f);
+        Vector3 movedPanel = (Vector3)Get(Ui, "PanelPosition");
+        Check(Vector3.Distance(initialPanel, movedPanel) > 0.1f, "held menu follows controller movement");
+        Call(grab, "Process", movedRay, true, true, -1f, 0.1f);
+        Vector3 closer = (Vector3)Get(Ui, "PanelPosition");
+        Check(Vector3.Distance(closer, movedRay.origin) < Vector3.Distance(movedPanel, movedRay.origin),
+            "left stick down pulls a grabbed menu closer");
+        Call(grab, "Process", movedRay, true, true, 1f, 0.1f);
+        Check(Vector3.Distance((Vector3)Get(Ui, "PanelPosition"), movedRay.origin)
+            > Vector3.Distance(closer, movedRay.origin), "left stick up pushes a grabbed menu farther away");
+        Check((bool)Call(grab, "Process", movedRay, true, false, 0f, 0.05f) && !(bool)Get(grab, "Active"),
+            "menu release is consumed without a native click");
+        Vector3 releasedPanel = (Vector3)Get(Ui, "PanelPosition");
+        Call(Ui, "UpdatePose");
+        Check(Vector3.Distance(panel.transform.localPosition, releasedPanel) < 0.001f,
+            "menu stays at its chosen position after release");
+        yield return new WaitForEndOfFrame();
+        ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "moved-menu.png"));
+        yield return null;
+        Call(grab, "Process", movedRay, false, false, 0f, 0.05f);
+        Call(Session, "Recenter");
+        Call(Ui, "UpdatePose");
+        Check(Vector3.Distance(initialPanel, (Vector3)Get(Ui, "PanelPosition")) < 0.001f,
+            "recenter restores a moved menu to its configured distance");
         CaptureTexture("title-ui.png");
         ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "title-preview.png"));
         yield return null;
@@ -224,8 +259,8 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         Check(notifications.gameObject.activeSelf && Mathf.Abs(notifications.localPosition.x) < 0.001f
             && notifications.localPosition.y < controls.localPosition.y,
             "notifications sit directly beneath central wrist controls rather than off to the left");
-        Check(Mathf.Abs(dock.transform.Find("Wrist Colony status").localScale.x - 0.45f) < 0.001f,
-            "requested compact wrist HUD is 0.45 metres wide");
+        Check(Mathf.Abs(dock.transform.Find("Wrist Colony status").localScale.x - 0.35f) < 0.001f,
+            "requested compact wrist HUD is 0.35 metres wide");
         Vector3 dockPosition = dock.transform.position;
         Set(wrist, "Position", new Vector3(-0.50f, -0.12f, 0.85f));
         Call(Ui, "UpdatePose");
@@ -363,6 +398,59 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         var previewModule = AccessTools.Field(typeof(GameStateGame), "mActiveModule").GetValue(game) as Planetbase.Module;
         Check(previewModule != null && previewModule.isValidPosition(),
             "controller ray beyond vanilla's 150-unit limit produces a valid native build preview");
+        Type sizing = AccessTools.TypeByName("PlanetbaseVR.BuildingSize");
+        Call(Ui, "UpdatePose");
+        Check(GameObject.Find("Left hand HUD dock").transform.Find("Wrist Building size").gameObject.activeSelf,
+            "module placement displays wrist size controls");
+        Call(sizing, "Queue", 1);
+        for (int i = 0; i < 3; i++) yield return null;
+        Check(previewModule.getSizeIndex() == 2, "wrist larger control changes the real native preview size");
+        Call(sizing, "Queue", -1);
+        for (int i = 0; i < 3; i++) yield return null;
+        Check(previewModule.getSizeIndex() == 1, "wrist smaller control changes the real native preview size");
+        Call(sizing, "Stick", 1f, Time.realtimeSinceStartup);
+        for (int i = 0; i < 3; i++) yield return null;
+        Check(previewModule.getSizeIndex() == 2, "left-stick up grows the native preview through Zoom input");
+        Call(sizing, "Stick", 0f, Time.realtimeSinceStartup);
+        for (int i = 0; i < 8; i++) Call(sizing, "Queue", 1);
+        for (int i = 0; i < 8; i++) yield return null;
+        Check(previewModule.getSizeIndex() == previewModule.getModuleType().getMaxSize(),
+            "size selection respects the native maximum");
+        for (int i = 0; i < 8; i++) Call(sizing, "Queue", -1);
+        for (int i = 0; i < 8; i++) yield return null;
+        Check(previewModule.getSizeIndex() == previewModule.getModuleType().getMinSize(),
+            "size selection respects the native minimum");
+        Call(sizing, "Queue", 1);
+        for (int i = 0; i < 3; i++) yield return null;
+        // Native GUI click during placement must queue the size and never count
+        // as a world placement release.
+        InjectWorld = false;
+        Call(buttons, "Clear");
+        Set(Ui, "UiGesture", true);
+        Type desktop = AccessTools.TypeByName("PlanetbaseVR.DesktopInput");
+        Rect sizeRect = (Rect)Get(Ui, "SizeRect");
+        Vector2 largerUv = new Vector2((sizeRect.xMax - sizeRect.width * 0.1f) / Screen.width,
+            1f - sizeRect.center.y / Screen.height);
+        Call(desktop, "Release");
+        Call(desktop, "Update", largerUv, true, false, false, 0f);
+        for (int i = 0; i < 3; i++) yield return null;
+        Call(desktop, "Update", largerUv, true, true, false, 0f);
+        for (int i = 0; i < 3; i++) yield return null;
+        Call(desktop, "Update", largerUv, true, false, false, 0f);
+        float sizeDeadline = Time.realtimeSinceStartup + 1.0f;
+        while (previewModule.getSizeIndex() != 3 && Time.realtimeSinceStartup < sizeDeadline) yield return null;
+        Check(AccessTools.Field(typeof(GameStateGame), "mActiveModule").GetValue(game) == previewModule
+            && previewModule.getSizeIndex() == 3,
+            "clicking wrist plus grows the preview without placing the building");
+        yield return new WaitForEndOfFrame();
+        ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "building-size.png"));
+        yield return null;
+        Call(desktop, "Release");
+        Set(Ui, "UiGesture", false);
+        InjectWorld = true;
+        Call(sizing, "Queue", -1);
+        Call(sizing, "Queue", -1);
+        for (int i = 0; i < 3; i++) yield return null;
         InjectLeft = true;
         for (int i = 0; i < 3; i++) yield return null;
         Check(AccessTools.Field(typeof(GameStateGame), "mActiveModule").GetValue(game) != null,
@@ -398,7 +486,6 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         CaptureTexture("connection-ui.png");
         ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "connection-button.png"));
         yield return null;
-        Type desktop = AccessTools.TypeByName("PlanetbaseVR.DesktopInput");
         Rect rect = (Rect)Get(Ui, "LinkRect");
         Vector2 uv = new Vector2(rect.center.x / Screen.width, 1f - rect.center.y / Screen.height);
         Call(desktop, "Release");
