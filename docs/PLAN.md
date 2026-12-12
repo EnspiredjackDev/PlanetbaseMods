@@ -19,6 +19,9 @@ Construction stages and the full production and hauling suite were not rerun.
 
 ## Player documentation (December 12, 2026)
 
+The author confirmed that Planetbase Tweaks, Planetbase VR, and their
+scripts work on a native Windows PC.
+
 Both mod pages now include AI disclosure, in-game imagery and ZIP setup.
 Detailed Tweaks costs, controls and advanced setup moved to [the player guide](GUIDE.md).
 Verified the public main ZIP downloads without sign-in and contains both

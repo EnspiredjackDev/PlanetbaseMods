@@ -312,7 +312,7 @@ PowerShell, use `.\install.cmd` or `.\uninstall.cmd`.
 
 If the installer reports a missing compiler, enable or install **.NET
 Framework 4.8**, or set `CSC_PATH` to a compatible `csc.exe`. The scripts use
-Windows PowerShell 5.1. Native Windows has not been tested.
+Windows PowerShell 5.1.
 
 ## Linux / Proton installation details
 

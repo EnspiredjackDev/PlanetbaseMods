@@ -10,7 +10,7 @@
 
 ## Install Planetbase Tweaks
 
-These unofficial mods are for the **Steam version of Planetbase** (tested with 1.4.2 on Linux using Proton 11.0). Windows installers are included but haven't been tested on a Windows PC.
+These unofficial mods are for the **Steam version of Planetbase**. Both Tweaks and VR have been tested on **Windows** and **Linux/Proton**. The Linux tests used Planetbase 1.4.2 and Proton 11.0.
 
 > [!IMPORTANT]
 > **Keep a separate save from before installing Tweaks.** You can try an existing colony, but save your modded game in a new slot. Once it contains new buildings, items, patents or ships, it needs Tweaks to load. Uninstalling won't convert it back.
