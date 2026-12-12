@@ -167,6 +167,30 @@ on Linux on November 21, 2026. Native Windows compilation, registry discovery,
 
 ## Current behavior to preserve
 
+### Oxygen generator upgrades
+
+`Features/OxygenUpgrades/` leaves `ModuleTypeOxygenGenerator` unchanged.
+Level belongs to the individual module, saved in `tweaks-oxygen-level` only
+for levels 1–4. Apply the output bonus through `Module.getOxygenGeneration`
+and utility costs through `getMaxPowerGeneration` and `getMaxWaterGeneration`.
+These feed cached grid values, so refresh both after spending materials.
+Keep native oxygen propagation and the power, water and operational checks.
+
+The upgrade button queues the next level regardless of available stock.
+Keep the module built. Native construction AI uses `mPendingConstructionCosts`
+and subtracts inbound targeters when predicting demand. Only pending upgrades
+take interior deliveries. On arrival, unload before stowing the actual busy
+crate in a saved `ResourceContainer` under `tweaks-oxygen-deliveries`. An
+empty demand list lets native construction AI find the upgrade. Keep
+`InteractionBuild` for worker movement, effects, speed and persistence,
+but skip `Construction.startBuilding` for finished generators, including
+on reload. Save the accumulated `work` on the order. Only completed
+installation consumes the contents. Cancellation releases those same
+crates and leaves carried supplies alone. Restore demand after
+`Module.create(XmlNode)` calls `onBuilt`, which clears pending costs on load.
+`GameGui` refreshes its window once per 64 fixed updates.
+See `tests/OxygenUpgrades/README.md`.
+
 ### Twin Airlock
 
 `Features/TwinAirlock/` registers the persistent `ModuleTypeTwinAirlock` ID

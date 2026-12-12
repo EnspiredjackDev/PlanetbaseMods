@@ -18,6 +18,7 @@ does not mean a later change has been tested.
 | Build/install scripts or entry points | Shell syntax, five isolated script checks, and real Proton compilation where relevant. Use temporary fixtures for destructive script scenarios. |
 | Runtime C# | Real Proton compilation plus the relevant gameplay checks below. |
 | HUD | Exercise its visibility and timing states; capture the actual rendered game. |
+| Help or feature windows | Check links, contextual help, status text and layout using the [help diagnostic](../tests/Help/README.md). |
 | Persistence | Save partial state, fully restart, reload, check old saves and absence of repeated rewards/messages. |
 
 From the workspace:

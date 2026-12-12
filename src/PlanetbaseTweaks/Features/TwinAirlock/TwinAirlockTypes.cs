@@ -16,8 +16,7 @@ namespace PlanetbaseTweaks
             mMaxUsers = 2;
             mIcon = ItemIcons.TwinAirlock(original.getIcon());
             mName = "Twin Airlock";
-            mTooltip = "Two independent pressure chambers let two people pass at once. "
-                + "Costs 2 extra metal and 2 extra bioplastic.";
+            mTooltip = "Lets two people enter or leave the colony at the same time.";
         }
 
         public override ResourceAmounts calculateCost(int sizeIndex)

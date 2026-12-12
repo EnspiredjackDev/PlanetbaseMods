@@ -181,16 +181,6 @@ namespace PlanetbaseTweaks
         }
     }
 
-    [HarmonyPatch(typeof(Bot), "getDescription")]
-    internal static class ReinforcedBotDescription
-    {
-        private static void Postfix(Bot __instance, ref string __result)
-        {
-            if (ReinforcedRobots.IsReinforced(__instance))
-                __result += "\nReinforced: 50% condition and integrity wear. Normal repairs still required.";
-        }
-    }
-
     [HarmonyPatch(typeof(ResourceType), "createModel")]
     internal static class ReinforcedChipModel
     {

@@ -6,6 +6,10 @@ It has independent build, install, launch and uninstall commands.
 A small BepInEx mod for the Steam Windows build of Planetbase, with installers
 for Windows and Linux/Proton. Gameplay has been verified on Linux/Proton;
 native Windows installation and gameplay still need confirmation.
+
+In a colony, open **Help → Planetbase Tweaks** for a guide to the mod. The
+**?** button on custom buildings and feature windows opens the relevant topic.
+
 Press **Esc** during the new-game colony ship landing to finish the landing and
 enter gameplay. The normal ship and crew setup still runs.
 
@@ -29,6 +33,42 @@ airlock's power draw and cycle times. No patent is needed.
 This is a separate building option; existing Airlocks stay as they are.
 Chamber assignments and journeys in progress survive saving and reloading.
 Saves containing a Twin Airlock require the mod.
+
+**Oxygen generator upgrades** unlock at 100 colonists. Select a finished
+generator, including one in an existing save, and click the **O₂** action.
+The window shows just the next level, its capacity, power and water use,
+and the materials required. Click **Upgrade to level …** even if supplies
+are short. Colonists and carrier bots bring crates as they become available.
+After the last delivery an **Engineer or Constructor bot** comes inside to
+install the upgrade. Levels 1–4 take **15, 20, 25 and 30 seconds** of work
+at normal speed, plus any wait for a builder. The generator keeps running
+at its existing capacity until installation finishes.
+
+Reopen **O₂** to check deliveries, the builder and installation progress.
+**Cancel upgrade** releases delivered supplies and discards unfinished work.
+Closing the window leaves the order active. Each generator can have one
+upgrade underway. Partial deliveries and construction progress survive
+saving and reloading, and a replacement builder can continue interrupted work.
+
+| Level | Small capacity | Small cost | Large capacity | Large cost |
+| --- | ---: | ---: | ---: | ---: |
+| Original | 20 people | — | 30 people | — |
+| 1 | 30 | 3 / 2 / 1 | 45 | 5 / 3 / 2 |
+| 2 | 40 | 6 / 4 / 2 | 60 | 10 / 6 / 4 |
+| 3 | 50 | 12 / 8 / 4 | 80 | 20 / 12 / 8 |
+| 4 | 60 | 24 / 16 / 8 | 100 | 40 / 24 / 16 |
+
+Costs are **metal / bioplastic / semiconductors** for each step. No coins
+are required. **Available** estimates free loose and stored crates. It
+excludes supplies already assigned to jobs, carried, inside machines or
+marked for trade. Recycling releases pending deliveries and loses installed
+upgrades.
+
+Allow **1 kW and 1 water unit per 20 people** of rated capacity. A fully
+upgraded small generator needs 3 of each and a large one needs 5 of each.
+Oxygen still flows through open corridors, so start with the generator
+closest to the crowded rooms. Upgrades persist per building. Keep the mod
+installed to retain the extra capacity and keep a separate pre-upgrade save.
 
 Use **Multi-Dome → Edit** to equip a gym. Existing treadmills and exercise
 bars train colonists too. Idle colonists can volunteer even at full morale.

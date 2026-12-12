@@ -1133,6 +1133,154 @@ checked again after that launch.
    colony. They do not predict FPS with VSync active or establish performance
    in other colonies, on native Windows, in a headset or during extended play.
 
+## Oxygen generator upgrades (December 12, 2026)
+
+1. Installed Planetbase Tweaks 1.9.0 on Linux/Proton. The native O₂ action
+   on a finished generator opens a four-level upgrade window. Century or
+   its 100-colonist population check unlocks purchases. Small capacity goes
+   from 20 to 30, 40, 50 and 60. Large capacity goes from 30 to 45, 60, 80
+   and 100. Rated power and water scale at one unit of each per 20 people.
+   Existing size, connections and native oxygen circulation stay intact.
+2. Each step doubles the previous material cost. The first costs 3 metal,
+   2 bioplastic and 1 semiconductor for small or 5, 3 and 2 for large.
+   Installation immediately consumes free physical crates with no coin
+   charge, downtime or delivery job. Only upgraded modules write the optional
+   `tweaks-oxygen-level` child. Keep the mod for the added capacity.
+3. All five [diagnostic phases](../tests/OxygenUpgrades/README.md) passed
+   on copies of 21- and 213-colonist colonies. Checked the early lock, all
+   eight upgrades, missing materials, cancellation, reservations made after
+   preview, double clicks, maximum levels, protected supplies, utility draw,
+   outages and recovery. The large colony had no free chips, so the diagnostic
+   supplied test chips. A fresh process restored both levels, an unchanged
+   third generator, all three material totals and the coin balance. Missing,
+   malformed and out-of-range levels defaulted to zero.
+4. Compared the same low-oxygen rooms after 60 simulated seconds. The single
+   upgrade was on the lowest-oxygen large generator. The maximum test also
+   upgraded a small generator elsewhere. These were short separate runs and
+   colonist movements can vary.
+
+   | Room | Initial | Unchanged | Large level 1 | Both at level 4 |
+   | --- | ---: | ---: | ---: | ---: |
+   | Generator | 73.9% | 75.9% | 79.2% | 92.0% |
+   | Multi-Dome | 69.6% | 71.7% | 74.7% | 85.6% |
+   | Bar | 67.3% | 68.9% | 72.8% | 83.2% |
+   | Cabin 20383 | 67.7% | 71.8% | 73.8% | 82.1% |
+
+5. Inspected the generator action and locked, short, ready, intermediate
+   and maximum windows. Local captures and logs are in
+   `build/evidence/OxygenUpgrades/20261212/`. Removed the diagnostic and
+   marker. All 28 player files matched the backup. The installed DLL matched
+   its ownership hash and a regular Steam launch reached `GameStateTitle`
+   with Tweaks 1.9.0 and the existing VR plugin.
+6. Four of the five automated exits logged a native crash after
+   `Application quitting`, also observed on earlier versions. The cause
+   remains unknown. Physical mouse input, native Windows, VR, challenge
+   play, long-term balance and unrelated gameplay suites remain unverified.
+
+## Oxygen upgrade deliveries (December 12, 2026)
+
+1. Built and installed 1.9.1 on Linux/Proton. The window previews only the
+   next level and accepts one order per generator even with no supplies.
+   This replaces 1.9.0's instant payment. Colonists and carrier bots deliver
+   materials using construction jobs. A built generator keeps its existing
+   output until the last crate arrives. Completion installs the level and
+   posts a notification. Costs, Century unlock and capacities are unchanged.
+2. In a disposable 213-colonist colony with no free semiconductors, colonists
+   began hauling to the large generator. Saved after one metal arrived with
+   another crate still being carried. A fresh process restored both crate
+   identities and nine remaining deliveries. After supplying test chips,
+   colonists and bots finished the job autonomously. Capacity rose from
+   30 to 45, with 2.25 kW and 2.25 water demand.
+3. The [five runtime phases](../tests/OxygenUpgrades/README.md) passed.
+   Controlled arrivals verified all eight costs, no coin charge, duplicate
+   order and surplus protection, trade reservations, cancellation with a
+   crate in transit, removal with partial deliveries, both maximum levels,
+   utility outages and a completed-save restart. The early lock held with
+   ample supplies. Inspected next-level, delivery, locked and maximum
+   windows. Local evidence is in `build/evidence/OxygenUpgrades/20261212/`.
+4. Removed the diagnostic and marker. All 29 player files matched their
+   backup and the installed DLL matched the ownership record. A normal
+   Steam launch reached `GameStateTitle` with Tweaks 1.9.1 and VR 0.4.0.
+   Two diagnostic exits logged the previously seen native crash after
+   `Application quitting`. The resume process stalled after input shutdown
+   and was terminated after passing its checks. Cause unknown. Physical
+   mouse clicks, native Windows, headset controls, multiple simultaneous
+   orders and extended hauling at higher levels remain unverified.
+
+## Oxygen upgrade construction (December 12, 2026)
+
+1. Added installation work after delivery, initially in 1.9.2 and included
+   in the combined 1.10.0 build installed on Linux/Proton. One Engineer or
+   Constructor bot works inside the generator using the native construction
+   interaction. Levels 1–4 take 15, 20, 25 and 30 work seconds at normal
+   speed. Existing capacity and utility demand remain until completion.
+   The O₂ window shows the wait, assigned builder and percentage. Cancelling
+   releases the delivered crates and clears the work.
+2. All six [diagnostic phases](../tests/OxygenUpgrades/README.md) passed
+   across the test runs. The controlled checks exercised both builder types,
+   rejection of a Carrier, no unattended progress, all levels on both sizes,
+   worker replacement, cancellation during work and final inventory totals.
+   A 1.9.1 partial delivery save also continued in 1.9.2.
+3. A fresh 1.10.0 order in a disposable colony progressed from a shortage
+   through normal deliveries and builder dispatch. Saved with a Constructor
+   at 27% and all ten crates stored. The first reload restored the builder
+   and progress but simulation halted in `UraniumMining.Update` because an
+   unstaffed mine had no interaction list. Added an empty-worker guard,
+   rebuilt and reinstalled. The same save then restored the worker and
+   exact progress and completed one level, releasing the builder. Output
+   rose from 30 to 45 and both utility demands rose from 1.5 to 2.25.
+   Only the affected finish phase was repeated after the guard.
+4. Inspected the running Constructor's tool effects, progress display and
+   Engineer assignment. Local captures and logs are in
+   `build/evidence/OxygenUpgrades/20261212/`. Removed the diagnostic and
+   marker. All 29 player files matched their backups and the installed DLL
+   matched its ownership hash. A regular Steam launch reached `GameStateTitle`
+   with Tweaks 1.10.0 and the existing VR plugin.
+5. Some automated exits again logged a native crash after `Application
+   quitting`. The cause remains unresolved. Native Windows, headset input,
+   long-term balance and the full nuclear regression suite were not tested.
+
+## In-game help and UI polish (December 12, 2026)
+
+1. Added **Help → Planetbase Tweaks** in 1.10.1. The twelve topics use
+   the native help window, icons, related-topic emphasis and navigation.
+   Selected custom buildings, equipment, resources, robots and ships link
+   to their topic. Oxygen, sports and fleet windows have native help buttons.
+2. Shortened build and patent tooltips and moved operating instructions to
+   Help. The reactor selection panel keeps native power and cooling values,
+   adds a fuel indicator with the reserve count on hover, and shows a short
+   fault when needed. The locked build choice names Nuclear Fission once
+   the building prerequisite is met.
+3. Used native icons and aligned values for oxygen and fitness, shortened
+   fleet and sports instructions, and styled telescope countdowns with the
+   game's panel, warning icons and urgent color. The presentation work leaves
+   simulation rules and save data unchanged.
+4. Proton compilation and 58 script tests passed. The
+   [UI diagnostic](../tests/Help/README.md) passed on a disposable copy of a
+   colony. It checked all topic links, native navigation, the reactor's
+   selection and patent states, and contextual help on feature windows.
+   Inspected 3840×2160 captures of help, both reactor states, vanilla and
+   reactor build tooltips, oxygen, fitness, sports, fleet and paused warnings.
+   Captures and logs are in `build/evidence/Help/20261212/`.
+5. Removed the diagnostic. All 29 player files matched their backups, the
+   installed DLL matched the ownership record, and regular Steam startup
+   reached `GameStateTitle` with Tweaks 1.10.1 and the existing VR plugin.
+   The first automated exit logged the previously observed native crash
+   after quitting. Later UI runs exited without it. Physical pointer input,
+   other resolutions, native Windows and headset presentation were not
+   checked. The new help articles are in English.
+
+## Help icon refinements (December 12, 2026)
+
+1. Version 1.10.2 uses the Reinforced Robotics patent symbol in the native
+   green for Reinforced Bots. Trading Fleet and Trade Voyages both use the
+   base game's Trade help icon.
+2. The Proton build and help diagnostic passed. The rendered Help index
+   showed both icons. Evidence is in `build/evidence/Help/20261212-icons/`.
+   The diagnostic exited with the previously observed native crash after
+   quitting. Removed the diagnostic and verified the player files and
+   installed plugin hash.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

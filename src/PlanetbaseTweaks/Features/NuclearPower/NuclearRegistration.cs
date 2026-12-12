@@ -70,11 +70,44 @@ namespace PlanetbaseTweaks
     [HarmonyPatch(typeof(GuiMenuItem), "areRequirementsMet")]
     internal static class NuclearPatentGate
     {
+        internal static bool MissingPatent(GuiMenuItem item)
+        {
+            var type = item.getModuleType();
+            return (type is ModuleTypeUraniumMine || type is ModuleTypeNuclearPowerPlant)
+                && !TechManager.getInstance().isAcquired(TechList.find<TechNuclearFission>());
+        }
+
         private static void Postfix(GuiMenuItem __instance, ref bool __result)
         {
-            var type = __instance.getModuleType();
-            if (type is ModuleTypeUraniumMine || type is ModuleTypeNuclearPowerPlant)
-                __result &= TechManager.getInstance().isAcquired(TechList.find<TechNuclearFission>());
+            if (__result && MissingPatent(__instance)) __result = false;
+        }
+
+        internal static bool ShowPatentRequirement(GuiMenuItem item)
+        {
+            var prerequisite = item.getRequiredModuleType();
+            return prerequisite != null && MissingPatent(item) && Module.isModuleTypeBuilt(prerequisite);
+        }
+    }
+
+    [HarmonyPatch(typeof(GuiMenuItem), "isEnabled")]
+    internal static class NuclearPatentButton
+    {
+        private static void Postfix(GuiMenuItem __instance, ref bool __result)
+        {
+            // The native renderer supplies a building requirement for enabled
+            // entries with unmet requirements. Keep that message until the
+            // building exists, then give the disabled entry its patent message.
+            if (__result && NuclearPatentGate.ShowPatentRequirement(__instance)) __result = false;
+        }
+    }
+
+    [HarmonyPatch(typeof(GuiMenuItem), "getTooltip")]
+    internal static class NuclearPatentTooltip
+    {
+        private static void Postfix(GuiMenuItem __instance, ref string __result)
+        {
+            if (NuclearPatentGate.ShowPatentRequirement(__instance))
+                __result = StringList.get("tooltip_requires", TechList.find<TechNuclearFission>().getName());
         }
     }
 

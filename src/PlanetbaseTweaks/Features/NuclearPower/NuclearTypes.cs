@@ -13,8 +13,7 @@ namespace PlanetbaseTweaks
             mMerchantCategory = original.getMerchantCategory();
             mIcon = NuclearArt.Symbol(Color.cyan);
             mName = "Nuclear Fission";
-            mDescription = "Unlocks Uranium Mines (Driller bots only), Fuel Rod Processors "
-                + "in the Processing Plant, and Nuclear Power Plants.";
+            mDescription = "Unlocks Uranium Mines, Fuel Rod Processors and Nuclear Power Plants.";
         }
         void Localizable.initStrings() { }
     }
@@ -28,7 +27,7 @@ namespace PlanetbaseTweaks
             mStatsColor = new Color32(138, 170, 91, 255);
             mIcon = NuclearArt.Icon(original.getIcon(), mStatsColor);
             mName = mNamePlural = "Uranium";
-            mSubtitle = "Shielded uranium concentrate; refine into fuel rods";
+            mSubtitle = "Used to make Nuclear Fuel Rods";
             mValue = 25;
             mFlags = FlagCanBeBusy;
             mMerchantCategory = original.getMerchantCategory();
@@ -46,7 +45,7 @@ namespace PlanetbaseTweaks
             mIcon = NuclearArt.Icon(original.getIcon(), mStatsColor);
             mName = "Nuclear Fuel Rod";
             mNamePlural = "Nuclear Fuel Rods";
-            mSubtitle = "Shielded fuel assembly; three full-power reactor days";
+            mSubtitle = "Fuel for Nuclear Power Plants";
             mValue = 65;
             mFlags = FlagManufactured | FlagCanBeBusy;
             mMerchantCategory = original.getMerchantCategory();
@@ -70,7 +69,7 @@ namespace PlanetbaseTweaks
             mHeight = original.getHeight();
             mIcon = NuclearArt.Icon(original.getIcon(), GuiStyles.UiColorMain);
             mName = "Fuel Rod Processor";
-            mTooltip = "1 uranium + 1 metal -> 1 nuclear fuel rod. Engineer; 360 seconds of work; 4 kW.";
+            mTooltip = "An Engineer can make Nuclear Fuel Rods here.";
             mUsageAnimations = original.getUsageAnimations();
             addResourceConsumption<Uranium>();
             addResourceConsumption<Metal>();
@@ -92,7 +91,7 @@ namespace PlanetbaseTweaks
             addResourceConsumption<NuclearFuelRod>();
             mIcon = NuclearArt.Symbol(GuiStyles.UiColorMain);
             mName = "Reactor Fuel Hatch";
-            mTooltip = "Automatic shielded refuelling: one reserve rod. Included with the power plant.";
+            mTooltip = "Holds one reserve fuel rod for the reactor.";
         }
         void Localizable.initStrings() { }
     }
@@ -112,8 +111,7 @@ namespace PlanetbaseTweaks
             mCost = Mining.Cost(16, 6, 6);
             mIcon = NuclearArt.Icon(original.getIcon(), GuiStyles.UiColorMain);
             mName = "Uranium Mine";
-            mTooltip = "Requires Nuclear Fission. Only Driller bots may mine here. "
-                + "Produces uranium, never ordinary ore; 600 work seconds per unit; 6 kW.";
+            mTooltip = "Driller Bots extract Uranium at the base of a mountain.";
         }
         void Localizable.initStrings() { }
     }
@@ -134,9 +132,7 @@ namespace PlanetbaseTweaks
             mCost = Mining.Cost(40, 20, 16);
             mIcon = NuclearArt.Symbol(GuiStyles.UiColorMain);
             mName = "Nuclear Power Plant";
-            mTooltip = "Requires Nuclear Fission. 100 kW; 10 water cooling; "
-                + "one fuel rod per three full-power colony days. Needs spares. "
-                + "Automatically shuts down without cooling or fuel.";
+            mTooltip = "Generates electricity from Nuclear Fuel Rods and needs water for cooling.";
         }
         void Localizable.initStrings() { }
     }

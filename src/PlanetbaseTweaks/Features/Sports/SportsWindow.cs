@@ -47,8 +47,9 @@ namespace PlanetbaseTweaks
             this.selected = selected;
             this.page = page;
             var item = selected as ConstructionComponent;
+            mHelpId = item != null && item.getComponentType() is SportsTerminal ? TweaksHelp.Games : TweaksHelp.Fitness;
             if (item == null) Personal(Fitness.For((Character)selected));
-            else if (!item.isOperational()) Label("Requires power and an enabled Multi-Dome and station.");
+            else if (!item.isOperational()) Label("Not operational");
             else if (item.getComponentType() is FitnessScanner) Scan();
             else Events(item);
             Button("Close",onCancel,true);
@@ -70,24 +71,35 @@ namespace PlanetbaseTweaks
             button.setEnabled(enabled);
             mRootItem.addChild(button);
         }
-        private void Label(string text)
+        private GuiLabelItem Value(string text, float width)
         {
-            var label = new GuiLabelItem(text,null,text);
+            var label = new GuiLabelItem(text);
             var style = GuiStyles.getInstance().getLabelStyle(label.getFontSize(),FontStyle.Bold,TextAnchor.MiddleLeft);
-            string shortText = text;
-            while (shortText.Length > 1 && style.CalcSize(new GUIContent(shortText)).x > getWidth() * .89f)
-                shortText = shortText.Substring(0,shortText.Length-1);
-            if (shortText != text) label.setText(shortText + "...");
-            mRootItem.addChild(label);
+            if (style.CalcSize(new GUIContent(text)).x > width)
+            {
+                string shortText = text;
+                while (shortText.Length > 1 && style.CalcSize(new GUIContent(shortText + "...")).x > width)
+                    shortText = shortText.Substring(0, shortText.Length - 1);
+                label.setText(shortText + "...");
+                label.setTooltip(text);
+            }
+            return label;
+        }
+        private void Label(string text) { mRootItem.addChild(Value(text, getWidth() * .89f)); }
+        private void Row(params string[] cells)
+        {
+            var row = new GuiRowItem(cells.Length);
+            float width = (getWidth() - 3 * GuiStyles.getIconMargin()) / cells.Length - GuiStyles.getIconMargin();
+            foreach (string cell in cells) row.addChild(Value(cell, width));
+            mRootItem.addChild(row);
         }
         private void Personal(Fitness f)
         {
-            Label(f.Rank + "    " + (int)f.Points + " / 100     /     " + f.Minutes.ToString("0.0") + " min trained");
-            Label("Walking and work  +" + 5*f.Tier + "%     Sleep loss  -" + (f.Tier == 3 ? 15 : 0) + "%");
-            Label("Cardio  " + (int)f.Cardio + "      Strength  " + (int)f.Strength + "      Endurance  " + (int)f.Endurance);
-            Label("Active  20        Fit  50        Athletic  75");
+            Row(f.Rank, (int)f.Points + " / 100", f.Minutes.ToString("0.0") + " min trained");
+            Row("Walking and work +" + 5*f.Tier + "%", "Sleep loss \u2212" + (f.Tier == 3 ? 15 : 0) + "%");
+            Row("Cardio " + (int)f.Cardio, "Strength " + (int)f.Strength, "Endurance " + (int)f.Endurance);
             Label("Championships won");
-            for (int i = 0; i < f.Wins.Length; i++) Label(ColonyGames.Names[i] + "    " + f.Wins[i]);
+            for (int i = 0; i < f.Wins.Length; i++) Row(ColonyGames.Names[i], f.Wins[i].ToString());
         }
         private void Scan()
         {
@@ -95,12 +107,13 @@ namespace PlanetbaseTweaks
             var people = SportsWorld.Residents.OrderByDescending(c => Fitness.For(c).Points).ToList();
             int last = Math.Max(0,(people.Count-1)/size);
             page = Math.Min(page,last);
-            Label(people.Count + " colonists     " + people.Count(c => Fitness.Level(c) >= 2) + " fit or athletic     "
-                + (people.Count == 0 ? 0 : (int)people.Average(c => Fitness.For(c).Points)) + " average fitness");
+            Row(people.Count + " colonists", people.Count(c => Fitness.Level(c) >= 2) + " fit or athletic",
+                (people.Count == 0 ? 0 : (int)people.Average(c => Fitness.For(c).Points)) + " average fitness");
+            Row("Colonist", "Fitness", "Training", "Wins");
             foreach (var c in people.Skip(page*size).Take(size))
             {
                 var f = Fitness.For(c);
-                Label(c.getName() + "    " + (int)f.Points + "    " + f.Minutes.ToString("0.0") + " min    " + f.Titles + " wins");
+                Row(c.getName(), ((int)f.Points).ToString(), f.Minutes.ToString("0.0") + " min", f.Titles.ToString());
             }
             if (last == 0) return;
             Button("Previous",delegate { page--; dirty = true; },page > 0);
@@ -111,15 +124,13 @@ namespace PlanetbaseTweaks
             var games = ColonyGames.Current;
             if (games.Event != Meet.None)
             {
-                Label(ColonyGames.Names[(int)games.Event] + (games.Live ? "  in progress" : "  paused"));
-                Label(games.Entrants + " entrants     " + games.Remaining.ToString("0.00") + " days left");
-                Label("Train for 15 seconds on event equipment to enter.");
-                Label("Bar and canteen screens are showing the games.");
+                Row(ColonyGames.Names[(int)games.Event], games.Live ? "In progress" : "Paused");
+                Row(games.Entrants + " entrants", games.Remaining.ToString("0.00") + " days left");
             }
             else if (games.Cooldown > 0) Label("Next meet available in " + games.Cooldown.ToString("0.00") + " days");
             else
             {
-                Label("One day of competition in this dome. Two entrants needed.");
+                Row("Competition", "Required equipment");
                 for (int i = 0; i < 4; i++)
                 {
                     var meet = (Meet)i;

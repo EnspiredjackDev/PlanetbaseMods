@@ -31,7 +31,8 @@ namespace PlanetbaseTweaks
         {
             var progress = (Indicator)Progress.GetValue(mine);
             if (progress != null) progress.setIcon(ResourceTypeList.find<Uranium>().getIcon());
-            if (step <= 0 || !mine.isOperational()) return;
+            // A mine loaded without workers has no interaction list yet.
+            if (step <= 0 || !mine.isOperational() || !mine.anyInteractions()) return;
             int workers = 0;
             float speed = 0;
             foreach (var interaction in (List<Interaction>)Interactions.GetValue(mine))

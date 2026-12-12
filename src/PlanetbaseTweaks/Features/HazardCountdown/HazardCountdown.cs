@@ -185,9 +185,7 @@ namespace PlanetbaseTweaks
     [HarmonyPatch(typeof(GameStateGame), "onGui")]
     internal static class HazardCountdownHudPatch
     {
-        private static GUIStyle titleStyle;
-        private static GUIStyle rowStyle;
-        private static GUIStyle noteStyle;
+        private static readonly string UrgentColor = Util.colorToHex(GuiStyles.UiColorExtremelyLow);
 
         private static void Postfix(GameGui ___mGameGui)
         {
@@ -205,55 +203,31 @@ namespace PlanetbaseTweaks
             if (count == 0)
                 return;
 
-            if (titleStyle == null)
-            {
-                titleStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontStyle = FontStyle.Bold
-                };
-                rowStyle = new GUIStyle(GUI.skin.label);
-                noteStyle = new GUIStyle(GUI.skin.label);
-            }
-
-            float scale = Mathf.Max(0.65f, Screen.height / 1080f);
-            float width = 360f * scale;
-            float margin = 12f * scale;
-            // Below the top-left colony panel; the resource panel occupies the right.
-            float y = GuiStyles.getIconSize() + GuiStyles.getIconMargin() * 2f;
-            float height = (62f + count * 28f) * scale;
-            var rect = new Rect(margin, y, width, height);
-            titleStyle.fontSize = Mathf.RoundToInt(17f * scale);
-            rowStyle.fontSize = Mathf.RoundToInt(17f * scale);
-            noteStyle.fontSize = Mathf.RoundToInt(14f * scale);
+            var styles = GuiStyles.getInstance();
+            var icons = ResourceList.StaticIcons;
+            float margin = GuiStyles.getIconMargin();
+            float row = GuiStyles.getIconSizeSmall();
+            float y = GuiStyles.getIconSize() + 2 * margin;
+            float width = 13 * row;
             float speed = TimeManager.getInstance().getTimeScale();
-            Color oldColor = GUI.color;
-            try
+            var title = styles.getLabelStyle(FontSize.Normal, FontStyle.Bold, TextAnchor.MiddleLeft);
+            GUI.Box(new Rect(margin, y, width, (count + 1) * row + margin), "", styles.getBoxStyle());
+            y += margin / 2;
+            GUI.Label(new Rect(2 * margin, y, width - 2 * margin, row),
+                speed > 0f ? "Telescope Warnings" : "Telescope Warnings (Paused)", title);
+            y += row;
+            foreach (Disaster hazard in hazards)
             {
-                GUI.color = new Color(0.06f, 0.08f, 0.1f, 0.92f);
-                GUI.DrawTexture(rect, Texture2D.whiteTexture);
-                GUI.color = Color.white;
-                GUI.Label(new Rect(rect.x + margin, y + 8f * scale, width - 2f * margin, 24f * scale),
-                    "TELESCOPE WARNINGS", titleStyle);
-                string note = speed > 0f ? "Time at current speed (" + speed.ToString("0.#") + "x)"
-                    : "Paused - times shown at 1x";
-                GUI.Label(new Rect(rect.x + margin, y + 32f * scale, width - 2f * margin, 22f * scale),
-                    note, noteStyle);
-                y += 56f * scale;
-                foreach (Disaster hazard in hazards)
-                {
-                    if (!HazardCountdown.IsDetected(hazard))
-                        continue;
-                    string name = hazard is Sandstorm ? "Sandstorm" : hazard is Blizzard ? "Blizzard" : "Solar flare";
-                    float left = HazardCountdown.SecondsLeft(hazard) / (speed > 0f ? speed : 1f);
-                    GUI.color = left <= 30f ? new Color(1f, 0.45f, 0.35f) : new Color(1f, 0.83f, 0.4f);
-                    GUI.Label(new Rect(rect.x + margin, y, width - 2f * margin, 28f * scale),
-                        name + "  -  " + HazardCountdown.Status(hazard, speed), rowStyle);
-                    y += 28f * scale;
-                }
-            }
-            finally
-            {
-                GUI.color = oldColor;
+                if (!HazardCountdown.IsDetected(hazard)) continue;
+                string name = hazard is Sandstorm ? "Sandstorm" : hazard is Blizzard ? "Blizzard" : "Solar flare";
+                var icon = hazard is Sandstorm ? icons.MessageSandstorm
+                    : hazard is Blizzard ? icons.MessageBlizzard : icons.MessageSolarFlare;
+                float left = HazardCountdown.SecondsLeft(hazard) / (speed > 0f ? speed : 1f);
+                GUI.DrawTexture(new Rect(2 * margin, y, row, row), icon);
+                string text = name + "   " + HazardCountdown.Status(hazard, speed);
+                if (left <= 30f) text = "<color=" + UrgentColor + ">" + text + "</color>";
+                GUI.Label(new Rect(2 * margin + row, y, width - 2 * margin - row, row), text, title);
+                y += row;
             }
         }
     }

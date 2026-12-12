@@ -21,6 +21,8 @@ planetbaseMods/
 │       ├── Shared/
 │       │   └── ItemIcons.cs          # native-style symbols and reinforcement badges
 │       └── Features/
+│           ├── Help/                # native help topics and contextual selection links
+│           ├── OxygenUpgrades/      # generator levels, hauling, construction, utilities and UI
 │           ├── Performance/         # distance-based dome and small-object shadows
 │           ├── Sports/              # Multi-Dome equipment, fitness, animation, games and UI
 │           ├── TwinAirlock/         # two native pressure cycles, chamber art and saved lanes
@@ -57,6 +59,7 @@ planetbaseMods/
 │   ├── TESTING.md                   # runtime testing recipes and known traps
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
+│   ├── OxygenUpgrades/             # deliveries, builder timing, cancellation and save/reload
 │   ├── Performance/                # protected day/night frame timings and shadow checks
 │   ├── Sports/                     # workouts, broadcasts, competitions and reloads
 │   ├── TwinAirlock/                # protected concurrency, native behavior and reload checks
@@ -98,6 +101,9 @@ planetbaseMods/
 6. Keep helpers local to their feature until multiple features actually use
    them. Add `src/PlanetbaseTweaks/Shared/` for shared code when there is a real
    caller; avoid a general-purpose dumping ground.
+7. Give new player-facing mechanics a topic in `Features/Help/TweaksHelp.cs`.
+   Use short build tooltips, put operating instructions in the topic, and
+   set `mHelpId` on feature windows to expose the game's **?** button.
 
 All existing classes retain the `PlanetbaseTweaks` namespace and their original
 names. Folder moves do not justify renaming persistent types such as

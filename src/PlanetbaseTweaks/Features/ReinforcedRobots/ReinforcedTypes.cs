@@ -11,11 +11,17 @@ namespace PlanetbaseTweaks
         {
             mValue = 800;
             mMerchantCategory = original.getMerchantCategory();
-            mIcon = ItemIcons.Reinforced(original.getIcon(), Color.cyan);
+            mIcon = CreateIcon(Color.cyan);
             mName = "Reinforced Robotics";
-            mDescription = "Unlocks the Reinforcement Foundry (Factory) and Reinforced Bot Workshop "
-                + "(Robotics Facility). Reinforced bots lose condition and integrity half as fast. "
-                + "Constructor and Driller bots still require their original patents.";
+            mDescription = "Unlocks the Reinforcement Foundry and Reinforced Bot Workshop.";
+        }
+
+        internal static Texture2D CreateIcon(Color32 colour)
+        {
+            var constructor = ResourceUtil.loadIconColor("Techs/icon_constructor_bot", colour);
+            var icon = ItemIcons.Reinforced(constructor, colour);
+            Object.Destroy(constructor);
+            return icon;
         }
 
         void Localizable.initStrings() { }
@@ -54,7 +60,7 @@ namespace PlanetbaseTweaks
             mPrefabName = "PrefabSemiconductorFoundry";
             mIcon = ItemIcons.Reinforced(original.getIcon(), GuiStyles.UiColorMain);
             mName = "Reinforcement Foundry";
-            mTooltip = "1 semiconductor + 1 metal -> 1 reinforced semiconductor. Requires an engineer.";
+            mTooltip = "An Engineer can make Reinforced Semiconductors here.";
             addResourceConsumption<Semiconductors>();
             addResourceConsumption<Metal>();
             addResourceProduction<ReinforcedSemiconductors>(ResourceSubtype.None);
@@ -78,8 +84,7 @@ namespace PlanetbaseTweaks
             mPrefabName = "PrefabBotWorkshop";
             mIcon = ItemIcons.Reinforced(original.getIcon(), GuiStyles.UiColorMain);
             mName = "Reinforced Bot Workshop";
-            mTooltip = "Builds reinforced bots: 1 metal, 1 bioplastic, 1 semiconductor and "
-                + "1 reinforced semiconductor each. Half condition and integrity wear; 50% longer assembly.";
+            mTooltip = "An Engineer can build reinforced bots here.";
             addResourceConsumption<Metal>();
             addResourceConsumption<Bioplastic>();
             addResourceConsumption<Semiconductors>();

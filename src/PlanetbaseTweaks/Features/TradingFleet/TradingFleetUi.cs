@@ -173,6 +173,8 @@ namespace PlanetbaseTweaks
                 screenWidth = Screen.width;
                 screenHeight = Screen.height;
                 viewKey = session.Page + "/" + session.ShipId;
+                mHelpId = session.Page == Page.Fleet || session.Page == Page.Build
+                    ? TweaksHelp.Fleet : TweaksHelp.Voyages;
                 Populate();
                 if (!String.IsNullOrEmpty(session.Message))
                     Text(session.Message, 2);
@@ -297,10 +299,9 @@ namespace PlanetbaseTweaks
             private void Fleet()
             {
                 var ships = TradingFleet.Ships.OrderBy(s => s.Id).ToList();
-                var totals = Label(ships.Count + " ships / " + TradingFleet.Ports().Count() + " Trading Ports");
+                var totals = Label(FleetTotals(ships.Count, TradingFleet.Ports().Count()));
                 refresh.Add(delegate {
-                    totals.setText(TradingFleet.Ships.Count + " ships / "
-                        + TradingFleet.Ports().Count() + " Trading Ports");
+                    totals.setText(FleetTotals(TradingFleet.Ships.Count, TradingFleet.Ports().Count()));
                 });
                 int start = PageStart(ships.Count);
                 session.FleetOffset = start;
@@ -310,7 +311,6 @@ namespace PlanetbaseTweaks
                     int id = ship.Id;
                     var item = ActionLabel(TradingFleet.Name(ship) + " - " + ShortStatus(ship),
                         ResourceList.StaticIcons.Trade, delegate { SelectShip(id); });
-                    item.setTooltip("Manage this ship, including voyages away from the colony.");
                     Add(item);
                     refresh.Add(delegate {
                         var current = TradingFleet.Find(id);
@@ -323,6 +323,12 @@ namespace PlanetbaseTweaks
                 Pager(ships.Count);
                 Add(ActionLabel("Shipbuilding", ResourceList.StaticIcons.Build,
                     delegate { Navigate(Page.Build, 0); }));
+            }
+
+            private static string FleetTotals(int ships, int ports)
+            {
+                return ships + (ships == 1 ? " ship" : " ships") + " / "
+                    + ports + (ports == 1 ? " Trading Port" : " Trading Ports");
             }
 
             private void Ship(FleetShipState ship)
@@ -342,13 +348,11 @@ namespace PlanetbaseTweaks
                         ResourceList.StaticIcons.Trade, delegate { Navigate(Page.Cargo, 0); }));
                     Amount("Fuel / trading days", ResourceTypeList.find<SolidRocketFuel>().getIcon(),
                         draft.Fuel, 1, 6, 1, false,
-                        "Separate fuel reserve. One fuel unit funds one colony day of trading.");
+                        "One fuel unit per colony day of trading.");
                     Amount("Selling commission", ResourceList.StaticIcons.Trade,
                         draft.Commission, 0, 50, 5, true,
-                        "Higher markup earns more per sale but reduces the chance of finding a buyer.");
-                    Text("Higher commission pays more per sold unit, but lowers the sale chance. "
-                        + "Longer voyages give cargo more time to sell; unsold goods return.", 2);
-                    Label("Chance per unit this voyage: "
+                        "Higher commission increases the price and lowers the sale chance.");
+                    Label("Sale chance per unit "
                         + (TradingMarket.SaleChance(draft.Fuel.get(), draft.Commission.get()) * 100).ToString("0") + "%");
                     var buy = Resource(draft.BuyType);
                     Add(ActionLabel("Buy: " + (buy == null ? "None" : buy.getNamePlural()),
@@ -356,8 +360,7 @@ namespace PlanetbaseTweaks
                         delegate { Navigate(Page.Buy, 0); }));
                     Amount("Budget from sales", ResourceTypeList.find<Coins>().getIcon(),
                         draft.Budget, 0, 100, 50, true,
-                        "Spend 0%, 50% or 100% of sale proceeds on the chosen resource. "
-                        + "Purchases cost base value plus 15%, within the remaining hold space.");
+                        "Share of proceeds spent on the selected resource.");
                     Add(Button("Dispatch", delegate { Dispatch(ship.Id, draft); },
                         operational && draft.Count > 0
                         && (draft.Budget.get() == 0 || buy != null)));
@@ -365,11 +368,6 @@ namespace PlanetbaseTweaks
                 else if (ship.Phase == FleetPhase.LoadingCargo || ship.Phase == FleetPhase.LoadingParts)
                 {
                     bool assembly = ship.Phase == FleetPhase.LoadingParts;
-                    Text(assembly
-                        ? "Assembly starts when the materials arrive and takes "
-                            + TradingFleet.AssemblyDays.ToString("0.#") + " powered colony days."
-                        : "The ship departs when its cargo and fuel are loaded. "
-                            + "Cancelling returns the loaded goods to the colony.", 2);
                     Add(Button(assembly ? "Cancel assembly order" : "Cancel loading", delegate {
                         var current = TradingFleet.Find(ship.Id);
                         string error = current == null ? "This ship is no longer in the fleet."
@@ -379,12 +377,6 @@ namespace PlanetbaseTweaks
                         Result(error, "Loading cancelled.");
                     }, true));
                 }
-                else if (ship.Phase == FleetPhase.Building)
-                    Text("Assembly takes " + TradingFleet.AssemblyDays.ToString("0.#")
-                        + " powered colony days after materials arrive. Work pauses without an operational port.", 2);
-                else
-                    Text("Ships return to an available operational Trading Port. "
-                        + "If every port is occupied or unavailable, they wait safely in orbit.", 2);
                 Add(ActionLabel("Previous voyage result", ResourceList.StaticIcons.Stats,
                     delegate { Navigate(Page.Result, 0); }));
                 refresh.Add(delegate {
@@ -399,7 +391,6 @@ namespace PlanetbaseTweaks
             {
                 var draft = session.GetDraft(ship);
                 Label("Export manifest: " + draft.Count + " / 30 units");
-                Label("Amounts shown are unreserved colony stock.");
                 // Dispatch keeps propellant in its separate reserve.
                 var resources = Resources().Where(t => !(t is SolidRocketFuel)).ToList();
                 int start = PageStart(resources.Count);
@@ -412,7 +403,7 @@ namespace PlanetbaseTweaks
                     var value = new RefInt(chosen);
                     var row = new GuiRowItem(2);
                     var label = new FleetLabel(type.getNamePlural() + " (" + available + ")", type.getIcon(),
-                        available + " available for export; " + chosen + " selected. Fuel is reserved separately.");
+                        available + " available for export");
                     row.addChild(label);
                     var selector = new GuiAmountSelector(0, 30, 1, value, delegate {
                         if (!CanAct()) return;
@@ -436,14 +427,14 @@ namespace PlanetbaseTweaks
                             ? "The hold is full or there is not enough available stock." : "";
                         session.Dirty = true;
                     });
-                    selector.setTooltip("Selected " + chosen + "; available " + available);
+                    selector.setTooltip("Selected " + chosen + " / " + available + " available");
                     row.addChild(selector);
                     Add(row);
                     refresh.Add(delegate {
                         int stock = ExportAvailable(type, draft);
                         label.setText(type.getNamePlural() + " (" + stock + ")");
-                        label.setTooltip(stock + " available for export; " + chosen + " selected.");
-                        selector.setTooltip("Selected " + chosen + "; available " + stock);
+                        label.setTooltip(stock + " available for export");
+                        selector.setTooltip("Selected " + chosen + " / " + stock + " available");
                     });
                 }
                 Pager(resources.Count);
@@ -453,10 +444,8 @@ namespace PlanetbaseTweaks
             private void Buy(FleetShipState ship)
             {
                 var draft = session.GetDraft(ship);
-                Label("Choose one resource to buy with sale proceeds.");
-                Text("Purchases cost base value plus 15%. Unsold exports use hold space first. "
-                    + "Unused proceeds return as coins.", 2);
-                Add(ActionLabel("None - return all proceeds as coins", ResourceTypeList.find<Coins>().getIcon(),
+                Label("Select a resource to buy");
+                Add(ActionLabel("Return coins", ResourceTypeList.find<Coins>().getIcon(),
                     delegate { draft.BuyType = ""; draft.Budget.set(0); Navigate(Page.Ship, 0); }));
                 var resources = Resources();
                 foreach (var type in resources.Skip(PageStart(resources.Count)).Take(PageSize))
@@ -518,9 +507,8 @@ namespace PlanetbaseTweaks
                         amount.setText(type.getNamePlural() + ": " + cost.Count + " / " + TradingCargo.Available(type));
                     });
                 }
-                Text("Assembly takes " + TradingFleet.AssemblyDays.ToString("0.#")
-                    + " powered colony days after delivery. The finished ship carries 30 cargo units "
-                    + "plus a separate reserve of 1-6 fuel units.", 2);
+                Label(TradingFleet.AssemblyDays.ToString("0.#") + " colony days to assemble",
+                    ResourceList.StaticIcons.Build, "Assembly starts after delivery");
                 int portId = session.PortId;
                 Add(Button("Build ship", delegate {
                     var currentPort = TradingFleet.Port(portId);

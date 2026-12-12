@@ -29,8 +29,7 @@ namespace PlanetbaseTweaks
             mMerchantCategory = original.getMerchantCategory();
             mIcon = TradingArt.NativeIcon("Components/icon_bioplastic_processor", Color.cyan, false);
             mName = "Solid Propellant";
-            mDescription = "Unlocks the Solid Fuel Press in the Factory. Produces "
-                + "solid rocket fuel for trading fleet voyages.";
+            mDescription = "Unlocks the Solid Fuel Press in the Factory.";
         }
 
         void Localizable.initStrings() { }
@@ -90,8 +89,7 @@ namespace PlanetbaseTweaks
             mHeight = original.getHeight();
             mIcon = TradingArt.Icon(original.getIcon(), GuiStyles.UiColorMain, false);
             mName = "Rocket Parts Workshop";
-            mTooltip = "2 metal + 1 semiconductor + 1 bioplastic -> 1 rocket parts. "
-                + "Requires an engineer; 360 seconds of work; 3 kW.";
+            mTooltip = "An Engineer can make Rocket Parts here.";
             // Native consumption removes one physical crate for every list entry.
             // Registration supplies the scoped quantity checks missing in vanilla.
             addResourceConsumption<Metal>();
@@ -122,8 +120,7 @@ namespace PlanetbaseTweaks
             mHeight = original.getHeight();
             mIcon = TradingArt.Icon(original.getIcon(), GuiStyles.UiColorMain, false);
             mName = "Solid Fuel Press";
-            mTooltip = "1 bioplastic + 1 medicinal plants + 1 metal -> 1 solid rocket fuel. "
-                + "Requires an engineer; 240 seconds of work; 2 kW.";
+            mTooltip = "An Engineer can make Solid Rocket Fuel here.";
             addResourceConsumption<Bioplastic>();
             addResourceConsumption<MedicinalPlants>();
             addResourceConsumption<Metal>();
@@ -156,8 +153,7 @@ namespace PlanetbaseTweaks
             mPowerGeneration = -Mathf.RoundToInt(PowerDraw / ((BaseCosts[SizeIndex] + 1) * .5f));
             mIcon = TradingArt.Icon(original.getIcon(), GuiStyles.UiColorMain, true);
             mName = "Trading Port";
-            mTooltip = "Builds and services the colony's trading fleet. Requires a built Starport. "
-                + "Ship construction requires Orbital Shipbuilding. Power consumption: 8 kW.";
+            mTooltip = "Builds and services the colony's trading ships.";
         }
 
         void Localizable.initStrings() { }

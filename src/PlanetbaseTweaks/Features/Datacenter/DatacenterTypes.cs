@@ -20,7 +20,7 @@ namespace PlanetbaseTweaks
             mCost = Mining.Cost(12, 10, 4);
             mIcon = DatacenterArt.CreateIcon(true);
             mName = "Datacenter";
-            mTooltip = "Houses server racks for crypto mining.";
+            mTooltip = "Houses Server Racks that earn trade coins.";
         }
 
         // Keep the mod's strings when the game refreshes its language tables.
@@ -38,7 +38,7 @@ namespace PlanetbaseTweaks
             mConstructionCosts = Mining.Cost(4, 2, 5);
             mIcon = DatacenterArt.CreateIcon(false);
             mName = "Server Rack";
-            mTooltip = "Mines 18-22 trade coins per full powered day. All racks pay together at day end.";
+            mTooltip = "Earns trade coins while powered.";
         }
 
         void Localizable.initStrings() { }

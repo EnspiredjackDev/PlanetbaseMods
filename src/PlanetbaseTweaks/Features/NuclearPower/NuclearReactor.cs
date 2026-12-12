@@ -91,19 +91,13 @@ namespace PlanetbaseTweaks
             module.updatePowerGeneration();
         }
 
-        internal static string Description(Module module)
+        internal static string Status(Module module)
         {
-            var state = State(module);
-            string status = !module.isEnabled() ? "Disabled"
-                : module.isExtremelyDamaged() ? "Shutdown: needs spares"
-                : state.FuelDays <= 0 ? "Waiting for fuel"
-                : !module.hasWater() ? "Shutdown: insufficient cooling water"
-                : Output(module) < Power ? "Reduced output: needs spares" : "Running";
-            var hatch = Hatch(module);
-            int reserve = hatch == null || hatch.getResourceContainer() == null ? 0
-                : hatch.getResourceContainer().getCountOf(ResourceTypeList.find<NuclearFuelRod>());
-            return status + "\nFuel: " + state.FuelDays.ToString("0.00", CultureInfo.InvariantCulture)
-                + " full-power days; reserve: " + reserve + "/1\n100 kW / 10 water; automatic refuelling; spare-parts maintenance.";
+            if (!module.isEnabled()) return "Disabled";
+            if (module.isExtremelyDamaged()) return "Needs Spares";
+            if (State(module).FuelDays <= 0) return "Waiting for fuel";
+            if (!module.hasWater()) return "No cooling water";
+            return Output(module) < Power ? "Reduced output" : "";
         }
     }
 
@@ -214,7 +208,34 @@ namespace PlanetbaseTweaks
         private static void Postfix(Construction __instance, ref string __result)
         {
             var module = __instance as Module;
-            if (NuclearReactor.IsReactor(module)) __result += "\n" + NuclearReactor.Description(module);
+            if (!NuclearReactor.IsReactor(module) || !module.isBuilt()) return;
+            string status = NuclearReactor.Status(module);
+            if (status.Length > 0)
+                __result = String.IsNullOrEmpty(__result) ? status : __result.TrimEnd() + "\n" + status;
+        }
+    }
+
+    [HarmonyPatch(typeof(GuiInfoPanel), "getDescriptionItems")]
+    internal static class ReactorFuelDisplay
+    {
+        private static void Postfix(Selectable ___mSelectable, ref IEnumerable<DescriptionItem> __result)
+        {
+            var module = ___mSelectable as Module;
+            if (NuclearReactor.IsReactor(module) && module.isBuilt())
+                __result = WithFuel(module, __result);
+        }
+
+        private static IEnumerable<DescriptionItem> WithFuel(Module module, IEnumerable<DescriptionItem> items)
+        {
+            if (items != null)
+                foreach (var item in items) yield return item;
+            var rod = ResourceTypeList.find<NuclearFuelRod>();
+            var hatch = NuclearReactor.Hatch(module);
+            int reserve = hatch == null || hatch.getResourceContainer() == null ? 0
+                : hatch.getResourceContainer().getCountOf(rod);
+            string days = NuclearReactor.State(module).FuelDays.ToString("0.0", CultureInfo.CurrentCulture);
+            yield return new DescriptionItem(days + " d", rod.getIcon(),
+                "Fuel remaining at full power (" + reserve + "/1 reserve rods)");
         }
     }
 

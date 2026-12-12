@@ -63,7 +63,7 @@ namespace PlanetbaseTweaks
     }
     internal sealed class WeightBench : SportsEquipment
     {
-        internal WeightBench() : base("Weight Bench", SportIcon.Weights, "Seated presses build strength quickly. Used for weightlifting meets.",
+        internal WeightBench() : base("Weight Bench", SportIcon.Weights, "Builds strength through seated presses.",
             1f, 2, 1, 0, 0) { Exercise(CharacterAnimationType.Idle); }
     }
     internal sealed class ExerciseBike : SportsEquipment
@@ -73,7 +73,7 @@ namespace PlanetbaseTweaks
     }
     internal sealed class ClimbingWall : SportsEquipment
     {
-        internal ClimbingWall() : base("Climbing Wall", SportIcon.Climb, "Train all three skills on a moving wall. Used for climbing meets.",
+        internal ClimbingWall() : base("Climbing Wall", SportIcon.Climb, "Trains cardio, strength and endurance.",
             1.12f, 3, 2, 1, 1) { Exercise(CharacterAnimationType.Idle); mHeight = 2.75f; }
     }
     internal sealed class SportsTerminal : SportsEquipment
@@ -88,7 +88,7 @@ namespace PlanetbaseTweaks
     }
     internal sealed class RecoveryPod : SportsEquipment
     {
-        internal RecoveryPod() : base("Recovery Pod", SportIcon.Recovery, "Rest after training to recover sleep and morale. Does not replace a bed.",
+        internal RecoveryPod() : base("Recovery Pod", SportIcon.Recovery, "Recovers sleep and morale after training.",
             1.1f, 2, 3, 1, 2, true)
         {
             Exercise(CharacterAnimationType.Idle, 240f);
@@ -97,7 +97,7 @@ namespace PlanetbaseTweaks
     }
     internal sealed class FitnessScanner : SportsEquipment
     {
-        internal FitnessScanner() : base("Fitness Scanner", SportIcon.Scan, "Select to review fitness, workout history and champions across the colony.",
+        internal FitnessScanner() : base("Fitness Scanner", SportIcon.Scan, "Shows fitness rankings and titles for the colony.",
             .78f, 2, 1, 2, 1, true) { }
     }
 
