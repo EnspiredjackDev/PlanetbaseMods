@@ -78,7 +78,7 @@ namespace PlanetbaseTweaks
     }
     internal sealed class SportsTerminal : SportsEquipment
     {
-        internal SportsTerminal() : base("Sports Terminal", SportIcon.Cup, "Select to organize colony games and see results.",
+        internal SportsTerminal() : base("Sports Terminal", SportIcon.Cup, "Hosts colony games automatically at dawn. Select to manage games and see results.",
             .75f, 1, 1, 1, 1) { }
     }
     internal sealed class GravityChamber : SportsEquipment

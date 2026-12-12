@@ -19,6 +19,8 @@ for each phase. Check `assertions-*.log`, `result-*.txt` and the game log.
    checks the champion and cooldown and saves `paid.sav`. Use a fresh output
    path for each run by copying only `pending.sav` into new scratch if needed.
 3. `paid` verifies that `paid.sav` retains one title and a completed meet.
+   It also steps night and dawn to check cooldown, manual opt-out, disabled
+   terminals and rotation between eligible sports across XML round trips.
 4. `old` uses a copy of a pre-feature colony called `old.sav` in scratch.
 
 Inspect the captured menus, podium, gym and close views. Several shots step

@@ -26,6 +26,9 @@ namespace PlanetbaseTweaks
         internal static readonly string[] Requirements = { "2 treadmills", "2 weight benches", "2 climbing walls", "Large dome, one of each" };
         private const string Key = "tweaks-colony-games";
         internal Meet Event = Meet.None;
+        internal bool Automatic = true;
+        private bool wasNight;
+        private int nextSport;
         private int hostId;
         private ConstructionComponent terminal;
         private readonly Dictionary<int,float> times = new Dictionary<int,float>();
@@ -64,9 +67,20 @@ namespace PlanetbaseTweaks
             terminal = host;
             hostId = host.getId();
             Event = meet;
+            nextSport = ((int)meet + 1) % Names.Length;
             Remaining = 1;
             times.Clear();
             return true;
+        }
+        private void Schedule()
+        {
+            var hosts = SportsWorld.Components.Where(i => i.getComponentType() is SportsTerminal).ToList();
+            for (int offset = 0; offset < Names.Length; offset++)
+            {
+                var meet = (Meet)((nextSport + offset) % Names.Length);
+                foreach (var host in hosts)
+                    if (Start(host, meet)) return;
+            }
         }
         internal bool Wants(Character c)
         {
@@ -95,9 +109,18 @@ namespace PlanetbaseTweaks
         }
         internal void Advance(float seconds)
         {
-            if (seconds <= 0 || (Event == Meet.None && Cooldown <= 0)) return;
-            float days = seconds / EnvironmentManager.getInstance().getTime1Day();
-            if (Event == Meet.None) { Cooldown = Math.Max(0, Cooldown - days); return; }
+            if (seconds <= 0) return;
+            var environment = EnvironmentManager.getInstance();
+            bool night = !environment.isDay();
+            bool dawn = wasNight && !night;
+            wasNight = night;
+            float days = seconds / environment.getTime1Day();
+            if (Event == Meet.None)
+            {
+                Cooldown = Math.Max(0, Cooldown - days);
+                if (Automatic && dawn && Cooldown == 0) Schedule();
+                return;
+            }
             if (terminal == null)
                 terminal = SportsWorld.Components.Find(i => i.getId() == hostId && i.getComponentType() is SportsTerminal);
             if (terminal == null || terminal.isDestroyed()) { Finish(true); return; }
@@ -138,10 +161,12 @@ namespace PlanetbaseTweaks
         }
         internal void Save(XmlNode parent)
         {
-            if (Event == Meet.None && LastResult == "" && Cooldown == 0) return;
+            if (Automatic && Event == Meet.None && LastResult == "" && Cooldown == 0) return;
             var node = parent.OwnerDocument.CreateElement(Key);
             parent.AppendChild(node);
             node.SetAttribute("result",LastResult);
+            if (!Automatic) node.SetAttribute("manual","true");
+            node.SetAttribute("next",((Meet)nextSport).ToString());
             SportsSave.Put(node,"cooldown",Cooldown);
             if (Event == Meet.None) return;
             node.SetAttribute("event",Event.ToString());
@@ -161,6 +186,10 @@ namespace PlanetbaseTweaks
             var node = parent[Key];
             if (node == null) return games;
             games.LastResult = node.GetAttribute("result");
+            games.Automatic = node.GetAttribute("manual") != "true";
+            Meet next;
+            if (Enum.TryParse(node.GetAttribute("next"),out next) && next >= 0 && next < Meet.None)
+                games.nextSport = (int)next;
             games.Cooldown = SportsSave.Number(node,"cooldown",2);
             Meet meet;
             float remaining = SportsSave.Number(node,"remaining",1);
@@ -170,6 +199,7 @@ namespace PlanetbaseTweaks
             games.hostId = host;
             games.Remaining = remaining;
             games.Event = meet;
+            games.nextSport = ((int)meet + 1) % Names.Length;
             foreach (XmlElement entry in node.SelectNodes("entry"))
             {
                 int id;

@@ -122,6 +122,10 @@ namespace PlanetbaseTweaks
         private void Events(ConstructionComponent host)
         {
             var games = ColonyGames.Current;
+            Button("Auto-schedule at dawn: " + (games.Automatic ? "On" : "Off"), delegate {
+                games.Automatic = !games.Automatic;
+                dirty = true;
+            },true);
             if (games.Event != Meet.None)
             {
                 Row(ColonyGames.Names[(int)games.Event], games.Live ? "In progress" : "Paused");

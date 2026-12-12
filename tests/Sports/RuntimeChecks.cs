@@ -136,6 +136,51 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
         {
             Check(people.Sum(c=>Wins(c))==1 && (float)Field(games,"Cooldown")>1,"title and cooldown restored");
             Check(Field(games,"Event").ToString()=="None" && (string)Field(games,"LastResult")!="","completed games stay completed");
+            var host = all.Single(c=>c.getComponentType().GetType().Name=="SportsTerminal");
+            var room = (Module)host.getParentConstruction();
+            room.setPower(true);
+            var environment = EnvironmentManager.getInstance();
+            Action dawn = delegate {
+                environment.setTimeOfDay(.99f);
+                Call(games,"Advance",1f);
+                environment.setTimeOfDay(0f);
+                Call(games,"Advance",1f);
+            };
+            Check((bool)Field(games,"Automatic"),"automatic by default");
+            dawn();
+            Check(Field(games,"Event").ToString()=="None","cooldown blocks dawn");
+            Call(games,"Advance",day*2);
+            Check(Field(games,"Event").ToString()=="None","no daytime start");
+            Call(Mod("SportsMenu"),"Open",host);
+            Call(gui.getWindow().getRootItem().getChildren().OfType<GuiButtonItem>().First(),"callback");
+            gui.setWindow(null);
+            var xml = new XmlDocument();
+            xml.LoadXml("<colony/>");
+            Call(games,"Save",xml.DocumentElement);
+            games = Call(Mod("ColonyGames"),"Read",xml.DocumentElement);
+            dawn();
+            Check(!(bool)Field(games,"Automatic") && Field(games,"Event").ToString()=="None","manual mode survives save and dawn");
+            Set(games,"Automatic",true);
+            host.setEnabled(false);
+            dawn();
+            host.setEnabled(true);
+            Check(Field(games,"Event").ToString()=="None","disabled terminal skipped");
+            dawn();
+            Check(Field(games,"Event").ToString()=="Olympics","dawn chooses only eligible event");
+            Call(games,"Advance",day);
+            Call(games,"Advance",day*2);
+            var extra = ConstructionComponent.create(room,ComponentTypeList.find<Treadmill>());
+            extra.setPosition(room.getPosition());
+            room.addComponent(extra);extra.onUserPlaced();extra.onBuilt();
+            dawn();
+            Check(Field(games,"Event").ToString()=="Running","rotation wraps to running");
+            Call(games,"Advance",day);
+            Call(games,"Advance",day*2);
+            xml.LoadXml("<colony/>");
+            Call(games,"Save",xml.DocumentElement);
+            games = Call(Mod("ColonyGames"),"Read",xml.DocumentElement);
+            dawn();
+            Check(Field(games,"Event").ToString()=="Olympics","saved rotation skips unavailable events");
         }
         else
         {

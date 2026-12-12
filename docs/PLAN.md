@@ -1369,6 +1369,21 @@ not rechecked.
    startup with Tweaks and VR. Physical input, unrelated combinations of
    settings and native Windows gameplay were not tested.
 
+## December 12, 2026 - Automatic Colony Games
+
+Installed 1.12.0. At the first night-to-day transition after cooldown,
+colonists rotate through eligible events across operational terminals.
+The colony-wide terminal switch defaults on. Manual starts remain available.
+
+The [Sports diagnostic](../tests/Sports/README.md) passed on a disposable
+completed-meet save. Controlled clock transitions checked cooldown, daytime
+expiry, disabled hosts, the manual switch and rotation between Running and
+Olympics. Mode and rotation passed XML round trips, not full restarts.
+Natural multi-day timing, multiple hosts and visual layout remain unchecked.
+The automated exit crashed after input shutdown. Removed the diagnostic,
+verified all 34 player files unchanged and reached title normally with
+Tweaks and VR.
+
 ## References
 
 - BepInEx 5 release: https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6

@@ -78,7 +78,7 @@ namespace PlanetbaseTweaks
                 + "Advanced Sports Science unlocks the Gravity Training Chamber, Recovery Pod and Fitness Scanner. Use the chamber for faster training, the pod for rest and the scanner to see colony rankings.",
                 Games, "MultiDome", "sleep", "morale");
             Add(items, Games, "Colony Games", ComponentTypeList.find<SportsTerminal>().getIcon(),
-                "Select a Sports Terminal to start a one-day competition. In the same Multi-Dome, build two Treadmills for Running, two Weight Benches for Weightlifting or two Climbing Walls for Climbing. The Colony Olympics require a large dome with one of each.\n\n"
+                "Colonists rotate through eligible one-day events at dawn. Select a Sports Terminal to start one yourself or turn off automatic scheduling colony-wide. In its dome, build two Treadmills for Running, two Weight Benches for Weightlifting or two Climbing Walls for Climbing. The Colony Olympics require a large dome with one of each.\n\n"
                 + "Colonists enter by training on the event equipment for at least 15 seconds. Fitness, the relevant skill and up to 60 seconds of training determine the result. With two or more entrants, the winner gains a permanent title and all colonists gain 10 percentage points of morale.\n\n"
                 + "Bar and Canteen screens show live events and help spectators recover morale faster. Disabling the terminal pauses its event. Allow two colony days between competitions.",
                 Fitness, "MultiDome", "morale");

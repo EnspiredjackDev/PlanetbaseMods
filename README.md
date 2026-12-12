@@ -102,8 +102,14 @@ The mat and bag fit the small dome. The other additions require a medium or
 large dome. The last three require the **Advanced Sports Science** patent
 from a trader (750 coins base value before commission).
 
-Select a **Sports Terminal → trophy** to start a one-day competition. Build
-two treadmills for running, two weight benches for weightlifting or two walls
+Build a **Sports Terminal** and colonists automatically organize a one-day
+competition at the next dawn. After the two-day cooldown, they rotate to
+the next eligible sport at dawn. If no dome qualifies, they retry next dawn.
+Use **Sports Terminal → trophy** to start a meet yourself when available or
+toggle **Auto-schedule at dawn** for the whole colony. It defaults to on,
+including in older saves. Turning it off leaves the current meet alone.
+
+Build two treadmills for running, two weight benches for weightlifting or two walls
 for climbing in the same dome. For the **Colony Olympics**, put one of each
 and the terminal in a large dome. One meet can run at a time. Disabling the
 terminal pauses it and recycling it cancels the meet.
