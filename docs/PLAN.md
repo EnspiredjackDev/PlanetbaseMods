@@ -5,6 +5,34 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Climbing wall close-up (December 13, 2026)
+
+Installed Tweaks 1.12.5. Smaller tapered holds have a flat toe shelf and
+a mounting bolt. Only the climbing foot path changed: shoes sit higher
+and pull back before passing the next hold. The Sports `new` checks passed.
+Six stepped desktop views showed the soles meeting the shelves rather than
+sinking into the blocks (`build/evidence/Sports/20261213-holds/second.jpg`).
+The wider capture was black; headset appearance remains unverified.
+Both automated exits logged native crashes after passing. Player files
+matched backup, diagnostics were removed, and normal Steam startup reached
+the title with Tweaks and VR.
+
+## VR loading prompt (December 13, 2026)
+
+Installed Planetbase VR 0.4.3. Colony loading stays centered in the player's
+view even if the wrist HUD is hidden. At the native wait-for-input step, a
+large, steady prompt calls out the right trigger; the native click/key gate
+is unchanged. The panel clears without changing HUD visibility.
+
+Desktop VR preview checks passed for a copied save and a disposable new
+colony, including head movement, native clicks outside the prompt, and the
+return to normal UI. A rendered capture is in
+`build/evidence/VR/20261213-loading-prompt/continue-preview.jpg`. Diagnostic
+exits logged native crashes after the checks passed. Player files matched
+their backup, the diagnostic was removed, and a regular Steam launch
+reached the title with only the playable plugins. Physical headset and
+trigger input were not tested.
+
 ## VR colony camera handoff (December 12, 2026)
 
 Installed Planetbase VR 0.4.2. VR now takes its starting position and yaw

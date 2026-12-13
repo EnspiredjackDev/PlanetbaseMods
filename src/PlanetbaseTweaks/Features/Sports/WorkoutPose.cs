@@ -123,7 +123,7 @@ namespace PlanetbaseTweaks
                 else if (type is ClimbingWall)
                 {
                     hand = Grip(climb,5+i,side);
-                    foot = Grip(climb,1+i,side)-Z*.10f+Y*.08f;
+                    foot = Grip(climb,1+i,side,true);
                 }
                 else if (type is YogaMat)
                 {
@@ -135,14 +135,18 @@ namespace PlanetbaseTweaks
                 legs[i].Reach(transform.TransformPoint(foot),transform.TransformDirection(Z+X*(side*.19f)),true);
             }
         }
-        private static Vector3 Grip(float climb, int row, int side)
+        private static Vector3 Grip(float climb, int row, int side, bool foot = false)
         {
             float step = climb + (row%2);
             int n = row+2*Mathf.FloorToInt(step/2);
             float u = Mathf.Clamp01((Mathf.Repeat(step,2)-1.45f)/.55f);
             float from = ((n%8)+side+1)%3 == 0 ? .39f : .23f;
             float to = (((n+2)%8)+side+1)%3 == 0 ? .39f : .23f;
-            return new Vector3(side*Mathf.Lerp(from,to,u),.35f+.28f*(n-climb+2*u),.26f-.12f*Mathf.Sin(u*Mathf.PI));
+            float reach = Mathf.Sin(u*Mathf.PI);
+            // Withdraw the toe before passing the intervening hold, then set it down.
+            if (foot) u = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.15f,.8f,u));
+            var target = new Vector3(side*Mathf.Lerp(from,to,u),.35f+.28f*(n-climb+2*u),.26f-.12f*reach);
+            return foot ? target-Z*.13f+Y*(.032f+.135f+.035f*reach) : target;
         }
         private void OnDestroy()
         {

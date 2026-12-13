@@ -212,10 +212,52 @@ namespace PlanetbaseTweaks
                 for (int side = -1; side <= 1; side += 2)
                 {
                     float x = side*((row+side+1)%3 == 0 ? .39f : .23f);
-                    Box((row+side+2)%3 == 0 ? White : Gold,x,0,.326f,.18f,.09f,.13f);
+                    Hold((row+side+2)%3 == 0 ? White : Gold,x,side*((row%3)-1));
                 }
                 Flush(Child("Rung"+row,Y*(.35f+.28f*row)));
             }
+        }
+        private void Hold(Rect surface, float x, int lean)
+        {
+            // Broad toe shelf, asymmetric shoulders and a tapered underside.
+            var outline = new Vector2[] {
+                new Vector2(-.038f,.032f), new Vector2(.038f,.032f),
+                new Vector2(.063f,.023f), new Vector2(.072f,.006f),
+                new Vector2(.061f,-.015f), new Vector2(.034f,-.038f),
+                new Vector2(.005f,-.047f), new Vector2(-.027f,-.042f),
+                new Vector2(-.061f,-.021f), new Vector2(-.075f,.003f),
+                new Vector2(-.065f,.021f)
+            };
+            var rim = new Vector3[outline.Length];
+            for (int i = 0; i < rim.Length; i++)
+            {
+                outline[i].y -= .032f;
+                outline[i].x -= lean*outline[i].y*.28f;
+                rim[i] = new Vector3(x,.032f,.378f) + (Vector3)outline[i];
+            }
+            var front = new Vector3(x+lean*.004f,.016f,.278f);
+            foreach (var ring in new[] { new Vector2(.91f,.306f), new Vector2(.73f,.285f), new Vector2(.44f,front.z) })
+            {
+                var next = new Vector3[rim.Length];
+                for (int i = 0; i < rim.Length; i++)
+                    next[i] = new Vector3(x,.032f,ring.y) + (Vector3)outline[i]*ring.x;
+                for (int i = 0; i < rim.Length; i++)
+                {
+                    int j = (i+1)%rim.Length;
+                    Face(surface,rim[i],rim[j],next[j],next[i]);
+                }
+                rim = next;
+            }
+            for (int i = 0; i < rim.Length; i++)
+            {
+                int k = vertices.Count;
+                Add(front,surface,.5f,.5f);
+                Add(rim[i],surface,0,0);
+                Add(rim[(i+1)%rim.Length],surface,1,0);
+                indices.Add(k); indices.Add(k+1); indices.Add(k+2);
+            }
+            Rod(Steel,front+Z*.001f,front-Z*.002f,.018f);
+            Rod(Rubber,front-Z*.002f,front-Z*.003f,.009f);
         }
         private void Gravity()
         {
