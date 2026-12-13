@@ -5,6 +5,20 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Server Rack detail pass (December 13, 2026)
+
+Installed Tweaks 1.12.6. The five-tray rack now uses one cached mesh and
+palette material, with twin roof grilles, tray handles, static indicators,
+side vents and rear louvers. No placement, mining or save logic changed.
+
+Checked close and overhead views in a disposable colony and corrected the
+roof hiding the fan rims. Four operational racks fit in each of two rooms.
+Disable and power-loss pause checks passed. Captures and assertions are in
+`build/evidence/ServerRack/` (final run `205027-892`). Save/reload and manual
+selection were not retested. The second test hung after input shutdown and
+was terminated. Removed the diagnostic, verified all 39 player files unchanged
+and confirmed a normal Steam launch reached the title with Tweaks and VR.
+
 ## Climbing wall close-up (December 13, 2026)
 
 Installed Tweaks 1.12.5. Smaller tapered holds have a flat toe shelf and

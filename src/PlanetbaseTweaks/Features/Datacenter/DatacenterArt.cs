@@ -1,15 +1,17 @@
 using Planetbase;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    internal static class DatacenterArt
+    internal sealed class DatacenterArt
     {
-        private static readonly Color32 Steel = new Color32(91, 114, 132, 255);
-        private static readonly Color32 Dark = new Color32(30, 42, 54, 255);
-        private static readonly Color32 Panel = new Color32(50, 68, 81, 255);
-        private static readonly Color32 Light = new Color32(83, 225, 195, 255);
-        private static Material steelMaterial, darkMaterial, panelMaterial, lightMaterial;
+        private const int Dark = 0, Panel = 1, Steel = 2, Trim = 3, Light = 4, Amber = 5;
+        private static Material material;
+        private static Mesh mesh;
+        private readonly List<Vector3> vertices = new List<Vector3>();
+        private readonly List<Vector2> uv = new List<Vector2>();
+        private readonly List<int> indices = new List<int>();
 
         internal static Texture2D CreateIcon(bool datacenter)
         {
@@ -23,44 +25,111 @@ namespace PlanetbaseTweaks
             rack.transform.SetParent(group.transform, false);
             rack.SetActive(false);
 
-            if (steelMaterial == null)
-            {
-                var source = ResourceList.getInstance().Materials.CorridorOpaque;
-                steelMaterial = MakeMaterial(source, Steel);
-                darkMaterial = MakeMaterial(source, Dark);
-                panelMaterial = MakeMaterial(source, Panel);
-                lightMaterial = MakeMaterial(source, Light);
-            }
-
-            Box(rack, "Cabinet", new Vector3(0, .94f, 0), new Vector3(1.18f, 1.82f, .88f), steelMaterial);
-            Box(rack, "Front bezel", new Vector3(0, .94f, .449f), new Vector3(1.05f, 1.62f, .10f), darkMaterial);
-            for (int i = 0; i < 5; i++)
-            {
-                float y = .32f + i * .30f;
-                Box(rack, "Server tray", new Vector3(0, y, .502f), new Vector3(.94f, .25f, .035f), panelMaterial);
-                Box(rack, "Status light", new Vector3(-.36f, y, .524f), new Vector3(.10f, .052f, .018f), lightMaterial);
-            }
+            if (material == null) material = MakeMaterial();
+            if (mesh == null) mesh = new DatacenterArt().Build();
+            rack.AddComponent<MeshFilter>().sharedMesh = mesh;
+            rack.AddComponent<MeshRenderer>().sharedMaterial = material;
             return rack;
         }
 
-        private static Material MakeMaterial(Material source, Color32 color)
+        private static Material MakeMaterial()
         {
-            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
-            texture.SetPixels32(new[] { color });
+            var colors = new[] {
+                new Color32(26, 37, 48, 255), new Color32(60, 79, 94, 255),
+                new Color32(112, 139, 156, 255), new Color32(202, 211, 208, 255),
+                new Color32(83, 225, 195, 255), new Color32(248, 179, 57, 255)
+            };
+            var texture = new Texture2D(8, 1, TextureFormat.RGBA32, false);
+            texture.filterMode = FilterMode.Point;
+            for (int i = 0; i < colors.Length; i++) texture.SetPixel(i, 0, colors[i]);
             texture.Apply(false, true);
-            return new Material(source) { mainTexture = texture };
+            var result = new Material(ResourceList.getInstance().Materials.CorridorOpaque);
+            result.mainTexture = texture;
+            result.mainTextureScale = Vector2.one;
+            result.mainTextureOffset = Vector2.zero;
+            if (result.HasProperty("_BumpMap")) result.SetTexture("_BumpMap", null);
+            return result;
         }
 
-        private static void Box(GameObject rack, string name, Vector3 position, Vector3 scale, Material material)
+        private Mesh Build()
         {
-            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            part.name = name;
-            part.transform.SetParent(rack.transform, false);
-            part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            part.GetComponent<Renderer>().sharedMaterial = material;
-            // The game handles rack placement and selection on the parent construction.
-            UnityEngine.Object.Destroy(part.GetComponent<Collider>());
+            Box(Dark, 0, .91f, .03f, 1.08f, 1.76f, .88f);
+            Box(Steel, 0, .14f, .03f, 1.18f, .10f, .94f);
+            Box(Steel, 0, 1.74f, .03f, 1.18f, .12f, .94f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Box(Trim, side*.54f, .935f, .435f, .10f, 1.49f, .13f);
+                Box(Steel, side*.54f, .935f, -.37f, .10f, 1.49f, .14f);
+                Box(Steel, side*.55f, .935f, .035f, .04f, 1.39f, .61f);
+                Box(Amber, side*.572f, 1.46f, .035f, .006f, .055f, .61f);
+                for (int i = 0; i < 4; i++)
+                    Box(Dark, side*.572f, .39f+i*.07f, .035f, .006f, .036f, .43f);
+                Fan(side*.265f);
+            }
+            Box(Trim, 0, 1.82f, .415f, 1.10f, .04f, .10f);
+            Box(Light, 0, 1.744f, .505f, .34f, .042f, .014f);
+            for (int i = 0; i < 5; i++)
+            {
+                float y = .34f + i*.295f;
+                Box(Panel, 0, y, .49f, .92f, .25f, .05f);
+                Box(Light, -.365f, y, .524f, .095f, .052f, .018f);
+                Box(i == 2 ? Amber : Steel, -.26f, y, .524f, .04f, .052f, .018f);
+                Box(Steel, .39f, y, .524f, .055f, .16f, .018f);
+                for (int j = -1; j <= 1; j++)
+                {
+                    Box(Dark, .065f, y+j*.052f, .518f, .48f, .028f, .01f);
+                    Box(Panel, 0, y+j*.075f, -.42f, .82f, .04f, .02f);
+                }
+            }
+            var result = new Mesh { name = "Server Rack" };
+            result.SetVertices(vertices);
+            result.SetUVs(0, uv);
+            result.SetTriangles(indices, 0);
+            result.RecalculateNormals();
+            result.RecalculateTangents();
+            return result;
+        }
+
+        private void Fan(float x)
+        {
+            var center = new Vector3(x, 1.806f, -.035f);
+            for (int i = 0; i < 24; i++)
+            {
+                var a = Quaternion.AngleAxis(15*i, Vector3.up) * Vector3.right;
+                var b = Quaternion.AngleAxis(15*(i+1), Vector3.up) * Vector3.right;
+                Face(Trim, center+a*.235f, center+b*.235f, center+b*.207f, center+a*.207f);
+                Face(Dark, center+a*.207f, center+b*.207f, center+b*.048f, center+a*.048f);
+            }
+            for (int i = -3; i <= 3; i++)
+            {
+                float z = i*.055f;
+                Box(Panel, x, 1.818f, center.z+z, 2*Mathf.Sqrt(.21f*.21f-z*z), .024f, .021f);
+            }
+        }
+
+        private void Box(int color, float x, float y, float z, float w, float h, float d)
+        {
+            var p = new Vector3(x, y, z);
+            var a = Vector3.right * (w*.5f);
+            var b = Vector3.up * (h*.5f);
+            var c = Vector3.forward * (d*.5f);
+            Face(color, p-a-b+c, p+a-b+c, p+a+b+c, p-a+b+c);
+            Face(color, p+a-b-c, p-a-b-c, p-a+b-c, p+a+b-c);
+            Face(color, p+a-b+c, p+a-b-c, p+a+b-c, p+a+b+c);
+            Face(color, p-a-b-c, p-a-b+c, p-a+b+c, p-a+b-c);
+            Face(color, p-a+b+c, p+a+b+c, p+a+b-c, p-a+b-c);
+            Face(color, p-a-b-c, p+a-b-c, p+a-b+c, p-a-b+c);
+        }
+
+        private void Face(int color, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        {
+            int i = vertices.Count;
+            vertices.Add(a); vertices.Add(b); vertices.Add(c); vertices.Add(d);
+            float u = (color+.5f)/8f;
+            uv.Add(new Vector2(u-.03f, .25f)); uv.Add(new Vector2(u+.03f, .25f));
+            uv.Add(new Vector2(u+.03f, .75f)); uv.Add(new Vector2(u-.03f, .75f));
+            indices.Add(i); indices.Add(i+1); indices.Add(i+2);
+            indices.Add(i); indices.Add(i+2); indices.Add(i+3);
         }
     }
 }
