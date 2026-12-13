@@ -1,5 +1,6 @@
 // Explicitly compiled temporary diagnostic. No player save/load/write calls.
 using BepInEx;
+using BepInEx.Configuration;
 using HarmonyLib;
 using Planetbase;
 using System;
@@ -18,6 +19,9 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
     internal static Ray WorldRay;
     internal static bool Claimed, Finished, ColonyRequested, Running, EscDown, EscUp;
     internal static string Scratch;
+    internal static bool LoadingFixture;
+    internal static Vector3? SavedCameraPosition;
+    internal static float SavedCameraYaw;
     private static BepInEx.Logging.ManualLogSource Log;
     private static Type Session { get { return AccessTools.TypeByName("PlanetbaseVR.VrSession"); } }
     private static Type Ui { get { return AccessTools.TypeByName("PlanetbaseVR.UiSurface"); } }
@@ -211,8 +215,12 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         Info("BACKEND " + Get(Session, "Status"));
         if ((bool)Get(Session, "Active")) Call(Session, "Stop");
         Check(!(bool)Get(Session, "Active"), "real backend attempt leaves a usable desktop session");
+        Call(Session, "Start", true);
         ColonyRequested = true;
-        GameManager.getInstance().setGameStateGameNew(711944, 0, false, null);
+        string fixture = Path.Combine(Scratch, "camera-load.sav");
+        LoadingFixture = File.Exists(fixture);
+        if (LoadingFixture) GameManager.getInstance().setGameStateGameLoad(fixture, 0, null);
+        else GameManager.getInstance().setGameStateGameNew(711944, 0, false, null);
     }
 
     internal static void Colony(GameStateGame game)
@@ -225,8 +233,36 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
     private static IEnumerator ColonyChecks(GameStateGame game)
     {
         float deadline = Time.realtimeSinceStartup + 90f;
-        while (CameraManager.getInstance().isCinematic() && Time.realtimeSinceStartup < deadline) yield return null;
-        Check(!CameraManager.getInstance().isCinematic(), "disposable colony completes its normal landing");
+        var manager = CameraManager.getInstance();
+        while ((manager.isCinematic() || manager.isTransitioning()
+                || (bool)Get(Session, "awaitingGameplayCamera")) && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Check(!(bool)Get(Session, "awaitingGameplayCamera"), "VR takes control once the gameplay camera is ready");
+        if (LoadingFixture)
+        {
+            Vector3 loadedOrigin = (Vector3)Get(Session, "Origin");
+            Check(SavedCameraPosition.HasValue, "native load restored a saved camera pose");
+            Vector3 delta = loadedOrigin - SavedCameraPosition.Value;
+            Check(new Vector2(delta.x, delta.z).magnitude < 1f
+                && Mathf.Abs(Mathf.DeltaAngle(((Quaternion)Get(Session, "Heading")).eulerAngles.y, SavedCameraYaw)) < 0.1f,
+                "loading a colony from VR starts at its saved camera position and yaw");
+            Complete("PASS loaded colony camera handoff");
+            yield break;
+        }
+        Check(!manager.isCinematic() && !manager.isTransitioning(),
+            "disposable colony completes its native landing and camera transition");
+        var ship = Ship.getFirstOfType<ColonyShip>();
+        Vector3 anchor = (Vector3)Get(Session, "Origin");
+        Vector3 fromShip = anchor - ship.getPosition();
+        fromShip.y = 0f;
+        Vector3 expectedOffset = ship.getDirection() * 45f;
+        expectedOffset.y = 0f;
+        Check(Vector3.Distance(fromShip, expectedOffset) < 1f,
+            "entering a new colony from VR starts at the native camera offset from the landed ship");
+        Vector3 facing = (Quaternion)Get(Session, "Heading") * Vector3.forward;
+        Check(Vector3.Dot(facing, -fromShip.normalized) > 0.99f,
+            "the VR starting heading faces the landing site");
+        Call(Session, "Stop");
         TimeManager.getInstance().pause();
         Camera camera = CameraManager.getInstance().getCamera().GetComponent<Camera>();
         Vector3 position = camera.transform.position;
@@ -259,14 +295,15 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         Check(notifications.gameObject.activeSelf && Mathf.Abs(notifications.localPosition.x) < 0.001f
             && notifications.localPosition.y < controls.localPosition.y,
             "notifications sit directly beneath central wrist controls rather than off to the left");
-        Check(Mathf.Abs(dock.transform.Find("Wrist Colony status").localScale.x - 0.35f) < 0.001f,
-            "requested compact wrist HUD is 0.35 metres wide");
+        Transform statusTile = dock.transform.Find("Wrist Colony status");
+        var wristWidth = (ConfigEntry<float>)Get(AccessTools.TypeByName("PlanetbaseVR.Plugin"), "WristWidth");
+        Check(Mathf.Abs(statusTile.localScale.x - wristWidth.Value) < 0.001f,
+            "wrist HUD matches the configured width");
         Vector3 dockPosition = dock.transform.position;
         Set(wrist, "Position", new Vector3(-0.50f, -0.12f, 0.85f));
         Call(Ui, "UpdatePose");
         Check(Vector3.Distance(dockPosition, dock.transform.position) > 0.2f,
             "split HUD follows movement of the left controller");
-        Transform statusTile = dock.transform.Find("Wrist Colony status");
         Ray wristRay = new Ray(camera.transform.position, statusTile.position - camera.transform.position);
         object[] wristHit = { wristRay, Vector2.zero, 0f };
         Check((bool)AccessTools.Method(wrist, "Hit").Invoke(null, wristHit),
@@ -559,6 +596,17 @@ internal static class VrCheckTitle
 [HarmonyPatch(typeof(GameStateGame), "onStartUpdating")]
 internal static class VrCheckColony
 { private static void Postfix(GameStateGame __instance) { VrRuntimeChecks.Colony(__instance); } }
+[HarmonyPatch(typeof(CameraManager), "deserialize")]
+internal static class VrCheckLoadedCamera
+{
+    private static void Postfix(CameraManager __instance)
+    {
+        if (!VrRuntimeChecks.LoadingFixture) return;
+        Transform camera = __instance.getTransform();
+        VrRuntimeChecks.SavedCameraPosition = camera.position;
+        VrRuntimeChecks.SavedCameraYaw = camera.eulerAngles.y;
+    }
+}
 [HarmonyPatch(typeof(GameStateGame), "update")]
 internal static class VrCheckWorldFrame
 { private static void Prefix() { VrRuntimeChecks.InjectFrame(); } }

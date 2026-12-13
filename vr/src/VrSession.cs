@@ -27,6 +27,7 @@ namespace PlanetbaseVR
         private static CameraSnapshot cameraState;
         private static CameraSnapshot skyState;
         private static GameState state;
+        private static bool awaitingGameplayCamera;
         private static bool oldBackground;
         private static int oldVsync, oldTargetRate;
         private static float nextDiagnostic;
@@ -103,7 +104,7 @@ namespace PlanetbaseVR
                     scroll = UiSurface.NativeUiInput && !sizing ? lift : Vector2.zero;
                     if (UiSurface.NativeUiInput) lift = Vector2.zero;
                 }
-                bool canFly = state is GameStateGame && !CameraManager.getInstance().isCinematic();
+                bool canFly = OwnsGameplayCamera(CameraManager.getInstance());
                 if (canFly && canInput)
                 {
                     float dt = Mathf.Min(Time.unscaledDeltaTime, 0.25f);
@@ -211,34 +212,72 @@ namespace PlanetbaseVR
 
         private static void CaptureCamera()
         {
-            Camera current = CameraManager.getInstance().getCamera().GetComponent<Camera>();
+            var manager = CameraManager.getInstance();
+            Camera current = manager.getCamera().GetComponent<Camera>();
             GameState currentState = GameManager.getInstance().getGameState();
             if (current == camera && currentState == state) return;
-            if (cameraState != null) cameraState.Restore();
-            if (skyState != null) skyState.Restore();
+            // State changes normally reuse the camera. Don't restore the old
+            // state's pose over the new state's native setup.
+            if (cameraState != null) cameraState.Restore(current != camera);
+            if (skyState != null) skyState.Restore(current != camera);
             camera = current;
             state = currentState;
+            awaitingGameplayCamera = currentState is GameStateGame;
             if (camera == null) return;
             cameraState = new CameraSnapshot(camera);
             GameObject sky = HarmonyLib.AccessTools.Field(typeof(CameraManager), "mSkydomeCamera")
-                .GetValue(CameraManager.getInstance()) as GameObject;
+                .GetValue(manager) as GameObject;
             skyState = sky == null ? null : new CameraSnapshot(sky.GetComponent<Camera>());
+            ReadNativePose();
+            UiSurface.Recenter();
+        }
+
+        private static void ReadNativePose()
+        {
             Origin = camera.transform.position;
             Heading = Quaternion.Euler(0f, camera.transform.eulerAngles.y, 0f);
-            UiSurface.Recenter();
+        }
+
+        internal static bool OwnsGameplayCamera(CameraManager manager)
+        {
+            return Active && !awaitingGameplayCamera && state is GameStateGame
+                && state == GameManager.getInstance().getGameState() && !manager.isCinematic();
+        }
+
+        internal static void AfterCameraUpdate(CameraManager manager)
+        {
+            if (!Active) return;
+            if (state != GameManager.getInstance().getGameState()) CaptureCamera();
+            // This update runs only after loading. For a new colony, wait
+            // for the landing cinematic and its final native camera transition.
+            if (awaitingGameplayCamera && camera != null && !manager.isCinematic() && !manager.isTransitioning())
+            {
+                ReadNativePose();
+                cameraState.SavePose();
+                if (skyState != null) skyState.SavePose();
+                awaitingGameplayCamera = false;
+                UiSurface.Recenter();
+            }
+            ApplyCamera();
         }
 
         internal static void ApplyCamera()
         {
-            if (!Active || camera == null) return;
-            if (CameraManager.getInstance().isCinematic())
+            if (!Active) return;
+            if (state != GameManager.getInstance().getGameState()) CaptureCamera();
+            if (camera == null) return;
+            bool nativePose = awaitingGameplayCamera || CameraManager.getInstance().isCinematic();
+            if (nativePose)
             {
-                // Let the native intro finish its crew/ship stages and use the
-                // resulting native position without injecting roll or pitch.
-                Origin = camera.transform.position;
+                // Render from the native pose without writing the head offset
+                // back into the transform the next native update will read.
+                ReadNativePose();
             }
-            camera.transform.position = Origin + Heading * HeadPosition * Plugin.Scale.Value;
-            camera.transform.rotation = Heading * HeadRotation;
+            else
+            {
+                camera.transform.position = Origin + Heading * HeadPosition * Plugin.Scale.Value;
+                camera.transform.rotation = Heading * HeadRotation;
+            }
             camera.stereoTargetEye = preview ? StereoTargetEyeMask.None : StereoTargetEyeMask.Both;
             camera.nearClipPlane = 0.05f * Plugin.Scale.Value;
             camera.cullingMask &= ~((1 << 30) | (1 << 31));
@@ -250,8 +289,8 @@ namespace PlanetbaseVR
                 .GetValue(CameraManager.getInstance()) as GameObject;
             if (sky != null)
             {
-                sky.transform.position = camera.transform.position;
-                sky.transform.rotation = camera.transform.rotation;
+                if (!nativePose)
+                    sky.transform.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);
                 ApplyTrackingScale(sky.GetComponent<Camera>());
             }
         }
@@ -309,8 +348,10 @@ namespace PlanetbaseVR
             if (Active)
             {
                 UiSurface.Destroy();
-                if (cameraState != null) cameraState.Restore();
-                if (skyState != null) skyState.Restore();
+                bool restorePose = !awaitingGameplayCamera && !CameraManager.getInstance().isCinematic()
+                    && state == GameManager.getInstance().getGameState();
+                if (cameraState != null) cameraState.Restore(restorePose);
+                if (skyState != null) skyState.Restore(restorePose);
                 Application.runInBackground = oldBackground;
                 QualitySettings.vSyncCount = oldVsync;
                 Application.targetFrameRate = oldTargetRate;
@@ -321,6 +362,7 @@ namespace PlanetbaseVR
             skyState = null;
             camera = null;
             state = null;
+            awaitingGameplayCamera = false;
             vignette = 0f;
             hadFocus = false;
             previousClick = false;
@@ -330,20 +372,26 @@ namespace PlanetbaseVR
         private sealed class CameraSnapshot
         {
             private readonly Camera camera;
-            private readonly Vector3 position;
-            private readonly Quaternion rotation;
+            private Vector3 position;
+            private Quaternion rotation;
             private readonly float near;
             private readonly int mask;
             private readonly StereoTargetEyeMask eye;
             internal CameraSnapshot(Camera value)
             {
-                camera = value; position = value.transform.position; rotation = value.transform.rotation;
+                camera = value;
+                SavePose();
                 near = value.nearClipPlane; mask = value.cullingMask; eye = value.stereoTargetEye;
             }
-            internal void Restore()
+            internal void SavePose()
+            {
+                position = camera.transform.position;
+                rotation = camera.transform.rotation;
+            }
+            internal void Restore(bool restorePose)
             {
                 if (camera == null) return;
-                camera.transform.position = position; camera.transform.rotation = rotation;
+                if (restorePose) camera.transform.SetPositionAndRotation(position, rotation);
                 camera.nearClipPlane = near; camera.cullingMask = mask; camera.stereoTargetEye = eye;
                 camera.ResetWorldToCameraMatrix();
                 camera.ResetStereoViewMatrices();

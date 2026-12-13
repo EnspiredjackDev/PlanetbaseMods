@@ -7,30 +7,31 @@ using UnityEngine;
 
 namespace PlanetbaseVR
 {
-    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.0")]
+    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.2")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
         internal static ConfigEntry<bool> Comfort;
         internal static ConfigEntry<float> Speed, Scale, PanelDistance, PanelWidth, ComfortAngle, AltitudeScale, MaxSpeed, WristWidth;
         internal static ConfigEntry<bool> StartEnabled, HeightSpeed, FlyWithController, WristAutoHide;
+        internal static readonly AcceptableValueRange<float> WristWidthRange = new AcceptableValueRange<float>(0.1f, 1.2f);
 
         private void Awake()
         {
             Log = Logger;
             StartEnabled = Config.Bind("VR", "StartEnabled", false,
                 "Start SteamVR automatically. Otherwise press F8 in the game to enter/leave VR.");
-            Comfort = Config.Bind("Comfort", "MovementVignette", true,
+            Comfort = Config.Bind("Comfort", "MovementVignette", false,
                 "Narrow the visible area during stick movement. Toggle with F9 or the VR settings panel.");
             ComfortAngle = Config.Bind("Comfort", "MovingFieldOfView", 60f,
                 new ConfigDescription("Visible angle during movement; does not change headset projection.",
                     new AcceptableValueRange<float>(35f, 100f)));
             Speed = Config.Bind("Flight", "Speed", 60f,
-                new ConfigDescription("Ground-level game units per real second. Right stick follows your looking direction.",
+                new ConfigDescription("Ground-level game units per real second.",
                     new AcceptableValueRange<float>(0.5f, 300f)));
             HeightSpeed = Config.Bind("Flight", "ScaleSpeedWithHeight", true,
                 "Increase flight speed as the viewpoint rises above terrain.");
-            FlyWithController = Config.Bind("Flight", "ControllerDirection", false,
+            FlyWithController = Config.Bind("Flight", "ControllerDirection", true,
                 "Fly relative to the right controller instead of your head. Toggle in VR settings or with F11. Tracking loss stops controller-directed flight.");
             AltitudeScale = Config.Bind("Flight", "HeightForDoubleSpeed", 30f,
                 new ConfigDescription("Height above terrain that doubles the ground-level speed.",
@@ -47,9 +48,9 @@ namespace PlanetbaseVR
             PanelWidth = Config.Bind("UI", "Width", 2.4f,
                 new ConfigDescription("Floating interface width in metres.",
                     new AcceptableValueRange<float>(1f, 5f)));
-            WristWidth = Config.Bind("UI", "WristWidth", 0.35f,
+            WristWidth = Config.Bind("UI", "WristWidth", 0.25f,
                 new ConfigDescription("Width in metres of the split HUD docked above the left controller.",
-                    new AcceptableValueRange<float>(0.25f, 1.2f)));
+                    WristWidthRange));
             WristAutoHide = Config.Bind("UI", "HideLoweredWrist", true,
                 "Hide the wrist dock when your left hand is lowered or outside your view. Raise it and look toward it to show it. Dialogs remain visible.");
             new Harmony("local.planetbase.vr").PatchAll(typeof(Plugin).Assembly);
@@ -69,10 +70,9 @@ namespace PlanetbaseVR
     {
         private static bool Prefix(CameraManager __instance)
         {
-            return !VrSession.Active || __instance.isCinematic()
-                || !(GameManager.getInstance().getGameState() is GameStateGame);
+            return !VrSession.OwnsGameplayCamera(__instance);
         }
-        private static void Postfix() { VrSession.ApplyCamera(); }
+        private static void Postfix(CameraManager __instance) { VrSession.AfterCameraUpdate(__instance); }
     }
 
     [HarmonyPatch(typeof(CameraManager), "fixedUpdate")]
@@ -80,8 +80,7 @@ namespace PlanetbaseVR
     {
         private static bool Prefix(CameraManager __instance)
         {
-            return !VrSession.Active || __instance.isCinematic()
-                || !(GameManager.getInstance().getGameState() is GameStateGame);
+            return !VrSession.OwnsGameplayCamera(__instance);
         }
     }
 

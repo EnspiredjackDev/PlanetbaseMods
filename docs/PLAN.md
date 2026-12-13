@@ -5,6 +5,27 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## VR colony camera handoff (December 12, 2026)
+
+Installed Planetbase VR 0.4.2. VR now takes its starting position and yaw
+from the native camera after loading or the landing-camera transition,
+rather than holding onto the title or loading camera pose. A disposable
+desktop VR preview verified the native camera offset from the landed ship
+and the heading toward it with the Esc skip. A copied first-planet colony
+also started at its saved camera position and yaw. Player files matched
+their backup, the diagnostic was removed, and a regular Steam launch
+reached the title with only the playable plugins. The full unskipped
+landing and a physical headset were not tested.
+
+## VR flight and wrist defaults (December 12, 2026)
+
+Planetbase VR 0.4.1 defaults to Comfort Mask off, right-controller-directed flight,
+and a 0.25 m wrist HUD. The wrist slider and config both allow 0.10-1.20 m.
+The wrist toggle and settings both use the name **Comfort Mask**.
+Existing saved preferences are preserved. The VR plugin and its diagnostic
+compiled under Proton. Planetbase was already running, so the new build
+was not installed or tested in-game.
+
 ## Reactor art and colony banner (December 12, 2026)
 
 Installed Tweaks 1.12.4. The reactor now has a panelled vessel, finned

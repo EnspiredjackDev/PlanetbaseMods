@@ -276,9 +276,10 @@ namespace PlanetbaseVR
                     ? "Moving menu — left stick: closer / farther — release to drop"
                     : "MOVE MENU — point here and hold right trigger");
             if (GUI.Button(new Rect(x, y, 110, 36), "VR settings")) VrSession.ShowSettings = !VrSession.ShowSettings;
-            if (GUI.Button(new Rect(x + 115, y, 115, 36), Plugin.Comfort.Value ? "Cone: ON" : "Cone: OFF"))
+            if (GUI.Button(new Rect(x + 115, y, 145, 36),
+                Plugin.Comfort.Value ? "Comfort Mask: ON" : "Comfort Mask: OFF"))
                 Plugin.Comfort.Value = !Plugin.Comfort.Value;
-            if (GUI.Button(new Rect(x + 235, y, 110, 36), "Keyboard")) KeyboardVisible = !KeyboardVisible;
+            if (GUI.Button(new Rect(x + 265, y, 80, 36), "Keyboard")) KeyboardVisible = !KeyboardVisible;
             if (GUI.Button(new Rect(x + 350, y, 110, 36), FloatingPanel ? "Back to wrist" : "Hide HUD"))
             {
                 if (!FloatingPanel) Visible = false;
@@ -311,7 +312,7 @@ namespace PlanetbaseVR
                 Rect box = new Rect(x, y + 90f, 575, 290);
                 GUI.Box(box, "Planetbase VR");
                 Plugin.Comfort.Value = GUI.Toggle(new Rect(x + 20, y + 120, 500, 26), Plugin.Comfort.Value,
-                    "Narrow view while moving (comfort vignette)");
+                    "Comfort Mask: narrow your view while moving");
                 GUI.Label(new Rect(x + 20, y + 155, 220, 25), "Ground speed: " + Plugin.Speed.Value.ToString("0.0"));
                 Plugin.Speed.Value = GUI.HorizontalSlider(new Rect(x + 250, y + 163, 280, 22), Plugin.Speed.Value, 0.5f, 300f);
                 GUI.Label(new Rect(x + 20, y + 190, 220, 25), "Moving visible angle: " + Plugin.ComfortAngle.Value.ToString("0"));
@@ -322,10 +323,10 @@ namespace PlanetbaseVR
                     Plugin.FlyWithController.Value = !Plugin.FlyWithController.Value;
                 GUI.Label(new Rect(x + 20, y + 265, 220, 25), "Wrist size: " + Plugin.WristWidth.Value.ToString("0.00") + " m");
                 Plugin.WristWidth.Value = GUI.HorizontalSlider(new Rect(x + 250, y + 273, 280, 22),
-                    Plugin.WristWidth.Value, 0.25f, 1.2f);
+                    Plugin.WristWidth.Value, Plugin.WristWidthRange.MinValue, Plugin.WristWidthRange.MaxValue);
                 Plugin.WristAutoHide.Value = GUI.Toggle(new Rect(x + 20, y + 300, 530, 26),
                     Plugin.WristAutoHide.Value, "Hide HUD when wrist is lowered");
-                GUI.Label(new Rect(x + 20, y + 340, 530, 25), "F9 / left trigger: cone   Right stick: fly (faster with height)");
+                GUI.Label(new Rect(x + 20, y + 340, 530, 25), "F9 / left trigger: toggle Comfort Mask   Right stick: fly");
             }
             if (KeyboardVisible) DrawKeyboard(x, y + (VrSession.ShowSettings ? 390f : 50f));
             GUI.matrix = oldMatrix;

@@ -44,7 +44,7 @@ VR should activate at the title screen. Use this launcher for headset play, not 
 
 ### First flight
 
-Keep the game window focused so menus receive clicks. Use the **right stick** to fly. Raise your **left hand** to chest height and look at it. Point the right laser at a button and squeeze the **right trigger**. Press **right A** for a larger panel or **F10** if a menu is out of reach. **F8** returns to desktop play.
+Keep the game window focused so menus receive clicks. VR flight starts from the game's regular camera position after loading or landing. Use the **right stick** to fly. Raise your **left hand** to chest height and look at it. Point the right laser at a button and squeeze the **right trigger**. Press **right A** for a larger panel or **F10** if a menu is out of reach. **F8** returns to desktop play.
 
 ## Update or uninstall
 
@@ -71,7 +71,7 @@ You can edit bindings in SteamVR.
 
 | Control | Action |
 | --- | --- |
-| Right stick | Fly forward/backward and sideways relative to where you look |
+| Right stick | Fly forward/backward and sideways relative to the right controller by default |
 | Left stick, laser away from UI | Up/down; left/right gives 30-degree snap turns |
 | Left stick, laser on UI / dialog open | Scroll the native interface |
 | Left stick up/down, placing a building | Select a larger/smaller building size |
@@ -80,13 +80,13 @@ You can edit bindings in SteamVR.
 | Right trigger | Laser left-click, including hold/drag |
 | Right grip | Right-click / cancel (Index: right B) |
 | Right A | Open/close a larger fallback UI panel; restore hidden HUD |
-| Left trigger | Toggle movement comfort mask ("cone") |
+| Left trigger | Toggle Comfort Mask |
 | Left grip | Recenter the interface (Index: left B) |
 | Right B | Escape / menu (Index: left A) |
 | Left stick click | Space |
 | Right stick click | Show/hide experimental keyboard |
 | F8 | Enter/leave VR |
-| F9 | Toggle movement comfort mask |
+| F9 | Toggle Comfort Mask |
 | F10 | Recenter the interface |
 | F11 | Switch flight direction between head and right controller |
 
@@ -116,19 +116,22 @@ raise the wrist, and click **Connect buildings** below the wrist controls.
 
 The dock hides when your left hand is lowered or behind your view. Raise it
 near chest height and look toward it to bring it back. In VR settings, you
-can resize the wrist HUD or turn off **Hide HUD when wrist is lowered**.
+can resize the wrist HUD from **0.10 m to 1.20 m** (default **0.25 m**) or turn
+off **Hide HUD when wrist is lowered**.
 
 Native text input, every menu dialog and individual controller bindings
 still need headset testing.
 
 ## Comfort and flight settings
 
-The comfort mask narrows your field of view while you move. It's on by
-default; toggle it with **F9**, **left trigger** or **Cone: ON/OFF** on the wrist.
+The **Comfort Mask** narrows your field of view while you move. It's off by
+default; toggle it with **F9**, **left trigger** or **Comfort Mask: ON/OFF** on
+the wrist.
 
 Flight gets faster as you climb. Adjust speed in VR settings. You steer
-by looking where you want to go by default; press **F11** or change
-**Flight direction** to steer with the right controller instead.
+with the right controller by default; press **F11** or change
+**Flight direction** to steer with your head instead. Updates keep your saved
+VR preferences; you can change them in **VR settings**.
 
 <details>
 <summary>Developer notes and testing limits</summary>

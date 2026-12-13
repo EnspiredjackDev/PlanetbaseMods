@@ -71,7 +71,14 @@ position and recentering. Construction checks now grow/shrink the real solar
 panel preview through native Zoom input, verify minimum/maximum sizes, and
 activate the wrist plus button using window mouse events. The preview must
 remain unplaced during that UI click; only the later injected world-trigger
-release can place it. The local requested wrist width is checked at 0.35 m.
+release can place it. The diagnostic checks that the wrist HUD matches the
+configured width, including when running with a custom slider setting.
+
+Version 0.4.2 enters a new colony from an active VR preview and checks the
+starting position and heading against the native landing-camera placement.
+To check loading instead, place a **copy** of a first-planet colony save
+named `camera-load.sav` in the scratch directory before launch. This phase
+checks the VR start against the native deserialized camera position and yaw.
 
 For script checks use:
 
