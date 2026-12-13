@@ -85,7 +85,7 @@ namespace PlanetbaseTweaks
                 Fitness, "MultiDome", "morale");
             Add(items, Shadows, "Distant Shadows", ResourceList.StaticIcons.Stats,
                 "Large colonies may run more smoothly when zoomed out. Shadows from distant dome lights, equipment, crates and indoor characters fade with distance and return when you zoom in. Lighting, simulation and saved colonies are unchanged.\n\n"
-                + "To restore the original shadows, close the game, set OptimizeDistantShadows to false in the Planetbase Tweaks BepInEx configuration, and restart.");
+                + "On Ultra, drag Shadow Distance in Settings left for performance or right for more detail. The default is 90. Move it all the way right to restore original shadows. Lower quality levels gray out the slider.");
 
             home.addLink(Index);
             Link(items, "OxygenGenerator", Oxygen);

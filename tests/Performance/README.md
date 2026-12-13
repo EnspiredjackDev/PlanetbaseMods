@@ -7,7 +7,8 @@ autosaves, returns to the title and quits. Keep it out of a playable install.
 1. With the game closed, copy a large desert colony to `bench.sav` in a fresh
    scratch directory outside player data. Use a wide saved view with powered
    domes near the camera, between 65 and 90 units away, and beyond 100 units.
-   The checks expect the high quality setting with point shadows enabled.
+   The checks expect Ultra quality with point shadows enabled and
+   `ShadowDistance = 90`.
 2. Run `python3 tests/Performance/build_runtime.py`. Place only
    `build/tests/PerformanceRuntimeChecks.dll` and `PerformanceRuntimeChecks.path`
    in `BepInEx/plugins`. The path file contains the absolute Windows path

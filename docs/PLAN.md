@@ -5,6 +5,21 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Shadow Distance slider (December 13, 2026)
+
+Installed 1.12.7. Both settings menus share a 30–180 slider with a default
+of 90 and an Original endpoint. Below Ultra the slider is disabled and
+the main light's original layer distances are restored.
+
+In a disposable paused colony, verified sun and dome shadows at 30, 180,
+Original and 90, then High and back to Ultra. The disabled change was
+ignored. Inspected the 4K pause menu captures (`build/evidence/ShadowDistance/`).
+The diagnostic drove the setting directly, not mouse drags; the title menu
+and non-default persistence across restart were not tested. A native crash
+occurred on automated exit after all checks passed. Player files matched
+the backup. Removed the probe and confirmed normal Steam startup to title
+with Tweaks and VR.
+
 ## Server Rack detail pass (December 13, 2026)
 
 Installed Tweaks 1.12.6. The five-tray rack now uses one cached mesh and

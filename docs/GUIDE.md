@@ -20,19 +20,18 @@ Changes use the same settings as the main menu and apply across colonies.
 **SFX Volume** adjusts sounds already playing, including looping machinery,
 without restarting them or changing music volume.
 
-**Ultra graphics only:** This speedup reduces shadow rendering in large
-colonies. It won't improve performance on settings that already disable
-shadows. The optimization is on by default. As you zoom out,
+**Settings → Shadow Distance** is available from the main menu and while
+paused. It is grayed out below **Ultra** and remembers your choice. Drag left
+for better performance in large colonies or right for more detail. The range
+is 30–180 world units, with the previous cutoff of **90** as the default.
+Move all the way right to **Original** to remove the mod's limits.
+
+As you zoom out,
 shadows from distant dome lights fade away. Crates, props, indoor characters
 and equipment also stop casting shadows from the main light at long range.
 The lights stay on, objects keep their usual draw distances, and full shadow
 detail returns as you move closer, even while paused. This leaves simulation
 speed, gameplay and saves unchanged.
-
-To keep the original shadows, close Planetbase, set
-`OptimizeDistantShadows = false` in the game folder's
-`BepInEx/config/local.planetbase.tweaks.cfg`, then relaunch. The file appears
-after the first launch with the mod installed.
 
 ## Twin Airlock
 

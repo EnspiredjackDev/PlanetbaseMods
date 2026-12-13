@@ -49,7 +49,7 @@ Start Planetbase normally through Steam. In a colony, open **Help → Planetbase
 | [Send ships to trade](docs/GUIDE.md#trading-fleet) | Buy Orbital Shipbuilding and Solid Propellant, then choose your cargo, commission and return goods. |
 | [Keep the lights on overnight](docs/GUIDE.md#nuclear-power) | Buy Nuclear Fission, put Driller bots to work mining uranium and supply cooling water for 100 kW per plant. |
 
-You can also **press Esc to skip the landing**, change settings without leaving a colony and see [countdowns for detected hazards](docs/GUIDE.md#telescope-warnings). [Distant shadow optimizations](docs/GUIDE.md#everyday-controls-and-performance) improve rendering on **Ultra** and can be switched off.
+You can also **press Esc to skip the landing**, change settings without leaving a colony and see [countdowns for detected hazards](docs/GUIDE.md#telescope-warnings). On **Ultra**, adjust [Shadow Distance](docs/GUIDE.md#everyday-controls-and-performance) in Settings to balance detail and performance.
 
 ## Planetbase VR · experimental
 

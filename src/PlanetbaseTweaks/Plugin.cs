@@ -7,14 +7,13 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.12.6")]
+    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.12.7")]
     public sealed class Tweaks : BaseUnityPlugin
     {
         private void Awake()
         {
             IntroSkip.Log = Logger;
-            DistantShadows.Enabled = Config.Bind("Performance", "OptimizeDistantShadows", true,
-                "Fade distant dome shadows and shorten small-object shadows. Restart Planetbase after changing this.").Value;
+            DistantShadows.Configure(Config);
             PauseSettings.PrepareScreens();
             new Harmony("local.planetbase.tweaks").PatchAll(typeof(Tweaks).Assembly);
             Logger.LogInfo("Distant shadow optimization enabled: " + DistantShadows.Enabled);
