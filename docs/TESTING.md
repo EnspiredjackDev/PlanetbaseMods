@@ -1,13 +1,7 @@
 # Testing Planetbase Tweaks
 
-Baseline: Planetbase 1.4.2, Proton 11.0, BepInEx 5.4.23.6 Windows x86.
-Reinforced robotics was verified November 19, 2026, with plugin 1.4.0;
-Datacenter Factory-style cross placement is covered by the November 20
-checks for plugin 1.4.3; earlier grid/clearance checks used 1.4.1/1.4.2.
-
-Read [AGENTS.md](../AGENTS.md) for current paths, install ownership, and
-feature constraints. Record each run's results and limits in
-[PLAN.md](PLAN.md). This file is the reusable procedure; historical success
+Read [AGENTS.md](../AGENTS.md) for install ownership and feature constraints.
+Record each run's results and limits in [PLAN.md](PLAN.md); historical success
 does not mean a later change has been tested.
 
 ## Choose the checks that match the change
@@ -15,7 +9,7 @@ does not mean a later change has been tested.
 | Change | Checks |
 | --- | --- |
 | Documentation only | Check local links and instructions. No build or game launch. |
-| Build/install scripts or entry points | Shell syntax, five isolated script checks, and real Proton compilation where relevant. Use temporary fixtures for destructive script scenarios. |
+| Build/install scripts or entry points | Shell syntax, isolated script checks, and real Proton compilation where relevant. Use temporary fixtures for destructive script scenarios. |
 | Runtime C# | Real Proton compilation plus the relevant gameplay checks below. |
 | HUD | Exercise its visibility and timing states; capture the actual rendered game. |
 | Help or feature windows | Check links, contextual help, status text and layout using the [help diagnostic](../tests/Help/README.md). |
@@ -24,7 +18,7 @@ does not mean a later change has been tested.
 From the workspace:
 
 ```bash
-for script in build.sh install.sh uninstall.sh scripts/*.sh; do
+for script in build.sh install.sh uninstall.sh update.sh scripts/*.sh; do
     bash -n "$script"
 done
 python3 -m unittest discover -s tests -v
@@ -36,6 +30,22 @@ script behavior without touching the real game, prefix, or network.
 `./build.sh` uses the real Proton compiler but does not install anything.
 Once appropriate checks pass, repeat them only for a new change or an
 unresolved failure.
+
+## Locate the game and player files
+
+The Linux scripts discover Steam, the game (app ID `403190`), Proton 11.0,
+and the compatibility directory. Check the selected library rather than
+assuming every directory is under the Steam client. The diagnostic build
+examples below default to a Debian Steam layout relative to the current
+home; set `STEAM_DIR`, `PLANETBASE_DIR`, `PROTON_DIR`, or `COMPAT_DIR`
+as needed for other layouts.
+
+| What | Relative location |
+| --- | --- |
+| Windows prefix | `pfx` inside the compatibility directory (`steamapps/compatdata/403190`) |
+| Player data | `drive_c/users/steamuser/Documents/Planetbase` inside the prefix |
+| Game log | `drive_c/users/steamuser/AppData/LocalLow/Madruga Works/Planetbase/Player.log` inside the prefix |
+| Loader log | `BepInEx/LogOutput.log` inside the game directory |
 
 ## Protect the current session and player data
 
@@ -52,7 +62,7 @@ unresolved failure.
 2. With the game closed, create a uniquely named scratch directory outside
    the runtime source tree. Back up the entire player `Planetbase` directory,
    including `Saves`, `Settings`, and `Profile`, and record hashes of its
-   files. The exact prefix path is in [AGENTS.md](../AGENTS.md).
+   files. Use the player-data location above.
 3. Use a disposable colony. Load copies of existing saves from scratch when
    checking compatibility. Give test saves an explicit absolute scratch
    path, such as `Z:\tmp\<unique-test-directory>\countdown.sav`; do not use
@@ -71,9 +81,8 @@ installer's “Close Planetbase” result.
 
 ## Build an optional diagnostic plugin
 
-The retained reinforced robotics harness is described below. The five
-Python tests are script tests. For other features, put reusable automation
-source under `tests/<Feature>/`, or use a clearly temporary scratch source.
+The retained reinforced robotics harness is described below. Put reusable
+runtime automation under `tests/<Feature>/`, or use a temporary scratch source.
 Keep every diagnostic `.cs` file outside `src/PlanetbaseTweaks/`, where all
 C# files are automatically included in the playable plugin.
 
@@ -95,7 +104,7 @@ import sys
 
 source = Path(sys.argv[1]).resolve(strict=True)
 output = Path(sys.argv[2]).resolve()
-steam = Path(os.environ.get("STEAM_DIR", "/home/jack/.steam/debian-installation"))
+steam = Path(os.environ.get("STEAM_DIR", Path.home() / ".steam/debian-installation"))
 game = Path(os.environ.get("PLANETBASE_DIR", steam / "steamapps/common/Planetbase"))
 proton = Path(os.environ.get("PROTON_DIR", steam / "steamapps/common/Proton 11.0"))
 compat = Path(os.environ.get("COMPAT_DIR", steam / "steamapps/compatdata/403190"))
@@ -345,22 +354,24 @@ the presence of this harness does not establish that a check has run.
 
 ## Screenshots and logs
 
-Launch through Steam so the user's existing options apply:
+Launch through Steam so the existing options apply:
 
 ```bash
-/home/jack/.steam/debian-installation/steam.sh -applaunch 403190
+steam -applaunch 403190
 ```
 
-Keep `WINEDLLOVERRIDES="mscoree,mshtml=" PROTON_USE_WINED3D=1 %command%`
-and the per-game `winhttp` registry override as documented in `AGENTS.md`.
-Do not change graphics, loader architecture, or Proton as a routine test fix.
+If the Steam command is not on `PATH`, launch from the Steam library.
+Preserve the configured launch options and the installer's per-game `winhttp`
+override. One tested Linux setup used
+`WINEDLLOVERRIDES="mscoree,mshtml=" PROTON_USE_WINED3D=1 %command%`;
+do not apply it over an existing working configuration.
 
 Check `BepInEx/LogOutput.log` for plugin count/version and patch errors, then
 the prefix's `Player.log` for game states and runtime errors. A plugin load
 or `GameStateTitle` establishes startup only. Save copies of the logs before
 each restart so earlier assertions remain reviewable.
 
-Game-generated capture worked on November 19:
+Capture from inside the game at the end of a rendered frame:
 
 ```csharp
 yield return new WaitForEndOfFrame();
@@ -369,11 +380,9 @@ ScreenCapture.CaptureScreenshot(scratchWindowsPath);
 
 Reference `UnityEngine.ScreenCaptureModule.dll` when compiling a harness
 using this API. Capture is asynchronous: let subsequent frames run and
-check the file before exiting. The successful 3840x2160 countdown capture
-included the HUD. Earlier fullscreen captures had been black, so do not
-assume that limitation still applies without trying a game-generated capture.
-Verify what an image actually shows; a black image or a capture of another
-active application is not gameplay evidence.
+check the file before exiting. If desktop captures are black, try a
+game-generated capture. Verify that the image shows the intended game state
+and HUD before treating it as evidence.
 
 ## Finish with a playable installation
 

@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-steam = Path(os.environ.get("STEAM_DIR", "/home/jack/.steam/debian-installation"))
+steam = Path(os.environ.get("STEAM_DIR", Path.home() / ".steam/debian-installation"))
 game = Path(os.environ.get("PLANETBASE_DIR", steam / "steamapps/common/Planetbase"))
 proton = Path(os.environ.get("PROTON_DIR", steam / "steamapps/common/Proton 11.0"))
 compat = Path(os.environ.get("COMPAT_DIR", steam / "steamapps/compatdata/403190"))

@@ -83,9 +83,7 @@ planetbaseMods/
 │   └── il/                          # generated local reference; ignored
 │       └── Assembly-CSharp.il
 └── build/                           # generated artifacts; ignored
-    ├── PlanetbaseTweaks.dll
-    └── legacy/
-        └── PlanetbaseModProof.dll   # obsolete proof; never install
+    └── PlanetbaseTweaks.dll
 ```
 
 ## Adding another feature
@@ -143,18 +141,3 @@ diagnostic belongs under `tests/VR/`.
 - **Scratch work:** use a task-specific temporary directory for experiments,
   copied saves, or one-off dumps. Keep reproducible tools in `scripts/` and
   useful test harness source in `tests/`; avoid cluttering the root.
-
-## Migration notes
-
-The November 19, 2026 reorganization split `PlanetbaseTweaks.cs` into the plugin
-entry point and IntroSkip feature. It split `Datacenter.cs` into type
-definitions, registration/model/progress patches, and mining behavior. Class
-names, namespaces, patch targets, and gameplay code were preserved.
-
-The old root `PLAN.md` is now `docs/PLAN.md`; the old `out` disassembly is
-`reference/il/Assembly-CSharp.il`. The empty `test/` directory became `tests/`.
-The player commands remain `./build.sh`, `./install.sh`, and `./uninstall.sh`.
-`./update.sh` and `update.cmd` additionally pull the branch's upstream and
-install the current revision. Successful updates add `source_revision` to the
-normal install record; the DLL hash must also match before a rebuild is skipped.
-The normal installer rewrites this record, so a later update synchronizes it again.

@@ -943,10 +943,9 @@ diagnostic and confirmed normal Steam startup reached the title.
    manifest targets take priority over leftover conventional-folder copies.
    Missing libraries/drives are skipped, and a real `Planetbase.exe` is required.
    Multiple valid installations produce a list and require an explicit choice.
-3. Linux no longer defaults to Jack's home directory. It checks the current
-   user's standard, Debian and Flatpak Steam roots, deduplicates symlinked game
-   paths, and searches discovered libraries for Proton 11.0 and an existing
-   game prefix. Explicit environment/path overrides remain available.
+3. Linux checks the current user's standard, Debian and Flatpak Steam roots,
+   deduplicates symlinked game paths, and searches libraries for Proton 11.0
+   and an existing game prefix. Explicit environment/path overrides remain available.
    Updaters pass the chosen location to the freshly pulled installer.
 4. Validation: shell syntax checks and all 38 Python integration tests passed,
    including the PowerShell fixture suite's 33 cases. New checks cover
