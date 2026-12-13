@@ -93,7 +93,10 @@ You can edit bindings in SteamVR.
 ## Wrist controls and building
 
 Status, resources, build buttons and notifications appear above your left
-hand. Dialogs and the title screen use a larger floating menu. Press
+hand. Dialogs and the title screen use a larger floating menu. The colony
+loading screen stays in front of you, even with the HUD hidden. When the
+large continue prompt appears, squeeze the **right trigger**; no aiming
+is needed. A mouse click or key still works. Press
 **right A** to open that menu if you can't reach an interface on the wrist,
 including one added by another mod.
 

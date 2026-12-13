@@ -18,6 +18,8 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
     internal static bool InjectWorld, InjectLeft, InjectRight, TooltipFixture;
     internal static Ray WorldRay;
     internal static bool Claimed, Finished, ColonyRequested, Running, EscDown, EscUp;
+    internal static bool ContinueWithoutFocus;
+    private static bool continueVerified;
     internal static string Scratch;
     internal static bool LoadingFixture;
     internal static Vector3? SavedCameraPosition;
@@ -221,6 +223,52 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
         LoadingFixture = File.Exists(fixture);
         if (LoadingFixture) GameManager.getInstance().setGameStateGameLoad(fixture, 0, null);
         else GameManager.getInstance().setGameStateGameNew(711944, 0, false, null);
+        Set(Ui, "Visible", false);
+        var manager = GameManager.getInstance();
+        var state = AccessTools.Field(typeof(GameManager), "mState");
+        float deadline = Time.realtimeSinceStartup + 60f;
+        while ((GameManager.State)state.GetValue(manager) != GameManager.State.Waiting
+            && Time.realtimeSinceStartup < deadline)
+            yield return null;
+        Check((GameManager.State)state.GetValue(manager) == GameManager.State.Waiting,
+            "colony reaches the native wait-for-input state");
+        Vector3 head = new Vector3(0.3f, 0.15f, 0.1f);
+        Quaternion look = Quaternion.Euler(12f, 30f, 0f);
+        Set(Session, "HeadPosition", head);
+        Set(Session, "HeadRotation", look);
+        Call(Ui, "UpdatePose");
+        panel = GameObject.Find("Floating native interface");
+        Check((bool)Get(Ui, "FloatingPanel") && panel != null && !(bool)Get(Ui, "Visible"),
+            "loading shows a floating panel even with the HUD hidden");
+        Check(Vector3.Angle(panel.transform.localPosition - head, look * Vector3.forward) < 0.1f
+            && Quaternion.Angle(panel.transform.localRotation, look) < 0.1f,
+            "loading panel stays centered on the view after turning the head");
+        Set(Session, "HeadPosition", Vector3.zero);
+        Set(Session, "HeadRotation", Quaternion.identity);
+        // The panel renders the capture from the preceding GUI pass.
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        CaptureTexture("continue-ui.png");
+        ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "continue-preview.png"));
+        yield return null;
+        if (Application.isFocused)
+        {
+            Vector2 offPrompt = new Vector2(0.1f, 0.1f);
+            Call(desktop, "Update", offPrompt, true, false, false, 0f);
+            yield return null;
+            Call(desktop, "Update", offPrompt, true, true, false, 0f);
+            for (int i = 0; i < 3; i++) yield return null;
+            Call(desktop, "Update", offPrompt, true, false, false, 0f);
+        }
+        else
+        {
+            Info("LIMIT native continue click: window is not focused");
+            ContinueWithoutFocus = true;
+        }
+        deadline = Time.realtimeSinceStartup + 5f;
+        while (!Running && Time.realtimeSinceStartup < deadline) yield return null;
+        Check(Running, "the vanilla continue gate starts the colony without aiming at the prompt");
+        continueVerified = true;
     }
 
     internal static void Colony(GameStateGame game)
@@ -232,6 +280,10 @@ public sealed class VrRuntimeChecks : BaseUnityPlugin
 
     private static IEnumerator ColonyChecks(GameStateGame game)
     {
+        while (!continueVerified) yield return null;
+        Call(Ui, "UpdatePose");
+        Check(!(bool)Get(Ui, "LoadingScreen") && !(bool)Get(Ui, "FloatingPanel")
+            && !(bool)Get(Ui, "Visible"), "the loading panel clears without changing HUD visibility");
         float deadline = Time.realtimeSinceStartup + 90f;
         var manager = CameraManager.getInstance();
         while ((manager.isCinematic() || manager.isTransitioning()
@@ -618,9 +670,7 @@ internal static class VrCheckLoading
 {
     private static void Postfix(ref bool __result)
     {
-        if (VrRuntimeChecks.ColonyRequested && !VrRuntimeChecks.Finished
-            && GameManager.getInstance().getGameState() is GameStateGame
-            && AccessTools.Field(typeof(GameManager), "mState").GetValue(GameManager.getInstance()).ToString() == "Waiting")
+        if (VrRuntimeChecks.ContinueWithoutFocus && !VrRuntimeChecks.Running && !VrRuntimeChecks.Finished)
             __result = true;
     }
 }

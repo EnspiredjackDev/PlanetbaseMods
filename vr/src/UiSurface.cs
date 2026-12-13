@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using HarmonyLib;
 using Planetbase;
 using UnityEngine;
@@ -12,6 +13,16 @@ namespace PlanetbaseVR
         internal static bool KeyboardVisible;
         internal static bool FullPanel;
         internal static bool FloatingPanel { get; private set; }
+        internal static bool LoadingScreen
+        {
+            get
+            {
+                var manager = GameManager.getInstance();
+                var game = manager.getGameState();
+                return game is GameStateGame && game.shouldShowLoadingScreen()
+                    && (GameManager.State)ManagerState.GetValue(manager) != GameManager.State.Updating;
+            }
+        }
         internal static bool UiGesture;
         internal static Vector3 PanelPosition { get { return panelLocal; } }
         internal static Quaternion PanelRotation { get { return panelRotation; } }
@@ -55,6 +66,8 @@ namespace PlanetbaseVR
         private static RenderTexture previousTarget;
         private static Vector2 previousMouse;
         private static bool mouseRedirected;
+        private static GUIStyle continueStyle, triggerStyle;
+        private static readonly FieldInfo ManagerState = AccessTools.Field(typeof(GameManager), "mState");
         private static readonly string[] keyRows = { "1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm" };
 
         internal static void Create()
@@ -156,12 +169,15 @@ namespace PlanetbaseVR
             width = Plugin.PanelWidth.Value;
             height = width * lastHeight / lastWidth;
             var game = GameManager.getInstance().getGameState() as GameStateGame;
-            bool floating = Visible && (game == null || WristHud.HasDialog(game) || FullPanel ||
-                VrSession.ShowSettings || KeyboardVisible);
-            if (floating && !FloatingPanel && !customPanelPose) Recenter();
+            bool loading = LoadingScreen;
+            bool floating = loading || (Visible && (game == null || WristHud.HasDialog(game) || FullPanel ||
+                VrSession.ShowSettings || KeyboardVisible));
+            if (floating && !loading && !FloatingPanel && !customPanelPose) Recenter();
             FloatingPanel = floating;
-            panel.transform.localPosition = panelLocal;
-            panel.transform.localRotation = panelRotation;
+            panel.transform.localPosition = loading
+                ? VrSession.HeadPosition + VrSession.HeadRotation * Vector3.forward * Plugin.PanelDistance.Value
+                : panelLocal;
+            panel.transform.localRotation = loading ? VrSession.HeadRotation : panelRotation;
             panel.transform.localScale = new Vector3(width, height, 1f);
             panel.SetActive(floating);
             WristHud.UpdatePose(Visible && !floating);
@@ -180,11 +196,10 @@ namespace PlanetbaseVR
         internal static bool Hit(Ray ray, out Vector2 uv, out float distance)
         {
             uv = Vector2.zero; distance = 0f;
-            if (!Visible) return false;
             if (FloatingPanel)
                 return panel != null && VrMath.PanelHit(ray, panel.transform.worldToLocalMatrix,
                     1f, 1f, out uv, out distance);
-            return WristHud.Hit(ray, out uv, out distance);
+            return Visible && WristHud.Hit(ray, out uv, out distance);
         }
 
         internal static void SetLaser(Ray ray, bool valid, float distance, bool onPanel)
@@ -264,6 +279,13 @@ namespace PlanetbaseVR
                     GUI.Box(new Rect(10, Screen.height - 100, Screen.width - 20, 80), VrSession.Status);
                 return;
             }
+            if (LoadingScreen)
+            {
+                if (Event.current.type == EventType.Repaint
+                    && (GameManager.State)ManagerState.GetValue(GameManager.getInstance()) == GameManager.State.Waiting)
+                    DrawContinuePrompt();
+                return;
+            }
             // All controls are captured with the existing game's GUI and receive
             // the same genuine pointer events as vanilla buttons and sliders.
             Matrix4x4 oldMatrix = GUI.matrix;
@@ -332,6 +354,36 @@ namespace PlanetbaseVR
             GUI.matrix = oldMatrix;
         }
 
+        private static void DrawContinuePrompt()
+        {
+            if (continueStyle == null)
+            {
+                continueStyle = new GUIStyle(GUI.skin.label)
+                {
+                    alignment = TextAnchor.MiddleCenter,
+                    font = StringList.getFontTitles(),
+                    wordWrap = true
+                };
+                continueStyle.normal.textColor = Color.white;
+                triggerStyle = new GUIStyle(continueStyle) { font = GUI.skin.label.font };
+            }
+            float scale = Screen.height / 900f;
+            float width = Mathf.Min(Screen.width * 0.9f, 680f * scale);
+            float x = (Screen.width - width) * 0.5f;
+            float y = Screen.height * 0.5f - 75f * scale;
+            Color oldColor = GUI.color;
+            GUI.color = new Color(0f, 0f, 0f, 0.92f);
+            GUI.DrawTexture(new Rect(x, y, width, 150f * scale), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            continueStyle.fontSize = Mathf.Max(1, Mathf.RoundToInt(40f * scale));
+            triggerStyle.fontSize = Mathf.Max(1, Mathf.RoundToInt(24f * scale));
+            GUI.Label(new Rect(x, y + 10f * scale, width, 84f * scale),
+                StringList.get("press_any_key"), continueStyle);
+            GUI.Label(new Rect(x, y + 94f * scale, width, 46f * scale),
+                "Squeeze the right trigger to continue", triggerStyle);
+            GUI.color = oldColor;
+        }
+
         private static void DrawKeyboard(float x, float y)
         {
             GUI.Box(new Rect(x, y, 575, 230), "Keyboard");
@@ -362,6 +414,7 @@ namespace PlanetbaseVR
             if (Texture != null) { Texture.Release(); UnityEngine.Object.Destroy(Texture); }
             root = null; panel = null; Texture = null;
             panelMaterial = null; colourMaterial = null;
+            continueStyle = null; triggerStyle = null;
             KeyboardVisible = false;
             FloatingPanel = false;
             FullPanel = false;

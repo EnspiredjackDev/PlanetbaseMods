@@ -89,7 +89,7 @@ namespace PlanetbaseVR
                 if (PointerValid)
                     Pointer = new Ray(Origin + Heading * position * Plugin.Scale.Value, Heading * rotation * Vector3.forward);
                 UiSurface.UpdatePose();
-                bool movingPanel = !preview && PanelGrab.Process(Pointer, PointerValid,
+                bool movingPanel = !preview && PanelGrab.Process(Pointer, PointerValid && !UiSurface.LoadingScreen,
                     canInput && OpenVrBackend.Button("click", false), lift.y, Time.unscaledDeltaTime);
                 if (movingPanel) { move = Vector2.zero; lift = Vector2.zero; }
                 else

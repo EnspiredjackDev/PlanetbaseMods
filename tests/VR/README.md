@@ -80,6 +80,11 @@ To check loading instead, place a **copy** of a first-planet colony save
 named `camera-load.sav` in the scratch directory before launch. This phase
 checks the VR start against the native deserialized camera position and yaw.
 
+Version 0.4.3 also holds at the native continue gate to capture the prompt.
+It checks that the loading panel follows the view with the HUD hidden,
+then uses the mouse-event bridge to click outside the prompt when the
+window is focused. The panel must clear without unhiding the HUD.
+
 For script checks use:
 
 ```bash

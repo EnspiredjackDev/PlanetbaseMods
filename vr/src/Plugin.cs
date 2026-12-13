@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanetbaseVR
 {
-    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.2")]
+    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.3")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
