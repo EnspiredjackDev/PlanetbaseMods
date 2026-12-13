@@ -18,10 +18,11 @@ verification**, not a record of gameplay or visual testing.
 - Set commission from 0% to 50% in steps of 5. The description explains the
   lower sale chance at higher commission; the estimated per-unit chance
   updates with commission and fuel.
-- Optionally select one resource to buy, then reserve 0%, 50%, or 100% of
-  sale proceeds. **None** resets the purchase budget to zero.
+- Toggle any number of **Preferred returns**. Preferences weight the random
+  goods received; the ship may still bring back other goods or only coins.
 - **Dispatch** submits the order for loading. **Cancel loading** returns the
-  delivered goods. **Manifest** shows aboard cargo and the loading order;
+  newly delivered goods. **Manifest** shows aboard cargo and the loading order;
+  while docked, unload any stack or all stacks. Retained goods are resold.
   **Previous voyage result** shows the last report.
 - Drafts remain separate for each ship while the window is open. Returning
   to the fleet, paging, changing settings, or live status refresh preserves
@@ -36,9 +37,10 @@ world-selection exclusion, shortcut suppression, hidden UI, and cinematics.
 The menu patch adds to `mMenuAction` and selects that menu even when vanilla
 would leave it empty; it does not depend on `MerchantShip.canTrade()`.
 
-The complete item tree is built before native `init`/`getHeight`. Scalar and
-structural changes rebuild it during `update`, outside renderer enumeration,
-so the cached native height remains valid. Drafts, current pagination, and
+The complete item tree is built before native `init`/`getHeight`. Quantities
+and preferences update in place. Structural changes rebuild the window before
+rendering or on native update, never during row enumeration. Stock counts
+share one snapshot per refresh and are checked again on dispatch. Drafts, current pagination, and
 scroll positions survive those rebuilds. Ordinary status/stock refresh
 updates labels in place. Label text is measured using the native font and
 bounded to its column; shortened text remains available in the tooltip.
@@ -57,7 +59,7 @@ Use a disposable colony and the protection procedure in
    Select an owned ship with `canTrade == false`: its **Manage fleet** action
    should appear and open the correct ship, without the NPC trading window.
 3. Edit two different ships, select cargo on later pages, change fuel,
-   commission, target, and budget, then navigate back. Wait through live
+   commission and preferences, then navigate back. Wait through live
    stock/progress updates and resize the window; verify drafts and current
    pages remain intact. Scroll a long report and check refresh preserves it.
 4. Try the 30-unit limit, unavailable stock, all selector endpoints, and a
@@ -65,7 +67,8 @@ Use a disposable colony and the protection procedure in
    Exercise locked, occupied, disabled, and unpowered shipbuilding ports.
 5. Observe loading counts and powered assembly progress. Cancel material
    loading and voyage loading separately. Observe an away ship, orbit wait,
-   return, unloading, and the previous-result page.
+   return, selective unloading, and the previous-result page. Redispatch
+   with just fuel, save mid-load, reload and cancel: retained goods stay aboard.
 6. Close from every page with Escape, the title-bar cross, and **Close**.
    Verify no game menu opens from the same Escape release and no underlying
    world object is clicked. Reopen and check unsubmitted edits were discarded.

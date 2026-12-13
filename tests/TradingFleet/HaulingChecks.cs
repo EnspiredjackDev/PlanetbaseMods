@@ -313,7 +313,7 @@ public static class HaulingChecks
         Step("dispatching fixture fleet record " + Get(record, "Id"));
         var exports = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(Mod("TradeCargo")));
         exports.Add(Call(Mod("TradingFleet"), "Line", export, 1));
-        var error = Call(Mod("TradingFleet"), "Dispatch", record, exports, 1, 20, "", 0);
+        var error = Call(Mod("TradingFleet"), "Dispatch", record, exports, 1, 20, new List<string>());
         Require(error == null, "real Dispatch accepts one export plus one fuel: " + error);
         var native = Native(record);
         var reserved = Resources.Where(r => !r.isDestroyed() && r.getTraderId() == native.getId()).ToArray();

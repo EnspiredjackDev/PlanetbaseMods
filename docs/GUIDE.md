@@ -222,12 +222,20 @@ and partial production persist across saves.
    units**, **1–6 fuel**, and **0–50% selling commission**. Each fuel unit funds
    one colony day of trading. Higher commission earns more per sold unit but
    reduces the chance of selling it. Unsold cargo comes home.
-5. Choose a resource to buy with **0%, 50%, or 100%** of the proceeds, or return
-   only coins. Purchases cost the normal resource value plus 15% and share the
-   hold with unsold cargo. Unspent proceeds return as normal trade coins.
+5. Other colonies pay in coins, goods, or both. In **Preferred returns**, choose
+   which goods your trader should seek out. What they bring home depends on
+   what other colonies have to offer. Each imported
+   unit costs its normal value plus 15%, paid from the sale proceeds.
 6. Choose **Dispatch**. Colonists and carrier bots haul the requested goods and
    fuel to the ship. Loading can be cancelled; delivered goods are returned.
    The ship launches when loading finishes and the port is operational.
+7. On landing, coins are credited automatically. Open **Manifest / unload**
+   to unload a stack or **Unload all**. Everything left aboard counts toward
+   the 30-unit limit and is offered for sale on the next dispatch. You can
+   send it straight back with just fuel. Cancelling refunds only new deliveries.
+
+Voyages already ordered in older saves finish under their original buying
+terms. New dispatches use barter.
 
 | Fleet building | Metal | Bioplastic | Semiconductors | Power |
 | --- | ---: | ---: | ---: | ---: |

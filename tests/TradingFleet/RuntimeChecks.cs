@@ -576,7 +576,7 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         foreach (var type in new[] { ResourceTypeList.find<Metal>(), ResourceTypeList.find("SolidRocketFuel") })
             EnsureStock(ship, type, type is Metal ? 3 : 2);
         ApiSuccess(Call(Mod("TradingFleet"), "Dispatch", ship,
-            Exports(ResourceTypeList.find<Metal>(), 3), 2, 20, "", 0), "Dispatch");
+            Exports(ResourceTypeList.find<Metal>(), 3), 2, 20, new List<string>()), "Dispatch");
         Check(FleetPhase(ship) == "LoadingCargo", "dispatch starts physical cargo loading");
     }
     private static void EnsureStock(object ship, ResourceType type, int needed)
@@ -618,7 +618,10 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
             && !(bool)Call(Mod("TradingCargo"), "IsComplete", loading), "partial cargo remains loading");
         ApiSuccess(Call(Mod("TradingFleet"), "Cancel", loading), "Cancel voyage loading");
         Check(FleetPhase(loading) == "Docked", "cancelled voyage returns docked ship");
+        // Simulate a prior return of the same type as the incoming delivery.
+        ((IList)Field(loading, "Cargo")).Add(Call(Mod("TradingFleet"), "Line", ResourceTypeList.find<Metal>(), 2));
         Dispatch(loading);
+        ((List<string>)Field(loading, "Preferences")).Add("Starch");
         Deliver(loading, 1); // Persist an actual partial receipt and remaining demand.
 
         var trading = Build(tradingPort);
@@ -722,8 +725,12 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         {
             var node = Node(fleet, "ship");
             foreach (var field in StateFields) node.SetAttribute(field, Text(Field(ship, field)));
-            foreach (string manifest in new[] { "Cargo", "Order" })
+            var preferences = (List<string>)Field(ship, "Preferences");
+            if (preferences != null && preferences.Count > 0)
+                node.SetAttribute("preferences", String.Join(",", preferences.ToArray()));
+            foreach (string manifest in new[] { "Cargo", "Order", "Retained" })
             {
+                if (manifest == "Retained" && ((IList)Field(ship, manifest)).Count == 0) continue;
                 var cargo = Node(node, manifest);
                 foreach (var item in ((IEnumerable)Field(ship, manifest)).Cast<object>())
                 {
@@ -893,14 +900,9 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         yield return CaptureWindow(game, alternate, "reload-fleet-window");
         yield return CaptureWindow(game, trading, "reload-voyage-window");
         int beforeCoins = ColonyCoins();
-        string buyType = (string)Field(trading, "BuyType");
-        var buy = String.IsNullOrEmpty(buyType) ? null : ResourceTypeList.find(buyType);
         // MarketChecks owns the quote math. Here its result is the integration
         // expectation for later physical delivery/credit, using the saved seed.
-        var quote = Call(Mod("TradingMarket"), "Resolve", Field(trading, "Cargo"),
-            (int)Field(trading, "Fuel"), (int)Field(trading, "Commission"),
-            unchecked(seed + voyages * 104729), buyType, buy == null ? 0 : buy.getValue(),
-            (int)Field(trading, "BuyPercent"));
+        var quote = Call(Mod("TradingFleet"), "Quote", trading, unchecked(seed + voyages * 104729));
         int expectedCoins = (int)Field(quote, "Coins");
         var expectedCargo = ManifestUnits((IEnumerable)Field(quote, "Cargo"));
         Advance((float)Field(trading, "Remaining") + .01f);
@@ -921,9 +923,13 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         // diagnostic blocker. Leaving its record would make OnPortLost respawn
         // it into the released slot ahead of the returning vessel.
         var blocker = Native(loading);
+        var retained = ManifestUnits((IEnumerable)Field(loading, "Retained"));
         ApiSuccess(Call(Mod("TradingFleet"), "Cancel", loading), "Cancel blocker loading");
-        Check(FleetPhase(loading) == "Docked" && Units(loading) == 0,
-            "cancel refunds blocker receipts before releasing the alternate port");
+        Check(FleetPhase(loading) == "Docked"
+            && ManifestUnits((IEnumerable)Field(loading, "Cargo")).SequenceEqual(retained),
+            "cancel after restart refunds new receipts and keeps prior cargo aboard");
+        if (retained.Count > 0)
+            ApiSuccess(Call(Mod("TradingFleet"), "Unload", loading, null), "Unload retained goods after restart");
         Fleet.Remove(loading);
         blocker.destroy();
         Advance(0f); // Flush the now-orphaned native destruction event without fleet time.
@@ -958,6 +964,10 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         returnTrace.End();
         Check(FleetPhase(trading) == "Docked" && Native(trading) == arrival && arrival.isLanded(),
             "real native landing callbacks and unload updates finish docked");
+        Check(Units(trading) == expectedCargo.Count && !Resources.Any(r => !r.isDestroyed()
+            && !beforeResources.Contains(r.getId())), "arrival retains all physical goods aboard");
+        if (expectedCargo.Count > 0)
+            ApiSuccess(Call(Mod("TradingFleet"), "Unload", trading, null), "Unload all");
         Check(Units(trading) == 0 && (int)Field(trading, "Coins") == 0,
             "unload clears delivered cargo and outstanding coin credit");
         Check(ColonyCoins() == beforeCoins + expectedCoins, "colony receives precisely the saved-seed proceeds once");
@@ -984,7 +994,58 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         yield return CaptureWindow(game, trading, "reload-returned-ship-window");
         Info("RETURN INTEGRATION COMPLETE; no fixture save/expected data was overwritten; no physical hauling claim");
     }
-    private static IEnumerator PurchaseIntegration(GameStateGame game)
+    private static IEnumerator RapidExportClicks(GameStateGame game, object ship, ResourceType metal)
+    {
+        var gui = (GameGui)Field(game, "mGameGui");
+        Call(Mod("TradingFleetUi"), "Open", ship);
+        try
+        {
+            var window = gui.getWindow();
+            window.getRootItem().getChildren().OfType<GuiLabelItem>()
+                .Single(l => l.getText().StartsWith("Choose exports", StringComparison.Ordinal)).invokeCallback();
+            for (int page = 0; page < ResourceTypeList.get().Count; page++)
+            {
+                yield return null;
+                Check(gui.getWindow() != window, "navigation completes at the next render");
+                window = gui.getWindow();
+                var rows = window.getRootItem().getChildren().OfType<GuiRowItem>();
+                var row = rows.FirstOrDefault(r => r.getChildren().OfType<GuiLabelItem>()
+                    .Any(l => l.getIcon() == metal.getIcon()));
+                if (row != null)
+                {
+                    var selector = row.getChildren().OfType<GuiAmountSelector>().Single();
+                    for (int i = 0; i < 8; i++) selector.onPlus();
+                    window.update();
+                    Check(gui.getWindow() == window && selector.getCurrent() == 8,
+                        "eight rapid increments survive update without replacing the page");
+                    var draft = Call(Field(window, "session"), "GetDraft", ship);
+                    Check((int)((IDictionary)Field(draft, "Exports"))[metal.GetType().Name] == 8,
+                        "export draft matches the visible selector");
+                    yield return Capture(Path.Combine(Scratch, "exports-" + RunId + ".png"));
+                    window.getRootItem().getChildren().OfType<GuiLabelItem>()
+                        .Single(l => l.getText() == "Ship details").invokeCallback();
+                    yield return null;
+                    gui.getWindow().getRootItem().getChildren().OfType<GuiLabelItem>()
+                        .Single(l => l.getText().StartsWith("Preferred returns", StringComparison.Ordinal)).invokeCallback();
+                    yield return null;
+                    var choices = gui.getWindow().getRootItem().getChildren().OfType<GuiLabelItem>()
+                        .Where(l => l.getText().StartsWith("[ ]", StringComparison.Ordinal)).Take(2).ToArray();
+                    foreach (var choice in choices) choice.invokeCallback();
+                    Check(((List<string>)Field(draft, "Preferences")).Count == 2, "two preferences selected");
+                    yield return Capture(Path.Combine(Scratch, "preferences-" + RunId + ".png"));
+                    yield break;
+                }
+                var next = rows.SelectMany(r => r.getChildren()).OfType<GuiLabelItem>()
+                    .Single(l => l.getText() == "Next");
+                Check(next.getIcon() != ResourceList.StaticIcons.More, "next page does not use ellipsis");
+                next.invokeCallback();
+            }
+            throw new InvalidOperationException("Metal not found on export pages.");
+        }
+        finally { gui.setWindow(null); }
+    }
+
+    private static IEnumerator BarterIntegration(GameStateGame game)
     {
         var ship = Fleet.Cast<object>().Single(s => FleetPhase(s) == "Docked");
         int style = (int)Field(ship, "Style");
@@ -993,15 +1054,16 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         var metal = ResourceTypeList.find<Metal>();
         var fuel = ResourceTypeList.find("SolidRocketFuel");
         var purchase = ResourceTypeList.find<Starch>();
-        const int exports = 12, fuelUnits = 1, commission = 20, budget = 50;
+        const int exports = 12, fuelUnits = 1, commission = 20;
         Info("FIXTURE INTERVENTION after exact saved-state/first-return comparisons: "
             + "supply 12 physical metal and 1 fuel as needed, dispatch a second voyage "
-            + "with 50% Starch purchases, and choose a diagnostic seed from 1..64 "
+            + "preferring Starch, and choose a diagnostic seed from 1..64 "
             + "to guarantee positive coins and imported crates. No save/expected file changes.");
         EnsureStock(ship, metal, exports);
         EnsureStock(ship, fuel, fuelUnits);
+        yield return RapidExportClicks(game, ship, metal);
         ApiSuccess(Call(Mod("TradingFleet"), "Dispatch", ship, Exports(metal, exports),
-            fuelUnits, commission, purchase.GetType().Name, budget), "purchase diagnostic Dispatch");
+            fuelUnits, commission, new List<string> { purchase.GetType().Name }), "barter diagnostic Dispatch");
         Check(FleetPhase(ship) == "LoadingCargo", "purchase voyage uses ordinary loading phase");
         Deliver(ship, 100);
         Check(Units(ship) == exports + fuelUnits, "purchase voyage receives all physical exports plus fuel");
@@ -1023,12 +1085,10 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         int chosenSeed = 0;
         for (int candidate = 1; candidate <= 64; candidate++)
         {
-            var trial = Call(Mod("TradingMarket"), "Resolve", Field(ship, "Cargo"), fuelUnits,
-                commission, unchecked(candidate + voyages * 104729), purchase.GetType().Name,
-                purchase.getValue(), budget);
+            var trial = Call(Mod("TradingFleet"), "Quote", ship, unchecked(candidate + voyages * 104729));
             bool imported = ((IEnumerable)Field(trial, "Cargo")).Cast<object>()
                 .Any(c => (string)Field(c, "Type") == purchase.GetType().Name && (int)Field(c, "Count") > 0);
-            if ((int)Field(trial, "Coins") > 0 && imported)
+            if ((int)Field(trial, "Coins") > 0 && imported && (int)Field(trial, "Sold") < exports)
             {
                 chosenSeed = candidate;
                 quote = trial;
@@ -1041,17 +1101,12 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
             + "; saved seed was independently verified before this intervention");
         var expected = ManifestUnits((IEnumerable)Field(quote, "Cargo"));
         int expectedCoins = (int)Field(quote, "Coins");
-        int gross = (int)Field(quote, "Gross");
         int sold = (int)Field(quote, "Sold");
         int importedUnits = ((IEnumerable)Field(quote, "Cargo")).Cast<object>()
             .Where(c => (string)Field(c, "Type") == purchase.GetType().Name).Sum(c => (int)Field(c, "Count"));
         int unsold = exports - sold;
-        int unitPrice = (purchase.getValue() * 115 + 99) / 100;
-        Check(expectedCoins > 0 && importedUnits > 0, "purchase test has a strictly positive credit and nonempty imported cargo");
-        Check(expected.Count == unsold + importedUnits && expected.Count <= 30
-            && importedUnits == Math.Min(30 - unsold, (gross / 2) / unitPrice),
-            "purchases respect remaining hold capacity and the authorized half-proceeds budget");
-        Check(gross == expectedCoins + importedUnits * unitPrice, "quote conserves sale proceeds across coins and purchases");
+        Check(expectedCoins > 0 && importedUnits > 0 && expected.Count >= unsold + importedUnits
+            && expected.Count <= 30, "return includes preferred goods, unsold cargo and coins");
         int beforeCoins = ColonyCoins();
         var beforeResources = new HashSet<int>(Resources.Where(r => !r.isDestroyed()).Select(r => r.getId()));
         Advance((float)Field(ship, "Remaining") + .01f);
@@ -1083,12 +1138,35 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
         purchaseTrace.End();
         Check(checkedDoorGate && FleetPhase(ship) == "Docked" && arrival.isLanded(),
             "positive purchase return waits for native landed readiness before completing");
-        Check(Units(ship) == 0 && (int)Field(ship, "Coins") == 0, "purchase return clears paid/delivered receipts");
+        Check(Units(ship) == expected.Count && (int)Field(ship, "Coins") == 0, "return credits only coins");
+        var gui = (GameGui)Field(game, "mGameGui");
+        Call(Mod("TradingFleetUi"), "Open", ship);
+        try
+        {
+            gui.getWindow().getRootItem().getChildren().OfType<GuiLabelItem>()
+                .Single(l => l.getText().StartsWith("Manifest / unload", StringComparison.Ordinal)).invokeCallback();
+            yield return null;
+            yield return Capture(Path.Combine(Scratch, "unload-" + RunId + ".png"));
+        }
+        finally { gui.setWindow(null); }
+        var starch = ((IEnumerable)Field(ship, "Cargo")).Cast<object>()
+            .Single(c => (string)Field(c, "Type") == purchase.GetType().Name);
+        ApiSuccess(Call(Mod("TradingFleet"), "Unload", ship, starch), "Unload preferred stack");
+        Check(Units(ship) == expected.Count - importedUnits, "only preferred stack unloaded");
+        EnsureStock(ship, fuel, 1);
+        foreach (var resource in Resources.Where(r => r.getResourceType() == fuel && !r.isDestroyed()))
+            beforeResources.Add(resource.getId());
+        var empty = Exports(metal, 0);
+        ApiSuccess(Call(Mod("TradingFleet"), "Dispatch", ship, empty, 1, 20, new List<string>()), "Resell");
+        Check(((IList)Field(ship, "Order")).Count == 1, "resale requests only fuel");
+        ApiSuccess(Call(Mod("TradingFleet"), "Cancel", ship), "Cancel resale");
+        Check(Units(ship) == expected.Count - importedUnits, "cancel preserves retained cargo");
+        ApiSuccess(Call(Mod("TradingFleet"), "Unload", ship, null), "Unload remaining cargo");
         Check(ColonyCoins() == beforeCoins + expectedCoins, "positive purchase proceeds credited exactly once");
         var actual = Resources.Where(r => !r.isDestroyed() && !beforeResources.Contains(r.getId())).ToArray();
         Check(PhysicalUnits(actual).SequenceEqual(expected), "Resource.create returns exact purchased and unsold physical crates with metadata");
         Check(actual.Count(r => r.getResourceType() == purchase) == importedUnits
-            && actual.Count(r => r.getResourceType() == metal) == unsold && actual.Length <= 30,
+            && actual.Count(r => r.getResourceType() == metal) >= unsold && actual.Length <= 30,
             "physical imports and unsold exports conserve the thirty-unit hold capacity");
         Check(actual.Where(r => r.getResourceType() == purchase).All(r => r.getSubtype() == ResourceSubtype.None
             && Mathf.Abs(((Indicator)Field(r, "mConditionIndicator")).getValue() - 1f) < .0001f
@@ -1170,7 +1248,7 @@ public sealed class TradingFleetRuntimeChecks : BaseUnityPlugin
             if (Scope == "full")
             {
                 yield return ReturnIntegration(game);
-                yield return PurchaseIntegration(game);
+                yield return BarterIntegration(game);
                 // Visual checks, when supplied, run before physical hauling
                 // deliberately unpauses/mutates the disposable colony.
                 yield return RunHelper("ArtChecks", game, false);

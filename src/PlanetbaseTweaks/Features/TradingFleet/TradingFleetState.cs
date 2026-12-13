@@ -24,12 +24,26 @@ namespace PlanetbaseTweaks
         internal int Commission = 20;
         internal string BuyType = "";
         internal int BuyPercent;
+        // Null preserves the terms of already-dispatched pre-barter voyages.
+        internal List<string> Preferences;
+        // Kept separate from new receipts until takeoff so cancellation only refunds deliveries.
+        internal List<TradeCargo> Retained = new List<TradeCargo>();
         internal int Seed;
         internal int Voyages;
         internal int Coins;
         internal string Report = "";
         internal List<TradeCargo> Cargo = new List<TradeCargo>();
         internal List<TradeCargo> Order = new List<TradeCargo>();
+        internal int AboardCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var line in Cargo) count += line.Count;
+                foreach (var line in Retained) count += line.Count;
+                return count;
+            }
+        }
         // Transient retry cadence; zero after load requests immediate reconciliation.
         internal float ReservationDelay;
     }
@@ -64,6 +78,10 @@ namespace PlanetbaseTweaks
                 Set(node, "commission", ship.Commission);
                 Set(node, "buy-type", ship.BuyType);
                 Set(node, "buy-percent", ship.BuyPercent);
+                if (ship.Preferences != null)
+                    Set(node, "preferences", String.Join(",", ship.Preferences.ToArray()));
+                if (ship.Retained.Count != 0)
+                    WriteCargo(Node(node, "retained"), ship.Retained);
                 Set(node, "seed", ship.Seed);
                 Set(node, "voyages", ship.Voyages);
                 Set(node, "coins", ship.Coins);
@@ -100,6 +118,10 @@ namespace PlanetbaseTweaks
                     Coins = Int(node, "coins"), Report = node.GetAttribute("report"),
                     Cargo = ReadCargo(node["cargo"]), Order = ReadCargo(node["order"])
                 };
+                if (node.HasAttribute("preferences"))
+                    ship.Preferences = new List<string>(node.GetAttribute("preferences")
+                        .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+                if (node["retained"] != null) ship.Retained = ReadCargo(node["retained"]);
                 Validate(ship);
                 if (!ids.Add(ship.Id) || (ship.NativeShipId >= 0 && !nativeIds.Add(ship.NativeShipId)))
                     throw new FormatException("Duplicate Trading Fleet ship identity.");
@@ -122,6 +144,15 @@ namespace PlanetbaseTweaks
                 throw new FormatException("Invalid Trading Fleet state; refusing to discard ship or cargo.");
             ValidateCargo(ship.Cargo);
             ValidateCargo(ship.Order);
+            ValidateCargo(ship.Retained);
+            if (ship.Retained.Count > 0)
+            {
+                int count = 0;
+                foreach (var line in ship.Retained) count += line.Count;
+                foreach (var line in ship.Order) count += line.Count;
+                if (ship.Phase != FleetPhase.LoadingCargo || count > TradingMarket.Capacity + ship.Fuel)
+                    throw new FormatException("Invalid retained Trading Fleet cargo.");
+            }
         }
 
         private static void ValidateCargo(List<TradeCargo> cargo)

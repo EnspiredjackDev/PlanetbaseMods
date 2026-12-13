@@ -49,6 +49,7 @@ namespace PlanetbaseTweaks
                     Run("validation", Validation);
                     Run("prices and limits", PriceRoundingAndLimits);
                     Run("distribution", Distribution);
+                    Run("barter and retained cargo", BarterAndRetention);
                     Run("fleet roundtrip", FleetRoundtrip);
                     Run("fleet read validation", FleetReadValidation);
                     Run("fleet native durability codec", FleetNativeDurability);
@@ -507,6 +508,55 @@ namespace PlanetbaseTweaks
                         fuel, commission, expected, observed);
                 }
             }
+        }
+
+        private static void BarterAndRetention()
+        {
+            var offers = new List<TradeCargo> {
+                Cargo("Starch", 0, 1, 5), Cargo("Vegetables", 7, 1, 5), Cargo("Parts", 0, 1, 5)
+            };
+            var any = new List<string>();
+            var preferred = new List<string> { "Vegetables", "Parts" };
+            var exports = new List<TradeCargo> { Cargo("Metal", 0, 30, 20) };
+            int ordinary = 0, favoured = 0, others = 0, cash = 0;
+            for (int seed = 0; seed < 1000; seed++)
+            {
+                var baseline = TradingMarket.Barter(exports, 2, 20, seed, offers, any);
+                var quote = TradingMarket.Barter(exports, 2, 20, seed, offers, preferred);
+                offers.Reverse();
+                Check(QuoteText(quote) == QuoteText(TradingMarket.Barter(exports, 2, 20, seed, offers, preferred)),
+                    "Offer order and replay cannot reroll barter");
+                Check(quote.Sold == baseline.Sold && quote.Gross == baseline.Gross,
+                    "Preferences do not affect sales");
+                int imports = Count(quote.Cargo) - (30 - quote.Sold);
+                Check(imports >= 0 && Count(quote.Cargo) <= 30 && quote.Coins >= 0
+                    && quote.Gross == quote.Coins + 6 * imports, "Barter conserves hold and proceeds");
+                if (imports == 0 && quote.Coins > 0) cash++;
+                foreach (var line in baseline.Cargo)
+                    if (preferred.Contains(line.Type)) ordinary += line.Count;
+                foreach (var line in quote.Cargo)
+                {
+                    if (preferred.Contains(line.Type)) favoured += line.Count;
+                    if (line.Type == "Starch") others += line.Count;
+                    if (line.Type == "Vegetables") Check(line.Subtype == 7, "Food subtype retained");
+                }
+            }
+            Check(favoured > ordinary && others > 0 && cash > 0, "Weighted goods, alternatives and coins all occur");
+            var ship = new FleetShipState { Id = 1, Phase = FleetPhase.LoadingCargo,
+                Preferences = preferred, Retained = exports, Order = new List<TradeCargo> { Cargo("Fuel", 0, 2, 10) } };
+            ship.Retained[0].Durability = .37f;
+            ship.Retained[0].NativeDurability = 1;
+            var saved = FleetDocument(new[] { ship });
+            var loaded = TradingFleetSave.Read(saved.DocumentElement)[0];
+            Check(loaded.Preferences.Count == 2 && loaded.Preferences.Contains("Parts")
+                && loaded.Cargo.Count == 0 && CargoText(loaded.Retained) == CargoText(exports),
+                "Reload keeps prior cargo separate from new deliveries");
+            ship.Preferences = any;
+            Check(TradingFleetSave.Read(FleetDocument(new[] { ship }).DocumentElement)[0].Preferences.Count == 0,
+                "No preferences still uses barter");
+            ship.Preferences = null;
+            Check(TradingFleetSave.Read(FleetDocument(new[] { ship }).DocumentElement)[0].Preferences == null,
+                "Legacy voyage retains original settlement");
         }
 
         private static List<FleetShipState> FleetFixture()

@@ -5,6 +5,32 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Trading fleet barter and manifest (December 13, 2026)
+
+1.13.0 keeps returned goods aboard, supports stack unloading and resale,
+and replaces new buy orders with weighted barter. Existing orders keep
+their original settlement. Export clicks update the draft in place.
+The pure fleet checks passed (212,087 assertions plus 38 fresh-process
+snapshot assertions). Installed via the regular Linux installer. Two
+disposable Steam new/reload pairs passed. The expanded run recorded 509
+new and 142 reload passes. Eight consecutive selector callbacks survived
+update without a rebuild, navigation completed by the next render, and
+two preferences could be toggled. These were native callbacks, not timed
+physical mouse clicks. Inspected 3840x2160 captures: the right arrow,
+8/30 total, preference marks, individual stacks and Unload all were visible.
+
+One controlled return brought 3 coins, 7 unsold metal, 2 starch, 1 vegetable
+and 1 reinforced semiconductor. Unloading starch left the rest aboard;
+resale requested only fuel. A separate partial loading fixture restored
+its preferences and prior metal after restart; cancellation refunded only
+new deliveries. Native hauling and cancellation checks also passed.
+
+Some automated exits still logged a native crash after `Application quitting`;
+the final reload exited without that marker. Removed the diagnostic and
+verified all 40 player file hashes and the installed plugin hash. A normal
+Steam launch reached GameStateTitle with Tweaks 1.13.0 and VR 0.4.3 only.
+Evidence: `build/evidence/TradingFleet/barter-q9hN6ObE/`.
+
 ## Shadow Distance slider (December 13, 2026)
 
 Installed 1.12.7. Both settings menus share a 30–180 slider with a default

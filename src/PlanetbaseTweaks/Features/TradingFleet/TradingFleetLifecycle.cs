@@ -39,28 +39,36 @@ namespace PlanetbaseTweaks
             return null;
         }
 
+        internal static bool TradeGood(ResourceType type)
+        {
+            return Tradeable(type) && !(type is SolidRocketFuel);
+        }
+
         internal static string Dispatch(FleetShipState ship, List<TradeCargo> exports,
-            int fuel, int commission, string buyType, int buyPercent)
+            int fuel, int commission, List<string> preferences)
         {
             if (ship == null || !Ships.Contains(ship) || ship.Phase != FleetPhase.Docked)
                 return "Select a docked ship that is ready for cargo.";
             if (!Operational(Port(ship.PortId)) || Native(ship) == null)
                 return "The ship needs an operational Trading Port.";
             if (fuel < TradingMarket.MinFuel || fuel > TradingMarket.MaxFuel
-                || commission < 0 || commission > 50 || commission % 5 != 0
-                || (buyPercent != 0 && buyPercent != 50 && buyPercent != 100))
-                return "Choose 1–6 fuel, 0–50% commission, and a 0%, 50% or 100% purchase budget.";
+                || commission < 0 || commission > 50 || commission % 5 != 0)
+                return "Choose 1–6 fuel and 0–50% commission.";
+            if (preferences == null || preferences.Any(p => !TradeGood(ResourceTypeList.find(p))))
+                return "Review your preferred goods.";
             if (exports == null || exports.Count > TradingMarket.Capacity)
                 return "Choose export cargo first.";
             var order = new List<TradeCargo>();
-            int count = 0;
+            int count = ship.Cargo.Sum(c => c.Count);
+            if (count > TradingMarket.Capacity || ship.Cargo.Any(c => !TradeGood(ResourceTypeList.find(c.Type))))
+                return "Unload invalid cargo or spare fuel before dispatch.";
             foreach (var item in exports)
             {
                 if (item == null || item.Count < 0 || item.Count > TradingMarket.Capacity)
                     return "Invalid cargo quantity.";
                 if (item.Count == 0) continue;
                 var type = ResourceTypeList.find(item.Type);
-                if (!Tradeable(type) || type is SolidRocketFuel)
+                if (!TradeGood(type))
                     return "Choose physical export goods; reserve rocket fuel in the fuel selector.";
                 count += item.Count;
                 if (count > TradingMarket.Capacity) return "The hold takes at most 30 units.";
@@ -70,19 +78,20 @@ namespace PlanetbaseTweaks
                 else existing.Count += item.Count;
             }
             if (count == 0) return "Choose at least one unit of export cargo.";
-            var target = String.IsNullOrEmpty(buyType) ? null : ResourceTypeList.find(buyType);
-            if (buyPercent > 0 && !Tradeable(target))
-                return "Choose a resource to buy with the sale proceeds.";
             order.Add(Line(ResourceTypeList.find<SolidRocketFuel>(), fuel));
             // Dispatch reserves only currently available goods; assembly can wait
             // for manufacturing. Once reserved, carriers handle the physical move.
+            var stock = Resource.calculateTradeableCounts();
             foreach (var item in order)
-                if (TradingCargo.Available(ResourceTypeList.find(item.Type)) < item.Count)
+                if (stock.getAmount(ResourceTypeList.find(item.Type)) < item.Count)
                     return "Not enough available " + ResourceTypeList.find(item.Type).getNamePlural() + ".";
             ship.Fuel = fuel;
             ship.Commission = commission;
-            ship.BuyType = target == null ? "" : target.GetType().Name;
-            ship.BuyPercent = buyPercent;
+            ship.Preferences = new List<string>(preferences);
+            ship.BuyType = "";
+            ship.BuyPercent = 0;
+            ship.Retained = ship.Cargo;
+            ship.Cargo = new List<TradeCargo>();
             ship.Order = order;
             ship.Phase = FleetPhase.LoadingCargo;
             TradingCargo.Begin(ship);
@@ -111,6 +120,8 @@ namespace PlanetbaseTweaks
             }
             else
             {
+                ship.Cargo = ship.Retained;
+                ship.Retained = new List<TradeCargo>();
                 ship.Phase = FleetPhase.Docked;
                 ship.Report = "Loading cancelled; delivered goods returned at the port.";
             }
@@ -191,17 +202,13 @@ namespace PlanetbaseTweaks
                         break;
                     case FleetPhase.Unloading:
                         if (!Native(ship).isLanded()) break;
-                        ReturnGoods(ship, 1);
-                        if (ship.Cargo.Count == 0)
+                        if (ship.Coins > 0)
                         {
-                            if (ship.Coins > 0)
-                            {
-                                Resource.addInmaterialResource(new ResourceAmount(
-                                    ResourceTypeList.find<Coins>(), ship.Coins));
-                                ship.Coins = 0;
-                            }
-                            ship.Phase = FleetPhase.Docked;
+                            Resource.addInmaterialResource(new ResourceAmount(
+                                ResourceTypeList.find<Coins>(), ship.Coins));
+                            ship.Coins = 0;
                         }
+                        ship.Phase = FleetPhase.Docked;
                         break;
                 }
             }
@@ -211,6 +218,24 @@ namespace PlanetbaseTweaks
         {
             return Ports().FirstOrDefault(p => Operational(p) && p.getTargeterCount() == 0
                 && AtPort(p.getId()) == null);
+        }
+
+        internal static string Unload(FleetShipState ship, TradeCargo selected)
+        {
+            if (!Ships.Contains(ship) || ship.Phase != FleetPhase.Docked
+                || !Operational(Port(ship.PortId)) || Native(ship) == null || !Native(ship).isLanded())
+                return "Unloading requires a docked ship at an operational Trading Port.";
+            int index = selected == null ? 0 : ship.Cargo.IndexOf(selected);
+            if (index < 0 || ship.Cargo.Count == 0) return "That cargo is no longer aboard.";
+            int units = selected == null ? ship.Cargo.Sum(c => c.Count) : selected.Count;
+            if (index > 0)
+            {
+                ship.Cargo.RemoveAt(index);
+                ship.Cargo.Insert(0, selected);
+            }
+            ReturnGoods(ship, units);
+            return (selected == null ? ship.Cargo.Count == 0 : selected.Count == 0)
+                ? null : "Unloading stopped. Remaining goods are still aboard.";
         }
 
         private static void ReturnGoods(FleetShipState ship, int maximum)
@@ -236,18 +261,39 @@ namespace PlanetbaseTweaks
             int fuel = ship.Cargo.Where(c => c.Type == typeof(SolidRocketFuel).Name).Sum(c => c.Count);
             if (fuel != ship.Fuel) throw new InvalidOperationException("Trading Fleet fuel manifest mismatch.");
             ship.Cargo.RemoveAll(c => c.Type == typeof(SolidRocketFuel).Name);
+            ship.Cargo.AddRange(ship.Retained);
+            ship.Retained.Clear();
             ship.Order.Clear();
             ship.Remaining = ship.Fuel * EnvironmentManager.getInstance().getTime1Day();
             ship.Phase = FleetPhase.Departing;
             Native(ship).BeginDeparture();
         }
 
+        internal static TradeQuote Quote(FleetShipState ship, int seed)
+        {
+            if (ship.Preferences != null)
+            {
+                var offers = new List<TradeCargo>();
+                foreach (var type in ResourceTypeList.get().Where(TradeGood))
+                {
+                    var offer = Line(type, 1);
+                    // Match Resource.create's food defaults even when resold without unloading.
+                    if (type is Vegetables) offer.Subtype = (int)ResourceSubtype.Tomatoes;
+                    if (type is Meal) offer.Subtype = (int)ResourceSubtype.Basic;
+                    if (type is Vitromeat) offer.Subtype = (int)ResourceSubtype.Chicken;
+                    offers.Add(offer);
+                }
+                return TradingMarket.Barter(ship.Cargo, ship.Fuel, ship.Commission, seed,
+                    offers, ship.Preferences);
+            }
+            var target = String.IsNullOrEmpty(ship.BuyType) ? null : ResourceTypeList.find(ship.BuyType);
+            return TradingMarket.Resolve(ship.Cargo, ship.Fuel, ship.Commission, seed, ship.BuyType,
+                Tradeable(target) ? target.getValue() : 0, ship.BuyPercent);
+        }
+
         private static void CompleteVoyage(FleetShipState ship)
         {
-            var target = String.IsNullOrEmpty(ship.BuyType) ? null : ResourceTypeList.find(ship.BuyType);
-            var quote = TradingMarket.Resolve(ship.Cargo, ship.Fuel, ship.Commission,
-                unchecked(ship.Seed + ship.Voyages * 104729), ship.BuyType,
-                Tradeable(target) ? target.getValue() : 0, ship.BuyPercent);
+            var quote = Quote(ship, unchecked(ship.Seed + ship.Voyages * 104729));
             // Resolve once, store the result before requesting a landing. Reloads
             // during waiting/landing/unloading do not run the market again.
             ship.Cargo = quote.Cargo;
@@ -255,9 +301,9 @@ namespace PlanetbaseTweaks
             ship.Voyages++;
             ship.Remaining = 0;
             ship.Phase = FleetPhase.Waiting;
-            ship.Report = "Voyage " + ship.Voyages + ": sold " + quote.Sold + " units for "
-                + quote.Gross + " coins; returning " + quote.Coins + " coins and "
-                + ship.Cargo.Sum(c => c.Count) + " units of purchases / unsold cargo.";
+            ship.Report = "Voyage " + ship.Voyages + ": sold " + quote.Sold + " units worth "
+                + quote.Gross + " coins. Return: " + quote.Coins + " coins and "
+                + ship.Cargo.Sum(c => c.Count) + " units of traded and unsold goods.";
         }
 
         internal static void OnLanded(FleetShipState ship)

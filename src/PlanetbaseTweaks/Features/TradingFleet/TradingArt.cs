@@ -11,6 +11,19 @@ namespace PlanetbaseTweaks
         private static readonly Dictionary<Material, Material> trimMaterials = new Dictionary<Material, Material>();
         private static Texture consoleDiffuse, consoleNormal;
         private static Mesh ivoryMesh, yellowMesh;
+        private static Texture2D next;
+
+        internal static Texture2D Next()
+        {
+            if (next != null) return next;
+            next = ReadTexture(ResourceList.StaticIcons.Back);
+            var pixels = next.GetPixels32();
+            for (int y = 0; y < next.height; y++)
+                System.Array.Reverse(pixels, y * next.width, next.width);
+            next.SetPixels32(pixels);
+            next.Apply();
+            return next;
+        }
 
         internal static Texture2D NativeIcon(string path, Color colour, bool trade)
         {

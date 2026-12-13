@@ -30,6 +30,40 @@ namespace PlanetbaseTweaks
         internal const int MaxFuel = 6;
         private const int MaxTypeLength = 256;
 
+        internal static TradeQuote Barter(List<TradeCargo> manifest, int fuel, int commission,
+            int seed, List<TradeCargo> offers, List<string> preferences)
+        {
+            // Keep the original sale rolls independent of the return preferences.
+            var quote = Resolve(manifest, fuel, commission, seed, null, 0, 0);
+            int space = Capacity;
+            foreach (var line in quote.Cargo) space -= line.Count;
+            var pool = new List<TradeCargo>();
+            foreach (var item in offers)
+            {
+                if (!ValidType(item.Type) || item.UnitValue <= 0)
+                    throw new ArgumentException("Invalid barter offer.", "offers");
+                int weight = preferences.Contains(item.Type) ? 5 : 1;
+                for (int i = 0; i < weight; i++) pool.Add(item);
+            }
+            pool.Sort(CompareCargo);
+            // A colony can pay the remaining balance in coins at any draw.
+            // Use fixed hashes rather than the game RNG or runtime-specific Random.
+            for (int draw = 0; draw < space && quote.Coins > 0; draw++)
+            {
+                pool.RemoveAll(item => Price(item.UnitValue) > quote.Coins);
+                if (pool.Count == 0) break;
+                double roll = Mix(HashInt(HashInt(2166136261u, seed), draw));
+                if (roll >= .75) break;
+                var offer = pool[(int)(roll / .75 * pool.Count)];
+                AddCargo(quote.Cargo, offer.Type, offer.Subtype, 1, offer.UnitValue, 1f, 0);
+                quote.Coins -= (int)Price(offer.UnitValue);
+            }
+            quote.Cargo.Sort(CompareCargo);
+            return quote;
+        }
+
+        internal static long Price(int value) { return ((long)value * 115 + 99) / 100; }
+
         // One fuel unit is one colony day. Daily probability is 55% at zero
         // commission and 20% at 50%. Accept intermediate percentages too; the
         // UI owns its five-point steps. Return the whole trip's per-unit chance.
@@ -99,7 +133,7 @@ namespace PlanetbaseTweaks
             if (buyPercent > 0 && ValidType(buyType) && buyUnitValue > 0)
             {
                 // Int64 also handles an unaffordable Int32.MaxValue target.
-                long price = ((long)buyUnitValue * 115 + 99) / 100;
+                long price = Price(buyUnitValue);
                 long budget = (long)quote.Gross * buyPercent / 100;
                 int count = (int)Math.Min((long)(Capacity - unsold), budget / price);
                 if (count > 0)
@@ -219,7 +253,11 @@ namespace PlanetbaseTweaks
             // High is a distinct identity with its own independent unit rolls.
             if (item.NativeDurability != 0)
                 hash = HashInt(hash, item.NativeDurability);
-            hash = HashInt(hash, unit);
+            return Mix(HashInt(hash, unit));
+        }
+
+        private static double Mix(uint hash)
+        {
             hash ^= hash >> 16;
             hash = Multiply32(hash, 0x85EBCA6Bu);
             hash ^= hash >> 13;

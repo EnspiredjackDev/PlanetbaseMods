@@ -11,7 +11,8 @@ python3 tests/TradingFleet/run_checks.py
 This compiles the real `TradingMarket.cs` and `TradingFleetState.cs` with the
 retained tests. It uses a disposable Proton prefix, runs no game, and leaves
 results and source hashes under `build/tests/TradingFleet/`. Checks cover
-conservation, capacity, commission/duration tradeoffs, deterministic outcomes,
+conservation, capacity, weighted barter, retained cargo, legacy purchases,
+commission/duration tradeoffs, deterministic outcomes,
 quantity splitting/order, metadata, malformed saves, atomic writes, all fleet
 phases, culture independence, and a separate-process snapshot round trip.
 
@@ -36,8 +37,8 @@ Create `phase.txt` inside scratch with one of these values:
 
 | Phase | Purpose |
 | --- | --- |
-| `new` | Starts a disposable colony; checks registration, patents, real machine production, all six native styles, ship construction, loading/cancellation, and departure. Writes `trading-fleet.sav` and `expected.xml`. |
-| `reload` | Fresh-process comparison of the saved fleet, machines, resources, native IDs, and patents. Checks blocked/alternate return ports, sale and purchase conservation, exactly-once unloading, native UI, art comparisons, and physical hauling. |
+| `new` | Starts a disposable colony; checks registration, patents, real machine production, all six native styles, ship construction, loading/cancellation, and departure. Stages retained metal and a preference alongside a partial delivery. Writes `trading-fleet.sav` and `expected.xml`. |
+| `reload` | Fresh-process comparison of the saved fleet, machines, resources, native IDs, and patents. Checks blocked/alternate return ports, barter, selective unloading, resale cancellation, rapid export clicks, art comparisons, and physical hauling. |
 | `hauling` | Loads the same original fixture and checks it before running only physical hauling. Useful when iterating on the logistics diagnostic. |
 | `old` | Loads an untouched copy named `old.sav`; verifies compatibility without free ships or new patents. |
 | `flight-save` | In a **new separate scratch directory**, stages four native flight/door states and writes a dedicated save plus `flight-expected.xml`. |

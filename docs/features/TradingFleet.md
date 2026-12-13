@@ -12,12 +12,12 @@ actual runtime verification and remaining limits are recorded in [the plan](../P
    Visiting traders, colonists, and visitors continue using their usual pads.
 4. Assemble a reusable trading ship at the port. Its native merchant-ship
    appearance is randomly selected once and saved permanently.
-5. Select export cargo, fuel, commission, and an optional resource to buy with
-   some or all proceeds. Dispatch the ship after loading.
+5. Select exports, fuel, commission and optional preferred returns. Dispatch
+   starts loading; any goods left aboard are included in the next sale.
 6. The ship trades for its fuel-funded duration, then returns to any available
    operational Trading Port. Occupied, disabled, destroyed, or unpowered ports
    cannot receive it. It waits safely in orbit if none is available.
-7. Receive sale proceeds, purchases, and unsold cargo. Prepare another voyage.
+7. Receive coins on landing. Unload individual stacks, unload all, or resell.
 
 ## Initial economy
 
@@ -40,10 +40,11 @@ work normally.
 Commission means the ship's selling markup, configurable from 0% to 50%.
 Higher commission pays more for each sold unit but attracts fewer buyers.
 Longer trips increase the chance of selling cargo and consume more fuel.
-Unsold goods return; fuel is spent. Purchases cost the native resource value
-plus a 15% overseas commission. The player can reserve 0%, 50%, or 100% of
-sales proceeds for one chosen resource, subject to remaining hold capacity.
-Any unused balance returns as ordinary coins.
+Unsold goods return; fuel is spent. Each draw has a 25% chance of settling
+the remaining balance in coins. Otherwise an affordable physical good (not
+propellant) fills a free slot at native value plus 15%, rounded up. Preferred
+types each have five times the weight of an ordinary type. Any balance left
+when the hold fills or nothing is affordable returns as coins.
 
 Voyage outcomes use a saved seed and a manifest fixed at departure. Reloading
 must not reroll markets, reset ship appearance, or duplicate either cargo or
@@ -56,7 +57,7 @@ deterministic market calculation, fleet lifecycle/persistence, and management
 UI. Keep persistent type IDs stable and preserve the current mod's features.
 
 Check manufacture unlocks and inputs, ship assembly, material conservation,
-normal cargo handling, cancellation, commissioning effects, purchases, occupied
+normal cargo handling, cancellation, commissioning effects, barter, occupied
 ports, alternate return ports, pause/outages, and old-save loading. Save/restart
 during assembly, loading, outbound flight, trading, and return. Verify ship
 identity and exactly-once unloading. Inspect native models/icons in actual

@@ -41,7 +41,19 @@ namespace PlanetbaseTweaks
             gui.setWindow(new FleetWindow(session));
         }
 
-        private enum Page { Fleet, Ship, Cargo, Buy, Build, Result, Manifest }
+        private enum Page { Fleet, Ship, Cargo, Preferences, Build, Result, Manifest }
+
+        // GameGui.update only visits windows on simulation frame index zero.
+        // Apply navigation at the next render boundary, before row enumeration.
+        [HarmonyPatch(typeof(GameGui), "render")]
+        private static class FleetNavigation
+        {
+            private static void Prefix(GameGui __instance)
+            {
+                var window = __instance.getWindow() as FleetWindow;
+                if (window != null) window.update();
+            }
+        }
 
         // A draft belongs to this window session, never to the saved ship record.
         // Closing the window abandons unsubmitted changes.
@@ -50,15 +62,13 @@ namespace PlanetbaseTweaks
             internal readonly Dictionary<string, int> Exports = new Dictionary<string, int>();
             internal readonly RefInt Fuel;
             internal readonly RefInt Commission;
-            internal readonly RefInt Budget;
-            internal string BuyType;
+            internal readonly List<string> Preferences;
 
             internal Draft(FleetShipState ship)
             {
                 Fuel = new RefInt(Math.Max(1, Math.Min(6, ship.Fuel)));
                 Commission = new RefInt(Math.Max(0, Math.Min(50, ship.Commission)) / 5 * 5);
-                Budget = new RefInt(Math.Max(0, Math.Min(100, ship.BuyPercent)) / 50 * 50);
-                BuyType = ship.BuyType ?? "";
+                Preferences = ship.Preferences == null ? new List<string>() : new List<string>(ship.Preferences);
             }
 
             internal int Count { get { return Exports.Values.Sum(); } }
@@ -69,6 +79,8 @@ namespace PlanetbaseTweaks
             internal readonly GameGui Gui;
             internal readonly Dictionary<int, Draft> Drafts = new Dictionary<int, Draft>();
             internal readonly Dictionary<string, Vector2> ScrollPositions = new Dictionary<string, Vector2>();
+            internal readonly List<ResourceType> Goods = ResourceTypeList.get()
+                .Where(TradingFleet.TradeGood).OrderBy(t => t.getNamePlural()).ToList();
             internal int PortId;
             internal int ShipId = -1;
             internal int Offset;
@@ -108,12 +120,14 @@ namespace PlanetbaseTweaks
 
             public new void setText(string text)
             {
+                if (fullText == text) return;
                 fullText = text ?? "";
                 Fit();
             }
 
             public new void setTooltip(string tooltip)
             {
+                if (fullTooltip == tooltip) return;
                 fullTooltip = tooltip;
                 Fit();
             }
@@ -283,7 +297,7 @@ namespace PlanetbaseTweaks
                     BackToShip();
                 }
                 else if (session.Page == Page.Manifest) Manifest(ship);
-                else if (session.Page == Page.Cargo || session.Page == Page.Buy)
+                else if (session.Page == Page.Cargo || session.Page == Page.Preferences)
                 {
                     if (ship.Phase != FleetPhase.Docked)
                     {
@@ -291,7 +305,7 @@ namespace PlanetbaseTweaks
                         BackToShip();
                     }
                     else if (session.Page == Page.Cargo) Cargo(ship);
-                    else Buy(ship);
+                    else Preferences(ship);
                 }
                 else Ship(ship);
             }
@@ -336,34 +350,36 @@ namespace PlanetbaseTweaks
                 var port = TradingFleet.Port(ship.PortId);
                 int portId = ship.PortId;
                 bool operational = TradingFleet.Operational(port);
-                int cargoCount = ship.Cargo.Sum(c => c.Count);
+                int cargoCount = ship.AboardCount;
                 Label(port == null ? "Away from a Trading Port" : "Trading Port #" + ship.PortId
                     + (operational ? " - operational" : " - not operational"));
-                Add(ActionLabel("Manifest: " + cargoCount + " units aboard",
+                Add(ActionLabel((ship.Phase == FleetPhase.Docked && cargoCount > 0
+                    ? "Manifest / unload: " : "Manifest: ") + cargoCount + " units aboard",
                     ResourceList.StaticIcons.Trade, delegate { Navigate(Page.Manifest, 0); }));
                 if (ship.Phase == FleetPhase.Docked)
                 {
                     var draft = session.GetDraft(ship);
-                    Add(ActionLabel("Choose exports: " + draft.Count + " / 30",
+                    Add(ActionLabel("Choose exports: " + (cargoCount + draft.Count) + " / 30",
                         ResourceList.StaticIcons.Trade, delegate { Navigate(Page.Cargo, 0); }));
+                    var chance = new FleetLabel("");
+                    Action updateChance = delegate {
+                        chance.setText("Sale chance per unit "
+                            + (TradingMarket.SaleChance(draft.Fuel.get(), draft.Commission.get()) * 100).ToString("0") + "%");
+                    };
                     Amount("Fuel / trading days", ResourceTypeList.find<SolidRocketFuel>().getIcon(),
                         draft.Fuel, 1, 6, 1, false,
-                        "One fuel unit per colony day of trading.");
+                        "One fuel unit per colony day of trading.", updateChance);
                     Amount("Selling commission", ResourceList.StaticIcons.Trade,
                         draft.Commission, 0, 50, 5, true,
-                        "Higher commission increases the price and lowers the sale chance.");
-                    Label("Sale chance per unit "
-                        + (TradingMarket.SaleChance(draft.Fuel.get(), draft.Commission.get()) * 100).ToString("0") + "%");
-                    var buy = Resource(draft.BuyType);
-                    Add(ActionLabel("Buy: " + (buy == null ? "None" : buy.getNamePlural()),
-                        buy == null ? ResourceList.StaticIcons.Trade : buy.getIcon(),
-                        delegate { Navigate(Page.Buy, 0); }));
-                    Amount("Budget from sales", ResourceTypeList.find<Coins>().getIcon(),
-                        draft.Budget, 0, 100, 50, true,
-                        "Share of proceeds spent on the selected resource.");
+                        "Higher commission increases the price and lowers the sale chance.", updateChance);
+                    updateChance();
+                    Add(chance);
+                    Add(ActionLabel("Preferred returns: " + (draft.Preferences.Count == 0
+                        ? "Any" : draft.Preferences.Count + " selected"), ResourceList.StaticIcons.Trade,
+                        delegate { Navigate(Page.Preferences, 0); }));
+                    if (cargoCount > 0) Label("Dispatch resells all goods left aboard.");
                     Add(Button("Dispatch", delegate { Dispatch(ship.Id, draft); },
-                        operational && draft.Count > 0
-                        && (draft.Budget.get() == 0 || buy != null)));
+                        operational && cargoCount + draft.Count > 0));
                 }
                 else if (ship.Phase == FleetPhase.LoadingCargo || ship.Phase == FleetPhase.LoadingParts)
                 {
@@ -382,7 +398,7 @@ namespace PlanetbaseTweaks
                 refresh.Add(delegate {
                     var currentPort = TradingFleet.Port(ship.PortId);
                     if (ship.PortId != portId || TradingFleet.Operational(currentPort) != operational
-                        || ship.Cargo.Sum(c => c.Count) != cargoCount)
+                        || ship.AboardCount != cargoCount)
                         session.Dirty = true;
                 });
             }
@@ -390,77 +406,88 @@ namespace PlanetbaseTweaks
             private void Cargo(FleetShipState ship)
             {
                 var draft = session.GetDraft(ship);
-                Label("Export manifest: " + draft.Count + " / 30 units");
-                // Dispatch keeps propellant in its separate reserve.
-                var resources = Resources().Where(t => !(t is SolidRocketFuel)).ToList();
+                var total = Label(ExportTotal(ship, draft));
+                var resources = session.Goods;
+                var stock = Planetbase.Resource.calculateTradeableCounts();
+                refresh.Add(delegate { stock = Planetbase.Resource.calculateTradeableCounts(); });
                 int start = PageStart(resources.Count);
                 foreach (var type in resources.Skip(start).Take(PageSize))
                 {
                     string key = type.GetType().Name;
                     int chosen;
                     draft.Exports.TryGetValue(key, out chosen);
-                    int available = ExportAvailable(type, draft);
+                    int available = stock.getAmount(type);
                     var value = new RefInt(chosen);
                     var row = new GuiRowItem(2);
                     var label = new FleetLabel(type.getNamePlural() + " (" + available + ")", type.getIcon(),
                         available + " available for export");
                     row.addChild(label);
-                    var selector = new GuiAmountSelector(0, 30, 1, value, delegate {
-                        if (!CanAct()) return;
+                    GuiAmountSelector selector = null;
+                    selector = new GuiAmountSelector(0, 30, 1, value, delegate {
+                        int old;
+                        draft.Exports.TryGetValue(key, out old);
+                        if (!CanAct()) { value.set(old); return; }
                         var current = TradingFleet.Find(ship.Id);
                         if (current == null || current.Phase != FleetPhase.Docked)
                         {
                             Result("The ship is no longer docked.", "");
                             return;
                         }
-                        int old;
-                        draft.Exports.TryGetValue(key, out old);
-                        int maximum = Math.Max(0, Math.Min(ExportAvailable(type, draft),
-                            TradingMarket.Capacity - draft.Count + old));
+                        int maximum = Math.Min(available,
+                            TradingMarket.Capacity - current.AboardCount - draft.Count + old);
                         int wanted = value.get();
                         // Reducing a stale selection must still be possible.
-                        int amount = wanted < old ? Math.Max(0, wanted) : Math.Min(wanted, maximum);
+                        int amount = Math.Max(0, Math.Min(wanted, Math.Max(old, maximum)));
                         if (amount == 0) draft.Exports.Remove(key);
                         else draft.Exports[key] = amount;
                         value.set(amount);
-                        session.Message = amount < wanted && wanted > old
-                            ? "The hold is full or there is not enough available stock." : "";
-                        session.Dirty = true;
+                        selector.setTooltip("Selected " + amount + " / " + available + " available");
+                        total.setText(ExportTotal(current, draft) + (amount < wanted
+                            ? (old >= available ? " - no more stock" : " - hold full") : ""));
                     });
                     selector.setTooltip("Selected " + chosen + " / " + available + " available");
                     row.addChild(selector);
                     Add(row);
                     refresh.Add(delegate {
-                        int stock = ExportAvailable(type, draft);
-                        label.setText(type.getNamePlural() + " (" + stock + ")");
-                        label.setTooltip(stock + " available for export");
-                        selector.setTooltip("Selected " + chosen + " / " + stock + " available");
+                        int count = stock.getAmount(type);
+                        if (available == count) return;
+                        available = count;
+                        label.setText(type.getNamePlural() + " (" + available + ")");
+                        label.setTooltip(available + " available for export");
+                        selector.setTooltip("Selected " + value.get() + " / " + available + " available");
                     });
                 }
                 Pager(resources.Count);
                 BackToShip();
             }
 
-            private void Buy(FleetShipState ship)
+            private static string ExportTotal(FleetShipState ship, Draft draft)
+            {
+                return "Hold: " + (ship.AboardCount + draft.Count) + " / 30 (" + ship.AboardCount + " aboard)";
+            }
+
+            private void Preferences(FleetShipState ship)
             {
                 var draft = session.GetDraft(ship);
-                Label("Select a resource to buy");
-                Add(ActionLabel("Return coins", ResourceTypeList.find<Coins>().getIcon(),
-                    delegate { draft.BuyType = ""; draft.Budget.set(0); Navigate(Page.Ship, 0); }));
-                var resources = Resources();
+                Label("Choose which goods your trader should seek out.");
+                var resources = session.Goods;
                 foreach (var type in resources.Skip(PageStart(resources.Count)).Take(PageSize))
                 {
-                    var target = type;
-                    long price = ((long)type.getValue() * 115 + 99) / 100;
-                    var label = ActionLabel(type.getNamePlural() + " - " + price + " coins each",
-                        type.getIcon(), delegate {
-                            draft.BuyType = target.GetType().Name;
-                            Navigate(Page.Ship, 0);
-                        });
-                    label.setTooltip(draft.BuyType == type.GetType().Name ? "Current purchase target" : "Select purchase target");
+                    string key = type.GetType().Name;
+                    string name = type.getNamePlural();
+                    FleetLabel label = null;
+                    Func<string> text = () => (draft.Preferences.Contains(key) ? "[+] " : "[ ] ") + name;
+                    label = ActionLabel(text(), type.getIcon(), delegate {
+                        if (!draft.Preferences.Remove(key)) draft.Preferences.Add(key);
+                        label.setText(text());
+                    });
                     Add(label);
                 }
                 Pager(resources.Count);
+                Add(ActionLabel("Clear preferences", ResourceList.StaticIcons.Back, delegate {
+                    draft.Preferences.Clear();
+                    Navigate(Page.Ship, 0);
+                }));
                 BackToShip();
             }
 
@@ -481,7 +508,7 @@ namespace PlanetbaseTweaks
                     int next = ports[(index + 1) % ports.Count].getId();
                     row.addChild(ActionLabel("Previous port", ResourceList.StaticIcons.Back,
                         delegate { session.PortId = previous; session.Dirty = true; }));
-                    row.addChild(ActionLabel("Next port", ResourceList.StaticIcons.More,
+                    row.addChild(ActionLabel("Next port", TradingArt.Next(),
                         delegate { session.PortId = next; session.Dirty = true; }));
                     Add(row);
                 }
@@ -497,14 +524,16 @@ namespace PlanetbaseTweaks
                     Add(ActionLabel(TradingFleet.Name(occupant) + " - " + ShortStatus(occupant),
                         ResourceList.StaticIcons.Trade, delegate { SelectShip(occupant.Id); }));
                 Label("Assembly materials (required / available):");
+                var stock = Planetbase.Resource.calculateTradeableCounts();
+                refresh.Add(delegate { stock = Planetbase.Resource.calculateTradeableCounts(); });
                 foreach (var cost in TradingFleet.BuildRecipe())
                 {
                     var type = Resource(cost.Type);
                     if (type == null) continue;
-                    var amount = Label(type.getNamePlural() + ": " + cost.Count + " / " + TradingCargo.Available(type),
+                    var amount = Label(type.getNamePlural() + ": " + cost.Count + " / " + stock.getAmount(type),
                         type.getIcon());
                     refresh.Add(delegate {
-                        amount.setText(type.getNamePlural() + ": " + cost.Count + " / " + TradingCargo.Available(type));
+                        amount.setText(type.getNamePlural() + ": " + cost.Count + " / " + stock.getAmount(type));
                     });
                 }
                 Label(TradingFleet.AssemblyDays.ToString("0.#") + " colony days to assemble",
@@ -532,24 +561,38 @@ namespace PlanetbaseTweaks
 
             private void Manifest(FleetShipState ship)
             {
-                var cargo = ship.Cargo;
-                int count = cargo.Sum(c => c.Count);
-                Label("Aboard: " + cargo.Sum(c => c.Count) + " units");
+                var cargo = ship.Retained.Concat(ship.Cargo).ToList();
+                int count = ship.AboardCount;
+                bool unload = ship.Phase == FleetPhase.Docked && count > 0;
+                Label("Aboard: " + count + " units" + (unload ? " - select a stack to unload" : ""));
                 if (cargo.Count == 0) Label("The hold is empty.");
                 foreach (var line in cargo.Skip(PageStart(cargo.Count)).Take(PageSize))
                 {
                     var type = Resource(line.Type);
-                    Label((type == null ? line.Type : type.getNamePlural()) + ": " + line.Count,
-                        type == null ? null : type.getIcon());
+                    string text = (type == null ? line.Type : type.getNamePlural()) + ": " + line.Count;
+                    var icon = type == null ? null : type.getIcon();
+                    if (!unload) Label(text, icon);
+                    else
+                    {
+                        var selected = line;
+                        var action = ActionLabel("Unload " + text, icon,
+                            delegate { Result(TradingFleet.Unload(ship, selected), ""); });
+                        action.setTooltip(((ResourceSubtype)line.Subtype == ResourceSubtype.None
+                            ? "" : (ResourceSubtype)line.Subtype + " - ")
+                            + line.Durability.ToString("P0") + " condition, "
+                            + (Resource.Durability)line.NativeDurability + " durability");
+                        Add(action);
+                    }
                 }
                 Pager(cargo.Count);
+                if (unload) Add(Button("Unload all", delegate { Result(TradingFleet.Unload(ship, null), ""); }, true));
                 if (ship.Order.Count > 0)
                     Text("Loading order: " + String.Join(", ", ship.Order.Select(c => {
                         var type = Resource(c.Type);
                         return c.Count + " " + (type == null ? c.Type : type.getNamePlural());
                     }).ToArray()), 3);
                 refresh.Add(delegate {
-                    if (ship.Cargo.Sum(c => c.Count) != count) session.Dirty = true;
+                    if (ship.AboardCount != count) session.Dirty = true;
                 });
                 BackToShip();
             }
@@ -563,7 +606,7 @@ namespace PlanetbaseTweaks
                 foreach (var pair in draft.Exports)
                 {
                     var type = Resource(pair.Key);
-                    if (type == null || pair.Value > ExportAvailable(type, draft))
+                    if (type == null)
                     {
                         Result("Available cargo has changed. Review the export manifest.", "");
                         return;
@@ -571,7 +614,7 @@ namespace PlanetbaseTweaks
                     if (pair.Value > 0) exports.Add(TradingFleet.Line(type, pair.Value));
                 }
                 string error = TradingFleet.Dispatch(ship, exports, draft.Fuel.get(),
-                    draft.Commission.get(), draft.BuyType, draft.Budget.get());
+                    draft.Commission.get(), draft.Preferences);
                 if (error == null) session.Drafts.Remove(id);
                 Result(error, "Cargo and fuel ordered. The ship will depart when loading is complete.");
             }
@@ -605,7 +648,7 @@ namespace PlanetbaseTweaks
                 previous.setEnabled(start > 0);
                 row.addChild(previous);
                 row.addChild(new FleetLabel((start / PageSize + 1) + " / " + ((count - 1) / PageSize + 1)));
-                var next = ActionLabel("Next", ResourceList.StaticIcons.More,
+                var next = ActionLabel("Next", TradingArt.Next(),
                     delegate { Navigate(session.Page, start + PageSize); });
                 next.setEnabled(start + PageSize < count);
                 row.addChild(next);
@@ -613,7 +656,7 @@ namespace PlanetbaseTweaks
             }
 
             private void Amount(string text, Texture2D icon, RefInt value, int min, int max,
-                int step, bool percent, string tooltip)
+                int step, bool percent, string tooltip, Action changed)
             {
                 var row = new GuiRowItem(2);
                 row.addChild(new FleetLabel(text, icon, tooltip));
@@ -624,7 +667,7 @@ namespace PlanetbaseTweaks
                         // An old tree may finish rendering after navigation/close.
                         if (!CanAct()) { value.set(accepted); return; }
                         accepted = value.get();
-                        session.Dirty = true;
+                        changed();
                     },
                     percent ? GuiAmountSelector.FlagShowPercentages : 0);
                 selector.setTooltip(tooltip);
@@ -685,18 +728,6 @@ namespace PlanetbaseTweaks
                 : ResourceTypeList.get().Find(t => t.GetType().Name == name);
         }
 
-        private static List<ResourceType> Resources()
-        {
-            return ResourceTypeList.get().Where(t => !t.isInmaterial() && t.getValue() > 0)
-                .OrderBy(t => t.getNamePlural()).ToList();
-        }
-
-        private static int ExportAvailable(ResourceType type, Draft draft)
-        {
-            int count = TradingCargo.Available(type);
-            if (type is SolidRocketFuel) count -= draft.Fuel.get();
-            return Math.Max(0, count);
-        }
     }
 
     [HarmonyPatch(typeof(GuiMenuSystem), "setActionMenu")]

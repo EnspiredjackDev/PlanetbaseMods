@@ -70,8 +70,8 @@ namespace PlanetbaseTweaks
                 Voyages, "Starport", "Factory", "trading");
             Add(items, Voyages, "Trade Voyages", tradeIcon,
                 "Select a docked ship in Manage fleet. Choose up to 30 units to export and 1–6 units of fuel. Each fuel unit buys one colony day of trading. Longer voyages improve the chance of a sale. Raising the selling commission pays more per sale and reduces the chance of selling.\n\n"
-                + "Optionally choose one resource to buy with 50% or 100% of the proceeds. Purchases cost base value plus 15% and fill space left by unsold exports. Unsold goods and unused Coins come home.\n\n"
-                + "Choose Dispatch to start loading. The ship leaves when the port is operational and its order is filled. Cancelling loading returns delivered goods. You can inspect cargo and the previous voyage from Manage fleet.",
+                + "Other colonies pay in Coins, goods or both. Under Preferred returns, choose which goods your trader should seek out. What they bring home depends on what other colonies have to offer. Dispatch starts loading; cancelling returns new deliveries.\n\n"
+                + "Coins are credited on landing. Traded and unsold goods stay aboard. Open Manifest to unload individual stacks or everything. Dispatch again to sell whatever remains aboard with no extra hauling.",
                 Fleet, "trading");
             Add(items, Fitness, "Fitness", ComponentTypeList.find<Treadmill>().getIcon(),
                 "Use the Multi-Dome Edit menu to set up a gym. Treadmills and Exercise Bars train colonists, as do the Yoga Mat, Punching Bag, Weight Bench, Exercise Bike and Climbing Wall. The first two new pieces also fit in a small dome.\n\n"
