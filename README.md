@@ -6,7 +6,7 @@
 
 [Download ZIP](https://github.com/EnspiredjackDev/PlanetbaseMods/archive/refs/heads/main.zip) · [Install Tweaks](#install-planetbase-tweaks) · [Install VR](vr/README.md#install-and-launch) · [Player guide](docs/GUIDE.md)
 
-![A returning trading ship, a colonist on the climbing wall and a nuclear power plant](docs/images/colony.jpg)
+![A Datacenter server rack, a colonist on the climbing wall and a nuclear power plant](docs/images/colony.jpg)
 
 ## Install Planetbase Tweaks
 
@@ -56,6 +56,8 @@ You can also **press Esc to skip the landing**, change settings without leaving 
 ![Desktop preview of the VR wrist controls above a colony](docs/images/vr-wrist.jpg)
 
 Fly down to ground level, raise your left hand to see your colony controls and aim with your right hand to place buildings. VR has its **own installer and launcher**, needs SteamVR and doesn't add anything to saves.
+
+![VR desktop preview at table height with three colonists eating in a canteen](docs/images/vr-canteen.jpg)
 
 **[Set up VR and see the controls →](vr/README.md)**
 

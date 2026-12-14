@@ -2,11 +2,11 @@
 
 Explore your colony at ground level or fly above the domes. Raise your left hand to check resources, then point with your right controller to build.
 
-> **AI disclosure:** AI tools helped write this mod and its documentation. The image below is a capture from a test.
+> **AI disclosure:** AI tools helped write this mod and its documentation. Both images are in-game captures from the VR desktop preview.
 
 [Download ZIP](https://github.com/EnspiredjackDev/PlanetbaseMods/archive/refs/heads/main.zip) · [Install and launch](#install-and-launch) · [Controls](#controls) · [Back to Planetbase Tweaks](../README.md)
 
-![VR wrist menu showing the oxygen generator cost and build toolbar against the Martian landscape](../docs/images/vr-wrist.jpg)
+![Three colonists sharing a meal in a canteen, with the colony visible through the windows](../docs/images/vr-canteen.jpg)
 
 **Experimental and standalone.** You can use VR with or without Tweaks. It adds no permanent content to saves. Planetbase VR has been tested on native Windows and Linux/Proton. Menu grabbing and building-size controls still need dedicated headset checks.
 
@@ -91,6 +91,8 @@ You can edit bindings in SteamVR.
 | F11 | Switch flight direction between head and right controller |
 
 ## Wrist controls and building
+
+![VR wrist menu showing the oxygen generator cost and build toolbar against the Martian landscape](../docs/images/vr-wrist.jpg)
 
 Status, resources, build buttons and notifications appear above your left
 hand. Dialogs and the title screen use a larger floating menu. The colony
