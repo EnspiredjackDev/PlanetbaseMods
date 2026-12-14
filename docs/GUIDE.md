@@ -1,91 +1,49 @@
 # Planetbase Tweaks player guide
 
-[Install Tweaks](../README.md#install-planetbase-tweaks) · [Planetbase VR](../vr/README.md) · [Save compatibility](#save-compatibility)
+[Install Tweaks](../README.md#install-planetbase-tweaks) · [Save compatibility](#save-compatibility) · [Planetbase VR](../vr/README.md)
+
+| Colony | Production |
+| --- | --- |
+| [Twin Airlock](#twin-airlock) | [Datacenter](#datacenter) |
+| [Oxygen upgrades](#oxygen-upgrades) | [Reinforced robots](#reinforced-robots) |
+| [Fitness and Colony Games](#fitness-and-colony-games) | [Trading fleet](#trading-fleet) |
+| [Telescope warnings](#telescope-warnings) | [Nuclear power](#nuclear-power) |
 
 ## Choosing features
 
-From the **main menu → Settings → Planetbase Tweaks**, click **On** or
-**Off** beside Twin Airlock, Oxygen Upgrades, Fitness and Colony Games,
-Datacenter, Reinforced Robots, Trading Fleet, Nuclear Power or Telescope
-Countdowns. All start enabled. Choices are saved automatically across
-colonies and apply when starting or loading a game. They are not available
-from the pause menu.
+**Main menu → Settings → Planetbase Tweaks** toggles each feature for all colonies. All eight start enabled. Changes take effect when you start or load a save.
 
-Disabled content disappears from build and edit menus, patents, trader
-offers and help. Existing items stay in your colony. **Continue** and
-**Load Game** check the save first. If it uses disabled features, choose
-**Load anyway** or **Cancel** to stay on the menu and change your settings.
-Custom structures and equipment stop working;
-upgraded oxygen generators and reinforced bots keep their vanilla functions
-without bonuses. Disabling countdowns keeps the game's own hazard alerts.
-
-**Check your colony's power, oxygen and airlock access before continuing.**
-To restore a feature, return to the main menu, turn it on and reload.
-Keep a separate save before experimenting. Turning features off does not
-make a modded save compatible with an unmodified game.
+**Keep a separate save before disabling features.** Custom buildings and equipment stop working, and upgraded generators and reinforced bots lose their bonuses. If a save needs a disabled feature, choose **Cancel** at the warning to re-enable it before loading.
 
 ## Everyday controls and performance
 
-In a colony, open **Help → Planetbase Tweaks** for a guide to the mod. The
-**?** button on custom buildings and feature windows opens the relevant topic.
-
-Press **Esc** during the new-game colony ship landing to finish the landing and
-enter gameplay. The normal ship and crew setup still runs.
-
-**F2 → Resources** hides Uranium, Nuclear Fuel Rods, Reinforced Semiconductors,
-Rocket Parts and Solid Rocket Fuel until you have stock of that item or unlock
-its production patent. Once unlocked, the item stays visible even at zero
-unless its feature is off, in which case only existing stock is shown.
-
-During play, press **Esc → Settings** to change graphics, volume, language or
-controls without leaving your colony. **Back** returns to the pause menu.
-Changes use the same settings as the main menu and apply across colonies.
-**SFX Volume** adjusts sounds already playing, including looping machinery,
-without restarting them or changing music volume.
-
-**Settings → Shadow Distance** is available from the main menu and while
-paused. It is grayed out below **Ultra** and remembers your choice. Drag left
-for better performance in large colonies or right for more detail. The range
-is 30–180 world units, with the previous cutoff of **90** as the default.
-Move all the way right to **Original** to remove the mod's limits.
-
-As you zoom out,
-shadows from distant dome lights fade away. Crates, props, indoor characters
-and equipment also stop casting shadows from the main light at long range.
-The lights stay on, objects keep their usual draw distances, and full shadow
-detail returns as you move closer, even while paused. This leaves simulation
-speed, gameplay and saves unchanged.
+| Control | Action |
+| --- | --- |
+| **Esc** during landing | Skip the opening sequence. |
+| **Esc → Settings** | Change graphics, sound, language or controls while paused. |
+| **Settings → Shadow Distance** (Ultra only) | Drag left for better performance or right to **Original** for the game's usual shadows. |
+| **Help → Planetbase Tweaks** or **?** | Open the in-game guide or help for the selected feature. |
 
 ## Twin Airlock
 
-Choose **Build Interior → Twin Airlock** for two independent pressure chambers,
-separated by a central bulkhead. Each interior door slides open from the centre.
-Two people can pass at the same time, including
-in opposite directions; additional people queue normally. It costs **3 metal
-and 3 bioplastic**—2 more of each than the regular Airlock—and keeps the regular
-airlock's power draw and cycle times. Like the regular Airlock, it keeps its
-full roof when **Show Tops** is off. No patent is needed.
-This is a separate building option; existing Airlocks stay as they are.
-Chamber assignments and journeys in progress survive saving and reloading.
-Saves containing a Twin Airlock require the mod.
+**Build Interior → Twin Airlock** · 3 metal + 3 bioplastic · No patent
+
+<img src="images/twin-airlock.jpg" width="400" alt="Twin Airlock with one colonist inside the glass enclosure and another outside">
+
+Two people can pass at once, even in opposite directions. Power use and cycle time match a regular Airlock.
 
 ## Oxygen upgrades
 
-**Oxygen generator upgrades** unlock at 100 colonists. Select a finished
-generator, including one in an existing save, and click the **O₂** action.
-The window shows just the next level, its capacity, power and water use,
-and the materials required. Click **Upgrade to level …** even if supplies
-are short. Colonists and carrier bots bring crates as they become available.
-After the last delivery an **Engineer or Constructor bot** comes inside to
-install the upgrade. Levels 1–4 take **15, 20, 25 and 30 seconds** of work
-at normal speed, plus any wait for a builder. The generator keeps running
-at its existing capacity until installation finishes.
+**At 100 colonists:** select a finished generator → **O₂ → Upgrade**.
 
-Reopen **O₂** to check deliveries, the builder and installation progress.
-**Cancel upgrade** releases delivered supplies and discards unfinished work.
-Closing the window leaves the order active. Each generator can have one
-upgrade underway. Partial deliveries and construction progress survive
-saving and reloading, and a replacement builder can continue interrupted work.
+<img src="images/oxygen.jpg" width="440" alt="Level 1 oxygen upgrade with all materials delivered, waiting for a builder">
+
+The generator keeps running while supplies arrive and an Engineer or Constructor bot installs the upgrade. Reopen **O₂** to check progress or cancel.
+
+<details>
+<summary>Capacity and costs by level</summary>
+
+Each step costs **metal / bioplastic / semiconductors**. Allow **1 kW and 1 water unit per 20 people** of capacity.
 
 | Level | Small capacity | Small cost | Large capacity | Large cost |
 | --- | ---: | ---: | ---: | ---: |
@@ -95,289 +53,170 @@ saving and reloading, and a replacement builder can continue interrupted work.
 | 3 | 50 | 12 / 8 / 4 | 80 | 20 / 12 / 8 |
 | 4 | 60 | 24 / 16 / 8 | 100 | 40 / 24 / 16 |
 
-Costs are **metal / bioplastic / semiconductors** for each step. No coins
-are required. **Available** estimates free loose and stored crates. It
-excludes supplies already assigned to jobs, carried, inside machines or
-marked for trade. Recycling releases pending deliveries and loses installed
-upgrades.
-
-Allow **1 kW and 1 water unit per 20 people** of rated capacity. A fully
-upgraded small generator needs 3 of each and a large one needs 5 of each.
-Oxygen still flows through open corridors, so start with the generator
-closest to the crowded rooms. Upgrades persist per building. Keep the mod
-installed to retain the extra capacity and keep a separate pre-upgrade save.
+</details>
 
 ## Fitness and Colony Games
 
-Use **Multi-Dome → Edit** to equip a gym. Existing treadmills and exercise
-bars train colonists too. Idle colonists can volunteer even at full morale.
-Select a colonist and click the **treadmill icon** to see fitness, training
-time, skills and championship wins. At 20, 50 and 75 fitness, walking and work
-speed increase by 5%, 10% and 15%. Athletic colonists also lose sleep 15%
-more slowly. Fitness and skills fade by 5 points per colony day. Colonists
-without training keep their normal abilities.
+**Multi-Dome → Edit** adds gym equipment. Select a colonist → **treadmill icon** to check fitness and skills. Training improves walking and work speed by up to **15%**.
 
-| Equipment | Metal | Bioplastic | Chips | kW | Use |
+<img src="images/sports.jpg" width="440" alt="Sports Terminal showing Auto-schedule and the equipment required for each competition">
+
+- **Single sport:** place a Sports Terminal and two treadmills, two weight benches or two climbing walls in the same dome.
+- **Colony Olympics:** place the terminal and one of each in a large dome.
+- **Schedule:** meets start automatically at dawn with two days between events. Use **Sports Terminal → trophy** to start one manually or turn off **Auto-schedule**.
+
+<details>
+<summary>Gym equipment, costs and rewards</summary>
+
+Only the mat and bag fit a small dome among the new items. The Gravity Training Chamber requires **Advanced Sports Science** (750 coins plus commission).
+
+| Equipment | Metal | Bioplastic | Chips | kW | Training |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Yoga Mat | 0 | 1 | 0 | 0 | Endurance and morale |
-| Punching Bag | 1 | 1 | 0 | 0 | Strength and rapid morale recovery |
-| Weight Bench | 2 | 1 | 0 | 0 | Faster strength training |
+| Punching Bag | 1 | 1 | 0 | 0 | Strength and morale |
+| Weight Bench | 2 | 1 | 0 | 0 | Strength |
 | Exercise Bike | 1 | 2 | 0 | 0 | Cardio and endurance |
 | Climbing Wall | 3 | 2 | 1 | 1 | All three skills |
-| Sports Terminal | 1 | 1 | 1 | 1 | Host competitions and view results |
-| Gravity Training Chamber | 4 | 3 | 2 | 5 | Double training gain across all skills |
+| Sports Terminal | 1 | 1 | 1 | 1 | Competitions and results |
+| Gravity Training Chamber | 4 | 3 | 2 | 5 | Double gains in all skills |
 
-The mat and bag fit the small dome. The other additions require a medium or
-large dome. The Gravity Training Chamber requires the **Advanced Sports
-Science** patent from a trader (750 coins base value before commission).
+Fitness and skills drop by 5 points per day. Colonists qualify with 15 seconds on event equipment during a meet. With at least two entrants, the winner earns a title and the colony gains 10 percentage points of morale.
 
-Build a **Sports Terminal** and colonists automatically organize a one-day
-competition at the next dawn. After the two-day cooldown, they rotate to
-the next eligible sport at dawn. If no dome qualifies, they retry next dawn.
-Use **Sports Terminal → trophy** to start a meet yourself when available or
-toggle **Auto-schedule** for the whole colony. It defaults to on,
-including in older saves. Turning it off leaves the current meet alone.
-
-Build two treadmills for running, two weight benches for weightlifting or two walls
-for climbing in the same dome. For the **Colony Olympics**, put one of each
-and the terminal in a large dome. One meet can run at a time. Disabling the
-terminal pauses it and recycling it cancels the meet.
-
-Colonists qualify by spending 15 simulation seconds on event equipment in
-that dome. Fitness, the relevant skill and up to 60 seconds of event training
-determine the podium. With at least two entrants, the winner earns a permanent
-title and every colonist gains 10 percentage points of morale, up to full.
-Allow two days between meets. During a live meet, bar and canteen video screens
-show the event and its progress. Spectators recover morale twice as fast.
-
-Older colonies start untrained. **Keep the mod installed for saves containing
-new gym equipment or the patent.** Keep a separate pre-upgrade save for vanilla.
+</details>
 
 ## Telescope warnings
 
-When a telescope detects a **sandstorm, blizzard, or solar flare**, a
-**Telescope Warnings** panel stays below the top-left colony stats until the
-hazard starts. It shows minutes and seconds at your current game speed and
-turns red for the final 30 seconds. Pausing freezes the countdown and shows
-the remaining time at normal speed.
+When a telescope detects a sandstorm, blizzard or solar flare, a countdown appears below the colony stats. It turns red in the last **30 seconds**.
 
-Solar flares show an **earliest** arrival because the game can postpone them
-until morning or until another hazard finishes; the panel explains when
-they are waiting. Detected warnings survive saving and reloading, even if
-the original notification has disappeared. Existing saves start tracking
-from the next successful telescope warning.
+<img src="images/telescope.jpg" width="400" alt="A sandstorm due in 25 seconds and a solar flare possible in 2 minutes 15 seconds">
+
+**Earliest** means a solar flare may wait until morning or until another hazard ends.
 
 ## Datacenter
 
-Build a **Factory** to unlock the **Datacenter** in **Build Interior**. Build
-the Datacenter, then use its **Edit** menu to add **Server Racks**. New racks
-use the Factory's cross layout: **four rack bays**, one in each quarter,
-with a clear **+ shaped aisle** between them.
-Racks already in a save keep their existing positions.
+**Build a Factory → Build Interior → Datacenter → Edit → Server Rack**
+
+<img src="images/server-rack.jpg" width="320" alt="A Server Rack inside a Datacenter">
+
+Each Datacenter holds **four racks**. Each rack earns **18–22 coins per full day of powered operation**. The colony receives one combined payment at day's end.
+
+<details>
+<summary>Building costs and power</summary>
 
 | Item | Metal | Bioplastic | Semiconductors | Power draw |
 | --- | ---: | ---: | ---: | ---: |
 | Datacenter | 12 | 10 | 4 | 3 kW |
 | Server Rack | 4 | 2 | 5 | 2 kW |
 
-Each rack earns **18-22 trade coins** per full in-game day of powered
-operation. Completed mining cycles from all Datacenters are added together
-and paid into the colony's normal trade balance **once at the end of the
-colony day**, with one notification showing the total. Days with no completed
-cycles produce no notification.
-Mining pauses when the rack or Datacenter is disabled or loses power. The
-rack's mining bar, earnings awaiting day end, and paid coins persist in the
-game's save.
+</details>
 
 ## Reinforced robots
 
-Buy the **Reinforced Robotics** patent from a trading ship (800 coins base
-value, plus the trader's commission) to unlock an endgame robot production
-chain:
+**Reinforced Robotics** · 800 coins plus trader commission
 
-1. **Factory → Edit → Reinforcement Foundry:** an engineer combines
-   **1 semiconductor + 1 metal → 1 reinforced semiconductor**.
-2. **Robotics Facility → Edit → Reinforced Bot Workshop:** choose a Carrier,
-   Constructor, or Driller. Each robot consumes **1 metal + 1 bioplastic +
-   1 semiconductor + 1 reinforced semiconductor**. Constructor and Driller
-   bots also require their normal patents.
+<img src="images/robots.jpg" width="440" alt="Reinforced bots with striped guards behind standard bots of the same three types">
 
-Reinforced robots have twin raised ivory guards with black-edged yellow bands
-across the top. Their selection panel says “Reinforced”. Their repairable condition and
-permanent integrity wear **half as fast**, giving twice the expected lifespan.
-They retain their normal jobs, speeds, and repairs; existing robots stay as
-they are. Damage from storms and solar flares is also halved, but they still
-need protection and can be destroyed.
+Reinforced bots wear out half as fast and take half damage from storms and solar flares.
 
-**F2 → Colony Stats** shows **normal / reinforced** counts for Carriers,
-Constructors and Drillers once you own the Reinforced Robotics patent or
-have a reinforced bot. The bot total still includes both kinds.
+1. **Factory → Edit → Reinforcement Foundry:** combine 1 metal and 1 semiconductor to make a reinforced semiconductor.
+2. **Robotics Facility → Edit → Reinforced Bot Workshop:** choose a Carrier, Constructor or Driller. Constructors and Drillers still need their usual patents.
 
-A small shield identifies reinforced items.
+<details>
+<summary>Workshop and robot costs</summary>
 
 | Machine | Metal | Bioplastic | Semiconductors | Power draw |
 | --- | ---: | ---: | ---: | ---: |
 | Reinforcement Foundry | 2 | 1 | 1 | 1 kW |
 | Reinforced Bot Workshop | 4 | 2 | 2 | 4 kW |
 
-The foundry needs 180 seconds of engineer work per chip. Bot assembly needs
-630 seconds, 50% longer than the normal workshop, plus the chip's production.
-These are simulation seconds before the engineer's work-speed modifiers.
-Counting the reinforced chip's ingredients, each robot costs **2 metal,
-1 bioplastic, and 2 semiconductors** overall. Disabled, unstaffed, or unpowered
-machines pause production. Patent ownership, materials, robot reinforcement,
-and partial production persist across saves.
+Each bot needs **1 reinforced semiconductor** plus 1 metal, 1 bioplastic and 1 standard semiconductor.
+
+</details>
 
 ## Trading fleet
 
-1. Buy **Orbital Shipbuilding** (1,600 coins base value) and **Solid Propellant**
-   (1,200), plus the visiting merchant's usual commission.
-2. In a **Factory**, build a **Rocket Parts Workshop** and **Solid Fuel Press**.
-   Engineers make parts from **2 metal + 1 semiconductor + 1 bioplastic**, and
-   fuel from **1 metal + 1 bioplastic + 1 medicinal plant**.
-3. After building a **Starport**, build a **Trading Port** from Build Exterior.
-   Select it and choose **Manage fleet → Shipbuilding**. A ship needs
-   **12 rocket parts + 10 metal + 6 bioplastic + 8 semiconductors** and two
-   powered colony days of assembly after the materials arrive.
-4. In **Manage fleet**, select a completed ship and choose up to **30 export
-   units**, **1–6 fuel**, and **0–50% selling commission**. Each fuel unit funds
-   one colony day of trading. Higher commission earns more per sold unit but
-   reduces the chance of selling it. Unsold cargo comes home.
-5. Other colonies pay in coins, goods, or both. In **Preferred returns**, choose
-   which goods your trader should seek out. What they bring home depends on
-   what other colonies have to offer. Each imported
-   unit costs its normal value plus 15%, paid from the sale proceeds.
-6. Choose **Dispatch**. Colonists and carrier bots haul the requested goods and
-   fuel to the ship. Loading can be cancelled; delivered goods are returned.
-   The ship launches when loading finishes and the port is operational.
-7. On landing, coins are credited automatically. Open **Manifest / unload**
-   to unload a stack or **Unload all**. Everything left aboard counts toward
-   the 30-unit limit and is offered for sale on the next dispatch. You can
-   send it straight back with just fuel. Cancelling refunds only new deliveries.
+**Orbital Shipbuilding** (1,600 coins) + **Solid Propellant** (1,200 coins), plus trader commission
 
-Voyages already ordered in older saves finish under their original buying
-terms. New dispatches use barter.
+<img src="images/trading-port.jpg" width="400" alt="A trading ship docked at a Trading Port">
 
-| Fleet building | Metal | Bioplastic | Semiconductors | Power |
+1. **Factory → Edit:** add a Rocket Parts Workshop and Solid Fuel Press.
+2. Build a **Starport**, then **Build Exterior → Trading Port → Manage fleet → Shipbuilding**.
+3. Select a ship, choose up to **30 cargo units**, **1–6 fuel** (one trading day each) and preferred returns. Higher commission earns more per sale but makes sales less likely.
+4. Choose **Dispatch** to start loading. On return, coins arrive automatically. Use **Manifest / unload → Unload all** or leave goods aboard for the next sale.
+
+<details>
+<summary>Fleet costs, recipes and return trips</summary>
+
+| Building | Metal | Bioplastic | Semiconductors | Power draw |
 | --- | ---: | ---: | ---: | ---: |
 | Trading Port | 30 | 20 | 12 | 8 kW |
 | Rocket Parts Workshop | 6 | 4 | 3 | 3 kW |
 | Solid Fuel Press | 4 | 4 | 2 | 2 kW |
 
-Parts take 360 engineer-work seconds; fuel takes 240, before work-speed
-modifiers. Assembly and loading pause when the port is disabled or unpowered.
-Your ships use only Trading Ports and may return to a different available port.
-If no operational port is free, they wait in orbit with their goods and coins.
-Ordinary visiting ships keep using the regular landing pads and Starports.
-Landing and departure wait for disasters to clear.
+- **Rocket part:** 2 metal + 1 semiconductor + 1 bioplastic.
+- **Fuel:** 1 metal + 1 bioplastic + 1 medicinal plant.
+- **Ship:** 12 rocket parts + 10 metal + 6 bioplastic + 8 semiconductors, then two powered days of assembly.
 
-The fleet, cargo, assembly progress, voyage timers, and market outcomes persist
-across saves. Reloading does not reroll a voyage or pay its proceeds again.
-Select any Trading Port to inspect all ships, including those away trading.
-Recipes and market rates are an initial endgame balance pass.
-Fuel is spent on every voyage; small or low-value loads may not cover its cost.
+Imports cost 15% above normal value, paid from sales. Unsold cargo returns home. Ships wait in orbit if no operational Trading Port is free.
+
+</details>
 
 ## Nuclear power
 
-1. Buy the **Nuclear Fission** patent from a trader: **500 coins base value**,
-   plus commission. You will also need Driller bots, bought or built through
-   their existing technology.
-2. After building a **Robotics Facility**, place a **Uranium Mine** on a
-   mountain through Build Exterior. **Only Driller bots** work there.
-   It produces only uranium, at one quarter the ordinary mine's work rate.
-   Its muted green paint and roof radiation sign distinguish it from a Mine.
-3. In a **Processing Plant → Edit**, build a **Fuel Rod Processor**.
-   An engineer combines **1 uranium + 1 metal → 1 nuclear fuel rod** in
-   360 work seconds, before work-speed modifiers.
-4. After building a **Factory**, build a **Nuclear Power Plant** outside.
-   Connect it to the colony grid and provide **10 water units** of cooling
-   capacity. Colonists and carrier bots automatically deliver rods to its
-   included fuel hatch, which holds one reserve rod.
-5. A healthy plant supplies **100 kW**, day and night, in any weather.
-   One rod lasts **three full-power colony days**. The plant wears and needs
-   **spares**, repaired normally by engineers or Constructor bots.
+**Nuclear Fission** · 500 coins plus trader commission · **100 kW** per healthy plant
 
-| Nuclear building | Metal | Bioplastic | Semiconductors | Power |
+<img src="images/nuclear-plant.jpg" width="400" alt="Nuclear Power Plant with a yellow radiation symbol on the roof">
+
+1. **After a Robotics Facility:** place a Uranium Mine on a mountain. Only **Driller bots** can mine uranium.
+2. **Processing Plant → Edit → Fuel Rod Processor:** an Engineer turns 1 uranium and 1 metal into a rod.
+3. **After a Factory:** build a Nuclear Power Plant outside and supply **10 water units** for cooling. One rod lasts **three days** at full power.
+
+**Keep backup power for water extractors.** The plant shuts down without cooling.
+
+<details>
+<summary>Building costs and maintenance</summary>
+
+| Building | Metal | Bioplastic | Semiconductors | Power |
 | --- | ---: | ---: | ---: | ---: |
-| Uranium Mine | 16 | 6 | 6 | 6 kW consumption |
-| Fuel Rod Processor | 6 | 4 | 4 | 4 kW consumption |
-| Nuclear Power Plant | 40 | 20 | 16 | 100 kW generation |
+| Uranium Mine | 16 | 6 | 6 | 6 kW used |
+| Fuel Rod Processor | 6 | 4 | 4 | 4 kW used |
+| Nuclear Power Plant | 40 | 20 | 16 | 100 kW generated |
 
-Cooling loss or critical damage shuts the reactor down and pauses fuel use.
-Low condition halves power and fuel use. Disabling it also stops cooling
-demand; a fueled plant awaiting water retains its demand so supply can recover.
-Keep backup power and water storage available to run extractors during an
-outage. Select the reactor to inspect its status, active fuel and reserve.
+Keep spares for repairs. Low condition halves output; critical damage stops the plant. Select the plant to check active fuel and the reserve rod. [More on nuclear power](features/NuclearPower.md).
 
-Active fuel, the reserve crate, mining progress and fabrication progress all
-survive saves. Recycling returns an intact reserve, but discards the partly
-used active rod. Colonists can haul uranium and fuel rods; only mining
-requires Driller bots.
-See [the nuclear feature guide](features/NuclearPower.md) for details.
+</details>
 
 ## Save compatibility
 
-Saves containing custom buildings, uranium, nuclear fuel rods, reinforced
-semiconductors, rocket parts, fuel, owned ships, or any custom patent require
-the mod. Use a save from before acquiring this content for
-vanilla play; uninstalling does not convert saves. Datacenter-only saves can
-still be prepared by recycling the Datacenters and saving to a new slot.
+**Keep a pre-mod save for vanilla play.** Saves with custom buildings, equipment, resources, ships or patents require Tweaks. Disabling features or uninstalling does not convert them.
+
+E.g. If Datacenters are your only custom content, recycle them and save to a new slot before uninstalling.
 
 ## Windows installation details
 
-If the installer can't find Planetbase, launch the game once through Steam,
-close it and retry. If it still can't find the game, or finds multiple copies,
-pass the folder containing `Planetbase.exe`. For example, from Command Prompt
-in the extracted project folder:
+If setup can't find Planetbase, launch it once through Steam, close it and retry. To select a specific copy, run the appropriate command from the extracted folder:
 
 ```bat
 install.cmd "D:\SteamLibrary\steamapps\common\Planetbase"
 uninstall.cmd "D:\SteamLibrary\steamapps\common\Planetbase"
 ```
 
-You can also set `PLANETBASE_DIR` to the game folder for either mod. In
-PowerShell, use `.\install.cmd` or `.\uninstall.cmd`.
-
-If the installer reports a missing compiler, enable or install **.NET
-Framework 4.8**, or set `CSC_PATH` to a compatible `csc.exe`. The scripts use
-Windows PowerShell 5.1.
+In PowerShell, prefix each command with `.\`. You can also set `PLANETBASE_DIR`. For a missing compiler, install **.NET Framework 4.8** or set `CSC_PATH` to a compatible `csc.exe`.
 
 ## Linux / Proton installation details
 
-If the installer can't find the Proton setup, select **Proton 11.0** in Steam,
-launch Planetbase once and close it. Steam libraries on other drives are
-usually detected automatically. To select an exact game folder:
+If setup can't find Proton, select **Proton 11.0** in Steam, launch Planetbase once and close it. To specify the game folder:
 
 ```bash
 PLANETBASE_DIR="/path/to/Planetbase" bash install.sh
 ```
 
-The installer leaves Steam launch options unchanged. Uninstalling doesn't
-remove saves, settings or unrelated mods.
-
 ## Updating a Git clone
 
-For a ZIP download, [follow the player update steps](../README.md#update-or-uninstall) instead.
-
-With Planetbase closed and your Git working tree clean, run **`bash update.sh`**
-on Linux or **`update.cmd`** on Windows. This pulls and installs the latest
-Tweaks from your branch. If installation fails, fix the reported error and
-rerun the updater. To install local edits without pulling, use the regular
-installer instead.
+Close Planetbase and start with a clean working tree. Run `update.sh` on Linux or `update.cmd` on Windows to pull and install from your branch. For local edits, use the installer instead. [ZIP update instructions](../README.md#update-or-uninstall).
 
 ## Development
 
-Code lives in `src/PlanetbaseTweaks/`, grouped under `Features/` for each
-addition. The root commands delegate to implementations in `scripts/`.
-`./build.sh` compiles all runtime C# sources into `build/PlanetbaseTweaks.dll`.
-On Windows, `build.cmd` does the same using the .NET Framework compiler;
-run `install.cmd` first to provide the loader assemblies. It accepts the same
-game-folder argument as the installer.
+Build with `build.sh` or `build.cmd`. On Windows, run `install.cmd` first for loader assemblies. Run script checks with `python3 -m unittest discover -s tests -v`.
 
-See [the folder structure](STRUCTURE.md) and
-[the agent guide](../AGENTS.md) before adding features. Test code belongs in
-`tests/`, and local game disassembly lives under `reference/il/`.
-Run `python3 -m unittest discover -s tests -v` for isolated script checks.
-The Windows fixture checks run when `pwsh` is available, or can be run directly
-with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\windows_scripts.Tests.ps1`
-on Windows. See [the test guide](../tests/README.md) for their scope.
+[Project layout](STRUCTURE.md) · [Contributor guide](../AGENTS.md) · [Testing](../tests/README.md)
