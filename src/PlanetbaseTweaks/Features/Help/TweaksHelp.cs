@@ -45,7 +45,7 @@ namespace PlanetbaseTweaks
             Add(items, Datacenter, "Datacenter", ModuleTypeList.find<ModuleTypeDatacenter>().getIcon(),
                 "Build a Factory to unlock the Datacenter. In its Edit menu, place up to four Server Racks around the central aisle.\n\n"
                 + "Each Server Rack earns 18–22 Coins per full colony day of powered operation. Completed cycles from all racks are paid together at the end of the colony day. Disabling a rack or losing power pauses its progress.\n\n"
-                + "Allow 3 kW for the Datacenter and 2 kW for each active rack.",
+                + "Allow 3 kW for the Datacenter and 8 kW for each active rack (35 kW with all four running).",
                 "Factory", "Coins");
             var robotics = Add(items, Robotics, "Reinforced Bots", null,
                 "Buy the Reinforced Robotics patent from a trader. In a Factory, build a Reinforcement Foundry. An Engineer combines one Semiconductor and one Metal to make a Reinforced Semiconductor.\n\n"

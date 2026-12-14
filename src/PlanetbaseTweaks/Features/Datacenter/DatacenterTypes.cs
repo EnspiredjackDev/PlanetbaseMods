@@ -34,7 +34,7 @@ namespace PlanetbaseTweaks
             mFlags = FlagCanBeDisabled;
             mRadius = 1.05f;
             mHeight = 1.85f;
-            mPowerGeneration = -2000;
+            mPowerGeneration = -8000;
             mConstructionCosts = Mining.Cost(4, 2, 5);
             mIcon = DatacenterArt.CreateIcon(false);
             mName = "Server Rack";

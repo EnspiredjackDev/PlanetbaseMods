@@ -106,7 +106,9 @@ Each Datacenter holds **four racks**. Each rack earns **18–22 coins per full d
 | Item | Metal | Bioplastic | Semiconductors | Power draw |
 | --- | ---: | ---: | ---: | ---: |
 | Datacenter | 12 | 10 | 4 | 3 kW |
-| Server Rack | 4 | 2 | 5 | 2 kW |
+| Server Rack | 4 | 2 | 5 | 8 kW |
+
+A Datacenter with all four racks active draws **35 kW**.
 
 </details>
 

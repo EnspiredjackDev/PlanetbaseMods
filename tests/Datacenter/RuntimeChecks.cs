@@ -143,8 +143,12 @@ public sealed class MiningRuntimeChecks : BaseUnityPlugin
     {
         var rack = Racks[0];
         var home = Homes[0];
+        home.updatePowerGeneration();
+        Check(home.getPowerGeneration() == -19000, "Datacenter with two enabled racks draws 19 kW");
         Progress(rack).setValue(.42f);
         rack.setEnabled(false);
+        home.updatePowerGeneration();
+        Check(home.getPowerGeneration() == -11000, "disabling one rack removes 8 kW of draw");
         Produce(rack, DayLength);
         Near(Progress(rack).getValue(), .42f, "disabled rack pauses");
         rack.setEnabled(true);
