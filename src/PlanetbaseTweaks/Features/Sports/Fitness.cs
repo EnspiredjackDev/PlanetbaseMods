@@ -45,7 +45,6 @@ namespace PlanetbaseTweaks
         internal void Train(ComponentType type, float seconds)
         {
             Rest = 240;
-            if (type is RecoveryPod) return;
             Minutes += seconds / 60f;
             float gain = seconds / type.getMaxUsageTime() * (type is GravityChamber ? 30 : type is WeightBench ? 20 : 15);
             Points = Math.Min(100, Points + gain);

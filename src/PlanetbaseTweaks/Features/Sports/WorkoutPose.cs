@@ -171,7 +171,6 @@ namespace PlanetbaseTweaks
             Vector3 hips = new Vector3(0,.78f,0);
             if (type is ExerciseBike) hips = new Vector3(0,.935f,-.055f);
             if (type is WeightBench) hips = new Vector3(0,.615f,0);
-            if (type is RecoveryPod) hips = new Vector3(0,.69f,-.06f);
             if (type is PunchingBag) hips.z = -.34f + .045f*bag*bag;
             if (type is ClimbingWall) hips = new Vector3(0,1.14f+.04f*Mathf.Sin(phase*.65f),-.047f);
             pelvis.position = transform.TransformPoint(hips);

@@ -1,7 +1,6 @@
 using HarmonyLib;
 using Planetbase;
 using System;
-using System.Linq;
 using UnityEngine;
 
 namespace PlanetbaseTweaks
@@ -18,7 +17,6 @@ namespace PlanetbaseTweaks
             string label;
             if (Fitness.Resident(person)) label = "Fitness and titles";
             else if (item != null && item.isBuilt() && item.getComponentType() is SportsTerminal) label = "Colony games";
-            else if (item != null && item.isBuilt() && item.getComponentType() is FitnessScanner) label = "Colony fitness";
             else return;
             ___mMenuAction.addItem(new GuiMenuItem(item == null ? ComponentTypeList.find<Treadmill>().getIcon() : item.getIcon(),
                 label, delegate { if (Selection.getSelected() == selected) Open(selected); }));
@@ -29,7 +27,7 @@ namespace PlanetbaseTweaks
             var game = GameManager.getInstance().getGameState() as GameStateGame;
             if (game == null || CameraManager.getInstance().isCinematic() || Input.GetKey(KeyCode.Space)) return;
             var gui = (GameGui)AccessTools.Field(typeof(GameStateGame), "mGameGui").GetValue(game);
-            if (!gui.isWindowVisible()) gui.setWindow(new SportsWindow(gui,selected,0));
+            if (!gui.isWindowVisible()) gui.setWindow(new SportsWindow(gui,selected));
         }
     }
 
@@ -37,20 +35,17 @@ namespace PlanetbaseTweaks
     {
         private readonly GameGui gui;
         private readonly Selectable selected;
-        private int page;
         private bool dirty;
         private readonly float refreshAt = Time.realtimeSinceStartup + 1;
-        internal SportsWindow(GameGui gui, Selectable selected, int page)
+        internal SportsWindow(GameGui gui, Selectable selected)
             : base(new GuiLabelItem(selected.getName(),selected.getIcon()))
         {
             this.gui = gui;
             this.selected = selected;
-            this.page = page;
             var item = selected as ConstructionComponent;
             mHelpId = item != null && item.getComponentType() is SportsTerminal ? TweaksHelp.Games : TweaksHelp.Fitness;
             if (item == null) Personal(Fitness.For((Character)selected));
             else if (!item.isOperational()) Label("Not operational");
-            else if (item.getComponentType() is FitnessScanner) Scan();
             else Events(item);
             Button("Close",onCancel,true);
         }
@@ -61,7 +56,7 @@ namespace PlanetbaseTweaks
             if (gui.getWindow() != this) return;
             if (selected.isDestroyed()) { onCancel(); return; }
             if (dirty || (Time.realtimeSinceStartup >= refreshAt && TimeManager.getInstance().getTimeScale() > 0))
-                gui.setWindow(new SportsWindow(gui,selected,page));
+                gui.setWindow(new SportsWindow(gui,selected));
         }
         private void Button(string text, Action click, bool enabled)
         {
@@ -100,24 +95,6 @@ namespace PlanetbaseTweaks
             Row("Cardio " + (int)f.Cardio, "Strength " + (int)f.Strength, "Endurance " + (int)f.Endurance);
             Label("Championships won");
             for (int i = 0; i < f.Wins.Length; i++) Row(ColonyGames.Names[i], f.Wins[i].ToString());
-        }
-        private void Scan()
-        {
-            const int size = 6;
-            var people = SportsWorld.Residents.OrderByDescending(c => Fitness.For(c).Points).ToList();
-            int last = Math.Max(0,(people.Count-1)/size);
-            page = Math.Min(page,last);
-            Row(people.Count + " colonists", people.Count(c => Fitness.Level(c) >= 2) + " fit or athletic",
-                (people.Count == 0 ? 0 : (int)people.Average(c => Fitness.For(c).Points)) + " average fitness");
-            Row("Colonist", "Fitness", "Training", "Wins");
-            foreach (var c in people.Skip(page*size).Take(size))
-            {
-                var f = Fitness.For(c);
-                Row(c.getName(), ((int)f.Points).ToString(), f.Minutes.ToString("0.0") + " min", f.Titles.ToString());
-            }
-            if (last == 0) return;
-            Button("Previous",delegate { page--; dirty = true; },page > 0);
-            Button("Next",delegate { page++; dirty = true; },page < last);
         }
         private void Events(ConstructionComponent host)
         {

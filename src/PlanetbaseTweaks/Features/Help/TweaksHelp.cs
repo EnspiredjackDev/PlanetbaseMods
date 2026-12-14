@@ -76,7 +76,7 @@ namespace PlanetbaseTweaks
             Add(items, Fitness, "Fitness", ComponentTypeList.find<Treadmill>().getIcon(),
                 "Use the Multi-Dome Edit menu to set up a gym. Treadmills and Exercise Bars train colonists, as do the Yoga Mat, Punching Bag, Weight Bench, Exercise Bike and Climbing Wall. The first two new pieces also fit in a small dome.\n\n"
                 + "Select a colonist and use the treadmill action to see fitness, skills and titles. At 20, 50 and 75 fitness, colonists walk and work 5%, 10% and 15% faster. Athletic colonists also lose sleep 15% more slowly. Fitness and skills fade by 5 points per colony day.\n\n"
-                + "Advanced Sports Science unlocks the Gravity Training Chamber, Recovery Pod and Fitness Scanner. Use the chamber for faster training, the pod for rest and the scanner to see colony rankings.",
+                + "Advanced Sports Science unlocks the Gravity Training Chamber for faster training.",
                 Games, "MultiDome", "sleep", "morale");
             Add(items, Games, "Colony Games", ComponentTypeList.find<SportsTerminal>().getIcon(),
                 "Colonists rotate through eligible one-day events at dawn. Select a Sports Terminal to start one yourself or turn off automatic scheduling colony-wide. In its dome, build two Treadmills for Running, two Weight Benches for Weightlifting or two Climbing Walls for Climbing. The Colony Olympics require a large dome with one of each.\n\n"

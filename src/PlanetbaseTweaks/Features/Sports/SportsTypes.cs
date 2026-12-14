@@ -13,7 +13,7 @@ namespace PlanetbaseTweaks
             mMerchantCategory = reference.getMerchantCategory();
             mIcon = ItemIcons.Sport(SportIcon.Science);
             mName = "Advanced Sports Science";
-            mDescription = "Unlocks the Gravity Training Chamber, Recovery Pod and Fitness Scanner in the Multi-Dome.";
+            mDescription = "Unlocks the Gravity Training Chamber in the Multi-Dome.";
         }
         void Localizable.initStrings() { }
     }
@@ -86,21 +86,6 @@ namespace PlanetbaseTweaks
         internal GravityChamber() : base("Gravity Training Chamber", SportIcon.Gravity, "High-gravity running trains all three skills at double speed.",
             1.28f, 4, 3, 2, 5, true) { Exercise(CharacterAnimationType.Run); mHeight = 2.6f; }
     }
-    internal sealed class RecoveryPod : SportsEquipment
-    {
-        internal RecoveryPod() : base("Recovery Pod", SportIcon.Recovery, "Recovers sleep and morale after training.",
-            1.1f, 2, 3, 1, 2, true)
-        {
-            Exercise(CharacterAnimationType.Idle, 240f);
-            mStatusRecoveryTimes[(int)CharacterIndicator.Sleep] = 225f;
-        }
-    }
-    internal sealed class FitnessScanner : SportsEquipment
-    {
-        internal FitnessScanner() : base("Fitness Scanner", SportIcon.Scan, "Shows fitness rankings and titles for the colony.",
-            .78f, 2, 1, 2, 1, true) { }
-    }
-
     [HarmonyPatch(typeof(TechList), MethodType.Constructor)]
     internal static class RegisterSportsScience
     {
@@ -117,8 +102,7 @@ namespace PlanetbaseTweaks
         private static void Postfix(ComponentTypeList __instance)
         {
             foreach (var type in new SportsEquipment[] { new YogaMat(), new PunchingBag(), new WeightBench(),
-                new ExerciseBike(), new ClimbingWall(), new SportsTerminal(), new GravityChamber(),
-                new RecoveryPod(), new FitnessScanner() })
+                new ExerciseBike(), new ClimbingWall(), new SportsTerminal(), new GravityChamber() })
                 ReinforcedRegistration.Add<ComponentType, ComponentTypeList>(__instance, type);
         }
     }
@@ -140,8 +124,6 @@ namespace PlanetbaseTweaks
                     items.Add(ComponentTypeList.find<ClimbingWall>());
                     items.Add(ComponentTypeList.find<SportsTerminal>());
                     items.Add(ComponentTypeList.find<GravityChamber>());
-                    items.Add(ComponentTypeList.find<RecoveryPod>());
-                    items.Add(ComponentTypeList.find<FitnessScanner>());
                 }
                 ___mComponentTypesSizes[size] = items.ToArray();
             }

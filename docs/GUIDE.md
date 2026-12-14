@@ -103,12 +103,10 @@ without training keep their normal abilities.
 | Climbing Wall | 3 | 2 | 1 | 1 | All three skills |
 | Sports Terminal | 1 | 1 | 1 | 1 | Host competitions and view results |
 | Gravity Training Chamber | 4 | 3 | 2 | 5 | Double training gain across all skills |
-| Recovery Pod | 2 | 3 | 1 | 2 | Restores sleep and morale |
-| Fitness Scanner | 2 | 1 | 2 | 1 | Colony ranking, training minutes and titles |
 
 The mat and bag fit the small dome. The other additions require a medium or
-large dome. The last three require the **Advanced Sports Science** patent
-from a trader (750 coins base value before commission).
+large dome. The Gravity Training Chamber requires the **Advanced Sports
+Science** patent from a trader (750 coins base value before commission).
 
 Build a **Sports Terminal** and colonists automatically organize a one-day
 competition at the next dawn. After the two-day cooldown, they rotate to

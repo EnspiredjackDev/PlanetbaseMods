@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    internal enum SportIcon { Cup, Weights, Bike, Bag, Yoga, Climb, Gravity, Scan, Recovery, Science }
+    internal enum SportIcon { Cup, Weights, Bike, Bag, Yoga, Climb, Gravity, Science }
 
     internal static partial class ItemIcons
     {
@@ -107,15 +107,8 @@ namespace PlanetbaseTweaks
                         m.Stroke(4, x,51, x,25); m.Stroke(4, x-8,34, x,25, x+8,34);
                     }
                     break;
-                case SportIcon.Recovery:
-                    m.Stroke(4, 10,35, 10,16, 54,16, 54,26, 10,26);
-                    m.Stroke(5, 33,35, 33,51); m.Stroke(5, 25,43, 41,43);
-                    break;
-                case SportIcon.Scan:
                 case SportIcon.Science:
-                    if (id == SportIcon.Science) m.Ring(32,32,23,3);
-                    else foreach (int x in new[] { -1, 1 }) foreach (int y in new[] { -1, 1 })
-                        m.Stroke(3, 32+12*x,32+21*y, 32+21*x,32+21*y, 32+21*x,32+12*y);
+                    m.Ring(32,32,23,3);
                     m.Stroke(3, 13,32, 23,32, 28,43, 35,20, 40,32, 51,32);
                     break;
             }

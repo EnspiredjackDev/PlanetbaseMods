@@ -111,9 +111,8 @@ namespace PlanetbaseTweaks
             else if (type is PunchingBag) Bag();
             else if (type is ClimbingWall) Wall();
             else if (type is GravityChamber) Gravity();
-            else if (type is RecoveryPod) Pod();
             else if (type is YogaMat) Mat();
-            else Kiosk(type is FitnessScanner);
+            else Terminal();
             return root;
         }
         private void Mat()
@@ -278,24 +277,7 @@ namespace PlanetbaseTweaks
             Flush(root);
             root.transform.Find("AnchorPoint").localPosition = Y*.26f;
         }
-        private void Pod()
-        {
-            Disc(Steel,.1f,0,1.67f,.2f); Disc(Gold,.2f,0,1.59f,.08f);
-            Box(White,0,.37f,0,.8f,.26f,.9f);
-            Box(Rubber,0,.54f,0,.68f,.13f,.76f);
-            Box(Rubber,0,1.01f,-.29f,.74f,1.05f,.21f);
-            Box(Panel,0,1.04f,-.48f,.88f,1.24f,.21f);
-            foreach (int side in new[] {-1,1})
-            {
-                Box(White,side*.48f,.63f,0,.21f,.74f,1.24f);
-                Box(Gold,side*.48f,.89f,0,.24f,.09f,1.26f);
-                Box(Steel,side*.49f,1.28f,-.4f,.18f,.83f,.42f);
-            }
-            Box(White,0,1.76f,-.21f,1.23f,.21f,.86f);
-            Box(Gold,0,1.67f,.22f,1.15f,.07f,.08f);
-            Flush(root);
-        }
-        private void Kiosk(bool scanner)
+        private void Terminal()
         {
             Disc(Steel,.055f,0,1.06f,.11f); Disc(Gold,.14f,0,.85f,.08f);
             Box(Panel,0,.46f,0,.46f,.6f,.34f);
@@ -305,24 +287,9 @@ namespace PlanetbaseTweaks
             foreach (int side in new[] {-1,1})
             {
                 float z = side*.132f;
-                if (scanner)
-                {
-                    for (int i = 0; i < 6; i++)
-                    {
-                        var a = new Vector3(-.44f+i*.15f,1.16f,z);
-                        var b = a+X*.15f;
-                        if (i == 2) b.y += .21f;
-                        if (i == 3) { a.y += .21f; b.y -= .18f; }
-                        if (i == 4) a.y -= .18f;
-                        Rod(White,a,b,.045f);
-                    }
-                }
-                else
-                {
-                    Box(White,0,1.15f,z,.23f,.43f,.03f);
-                    Box(Steel,-.28f,1.06f,z,.22f,.25f,.03f);
-                    Box(Gold,.28f,1.01f,z,.22f,.15f,.03f);
-                }
+                Box(White,0,1.15f,z,.23f,.43f,.03f);
+                Box(Steel,-.28f,1.06f,z,.22f,.25f,.03f);
+                Box(Gold,.28f,1.01f,z,.22f,.15f,.03f);
             }
             Flush(root);
         }

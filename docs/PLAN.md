@@ -5,6 +5,38 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Full removal of gym fixtures (December 14, 2026)
+
+Tweaks 1.13.3 removes the Recovery Pod and Fitness Scanner entirely,
+including their type registrations, models, icons and save compatibility
+code. Saves that still contain either fixture should be cleaned up in
+1.13.2 before updating.
+
+The Proton build and Sports `new` and `reload` checks passed. The game
+registry contained neither type; the patent, workouts, personal fitness
+and Colony Olympics worked across the disposable save and restart.
+Desktop captures showed the reduced edit menu and working Sports Terminal.
+Diagnostics were removed, player files matched the backup, and the normal
+Steam launch reached the title. No VR gameplay check.
+Evidence: `build/evidence/Sports/20261214-removed-fixtures/`.
+
+## Retired gym fixtures (December 14, 2026)
+
+Tweaks 1.13.2 removes the Recovery Pod and Fitness Scanner from Multi-Dome
+construction and removes the colony rankings window. Existing fixtures
+keep their save IDs and recycle values but no longer draw power or offer
+recovery or rankings. Advanced Sports Science still unlocks the Gravity
+Training Chamber; personal fitness and the Sports Terminal remain.
+
+The Proton build and Sports `new` and `retired` checks passed. The new
+colony verified the locked/unlocked chamber, absent fixtures after buying
+the patent, workout gains and the Olympics callback. In a copy of an older
+save, both retired fixtures loaded with recycle amounts, and the saved pod
+interaction ended on update. Inspected desktop captures of the edit menu
+and Sports Terminal; no VR check. Diagnostics were removed, player files
+matched the backup, and normal Steam launch reached the title with Tweaks
+and VR. Evidence: `build/evidence/Sports/20261214-retired-fixtures/`.
+
 ## Weight bench grip (December 13, 2026)
 
 Installed Tweaks 1.13.1. The seated press now uses a bench-only copy of

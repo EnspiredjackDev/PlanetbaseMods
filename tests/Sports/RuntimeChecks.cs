@@ -1,6 +1,6 @@
 // Separately compiled diagnostic; never included in the playable plugin.
 // SportsRuntimeChecks.path points at protected scratch outside the player folder.
-// phase.txt: new, reload, paid, old. Each phase needs a full process restart.
+// Each phase needs a full process restart.
 using BepInEx;
 using HarmonyLib;
 using Planetbase;
@@ -201,14 +201,17 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
             var tech = TechList.find("TechSportsScience");
             Check(tech.getValue()==750 && !TechManager.getInstance().isAcquired(tech),"750 coin patent initially locked");
             menu.setEditMenu(dome);
-            Check(menu.getCurrentMenu().getItems().Count(i=>!i.isEnabled())>=3,"locked menu items");
+            Check(!menu.getCurrentMenu().getItems().Single(i=>i.getParameter()==ComponentTypeList.find("GravityChamber")).isEnabled(),
+                "gravity chamber locked before patent");
             dome.setRenderTop(false); Call(dome,"updateTopRender",1f,true);
             yield return Capture("locked",dome.getPosition(),11);
             new ProductTech(tech).instantiate(Vector3.zero,1);
             menu.setEditMenu(dome);
+            Check(ComponentTypeList.find("RecoveryPod")==null && ComponentTypeList.find("FitnessScanner")==null,
+                "removed fixtures are not registered");
             var equipment = new Dictionary<string,ConstructionComponent>();
             var crew = new Dictionary<string,Character>();
-            var names = new[]{"Treadmill","WeightBench","ClimbingWall","SportsTerminal","GravityChamber","RecoveryPod","ExerciseBike","FitnessScanner","YogaMat","PunchingBag","ExerciseBar"};
+            var names = new[]{"Treadmill","WeightBench","ClimbingWall","SportsTerminal","GravityChamber","ExerciseBike","YogaMat","PunchingBag","ExerciseBar"};
             Info("Radius "+dome.getRadius()+" length of day "+day);
             foreach (var name in names)
             {
@@ -247,7 +250,7 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
             var sessions = new List<Interaction>();
             foreach (var name in names)
             {
-                if(name=="SportsTerminal" || name=="FitnessScanner") continue;
+                if(name=="SportsTerminal") continue;
                 var room=equipment[name].getParentConstruction();
                 var c=Character.create(SpecializationList.find<Worker>(),room.getPosition(),Location.Interior);
                 Set(c,"mCurrentConstruction",room);
@@ -257,7 +260,7 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
                 var action=Interaction.create<InteractionComponentRestore>(c,item);
                 Check(!action.update(17f),name+" workout at full morale");
                 sessions.Add(action);
-                Check((Points(c)>0)==(name!="RecoveryPod"),name+" fitness effect");
+                Check(Points(c)>0,name+" fitness effect");
             }
             Check(people.OfType<Bot>().All(b=>Points(b)==0),"bots unchanged");
             for (int i=0; i<45; i++)
@@ -273,7 +276,7 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
             }
             Selection.clear();menu.setMainMenu();
             yield return Capture("training",dome.getPosition(),10);
-            foreach(var name in names.Take(10))
+            foreach(var name in names)
             {
                 var item=equipment[name];
                 Selection.clear();menu.setMainMenu();
@@ -291,7 +294,6 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
             Check(Math.Abs(sleep.getValue()-.915f)<.001,"athletic sleep loss reduced");
             Call(stats,"Tick",day);Check(Math.Abs(Points(person)-85)<.01,"one-day training decay");
             Call(games,"Advance",day*.5f);
-            Call(Mod("SportsMenu"),"Open",equipment["FitnessScanner"]);yield return Capture("scanner",dome.getPosition(),10);gui.setWindow(null);
             Check((int)AccessTools.Property(games.GetType(),"Entrants").GetValue(games,null)==3,"only qualifying workouts entered");
             yield return new WaitForEndOfFrame();
             SaveAllowed=true;

@@ -26,8 +26,7 @@ namespace PlanetbaseTweaks
             if (!Ready(c)) return false;
             var games = ColonyGames.Current;
             bool competing = games.Wants(c);
-            bool recovering = f.Rest > 0 && f.Minutes > 0 && c.isStatusSuboptimal(CharacterIndicator.Sleep);
-            if (!competing && f.Rest > 0 && !recovering) return false;
+            if (!competing && f.Rest > 0) return false;
             ConstructionComponent best = null;
             float distance = float.MaxValue;
             foreach (var item in SportsWorld.Components)
@@ -35,7 +34,7 @@ namespace PlanetbaseTweaks
                 var type = item.getComponentType();
                 if (!Fitness.Workout(type)) continue;
                 bool entry = competing && games.Accepts(item);
-                if (!entry && (type is RecoveryPod ? !recovering : f.Rest > 0 || f.Points >= 95)) continue;
+                if (!entry && (f.Rest > 0 || f.Points >= 95)) continue;
                 if (!item.isOperational() || !item.getParentConstruction().isSurvivable(c)
                     || c.getUsageCooldown(type) > 0 || item.getPotentialUserCount(c) >= item.getMaxUsers()) continue;
                 float score = (item.getPosition() - c.getPosition()).sqrMagnitude;
