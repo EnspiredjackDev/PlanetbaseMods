@@ -512,6 +512,12 @@ namespace PlanetbaseTweaks
 
         private static void BarterAndRetention()
         {
+            var held = Cargo("Uranium", 0, 29, 50);
+            var mixed = new List<TradeCargo> { held, Cargo("Metal", 0, 1, 20) };
+            var restricted = TradingMarket.Barter(mixed, 6, 0, 12,
+                new List<TradeCargo> { Cargo("Spares", 0, 1, 1) }, new List<string>(), name => name != "Uranium");
+            Check(MatchingCount(restricted.Cargo, held) == 29 && restricted.Gross <= 20
+                && Count(restricted.Cargo) <= 30, "Disabled cargo stays aboard without earning coins or freeing space");
             var offers = new List<TradeCargo> {
                 Cargo("Starch", 0, 1, 5), Cargo("Vegetables", 7, 1, 5), Cargo("Parts", 0, 1, 5)
             };

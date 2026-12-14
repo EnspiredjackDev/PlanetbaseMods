@@ -10,6 +10,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(GuiMenu ___mMenuAction, ref GuiMenu ___mCurrentMenu)
         {
+            if (!FeatureSettings.Sports) return;
             var selected = Selection.getSelected();
             var person = selected as Human;
             var item = selected as ConstructionComponent;

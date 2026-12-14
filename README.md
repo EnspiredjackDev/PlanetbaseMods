@@ -2,6 +2,8 @@
 
 **Planetbase Tweaks** gives an established colony new projects: launch your own trading fleet, run a nuclear plant or host the Colony Olympics. **[Planetbase VR](vr/README.md)** lets you fly over your base and build with motion controllers. Install either mod or both.
 
+The main menu shows each loaded mod's name and version directly above the game version in the bottom-right corner.
+
 > **AI disclosure:** AI tools helped write the code and documentation for both mods. The images below are from the game.
 
 [Download ZIP](https://github.com/EnspiredjackDev/PlanetbaseMods/archive/refs/heads/main.zip) · [Install Tweaks](#install-planetbase-tweaks) · [Install VR](vr/README.md#install-and-launch) · [Player guide](docs/GUIDE.md)
@@ -35,7 +37,9 @@ The installer needs `curl` and `unzip`. On either system, it finds the game thro
 
 ### Check it worked
 
-Start Planetbase normally through Steam. In a colony, open **Help → Planetbase Tweaks**. Try **Build Interior → Twin Airlock** for a new building that needs no patent. The **?** button on custom buildings opens the relevant help topic.
+Start Planetbase normally through Steam. Use **Settings → Planetbase Tweaks** on the main menu to [choose gameplay features](docs/GUIDE.md#choosing-features). All eight are on by default.
+
+In a colony, open **Help → Planetbase Tweaks**. Try **Build Interior → Twin Airlock** for a new building that needs no patent. The **?** button on custom buildings opens the relevant help topic.
 
 ## What can I do with Tweaks?
 

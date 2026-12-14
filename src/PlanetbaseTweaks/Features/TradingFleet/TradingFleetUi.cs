@@ -30,6 +30,7 @@ namespace PlanetbaseTweaks
 
         private static void Open(int portId, int shipId)
         {
+            if (!FeatureSettings.Fleet) return;
             var game = GameManager.getInstance().getGameState() as GameStateGame;
             if (game == null || CameraManager.getInstance().isCinematic()
                 || Input.GetKey(KeyCode.Space)) return;
@@ -68,7 +69,8 @@ namespace PlanetbaseTweaks
             {
                 Fuel = new RefInt(Math.Max(1, Math.Min(6, ship.Fuel)));
                 Commission = new RefInt(Math.Max(0, Math.Min(50, ship.Commission)) / 5 * 5);
-                Preferences = ship.Preferences == null ? new List<string>() : new List<string>(ship.Preferences);
+                Preferences = ship.Preferences == null ? new List<string>()
+                    : ship.Preferences.Where(p => TradingFleet.TradeGood(Resource(p))).ToList();
             }
 
             internal int Count { get { return Exports.Values.Sum(); } }
@@ -735,6 +737,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(GuiMenu ___mMenuAction, ref GuiMenu ___mCurrentMenu)
         {
+            if (!FeatureSettings.Fleet) return;
             var selected = Selection.getSelected();
             var port = selected as Module;
             var nativeShip = selected as Ship;

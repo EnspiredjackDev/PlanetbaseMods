@@ -41,7 +41,8 @@ namespace PlanetbaseTweaks
 
         internal static bool Ready(Module module)
         {
-            return !module.isDestroyed() && module.isBuilt() && module.isEnabled() && !module.isExtremelyDamaged();
+            return FeatureSettings.Nuclear && !module.isDestroyed() && module.isBuilt()
+                && module.isEnabled() && !module.isExtremelyDamaged();
         }
 
         internal static int Demand(Module module)
@@ -60,7 +61,7 @@ namespace PlanetbaseTweaks
 
         internal static void Update(Module module, float step)
         {
-            if (!module.isBuilt() || module.isDestroyed()) return;
+            if (!FeatureSettings.Nuclear || !module.isBuilt() || module.isDestroyed()) return;
             var hatch = Hatch(module);
             if (hatch == null)
             {
@@ -93,7 +94,7 @@ namespace PlanetbaseTweaks
 
         internal static string Status(Module module)
         {
-            if (!module.isEnabled()) return "Disabled";
+            if (!FeatureSettings.Nuclear || !module.isEnabled()) return "Disabled";
             if (module.isExtremelyDamaged()) return "Needs Spares";
             if (State(module).FuelDays <= 0) return "Waiting for fuel";
             if (!module.hasWater()) return "No cooling water";
@@ -178,7 +179,9 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(ConstructionComponent __instance, ref List<ResourceType> __result)
         {
-            if (__instance.getComponentType() is ReactorFuelHatch && !__instance.isOperational())
+            var type = __instance.getComponentType();
+            if ((type is ReactorFuelHatch && !__instance.isOperational())
+                || (type is FuelRodProcessor && !FeatureSettings.Nuclear))
                 __result = null;
         }
     }

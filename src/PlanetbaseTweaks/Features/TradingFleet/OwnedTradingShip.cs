@@ -155,7 +155,10 @@ namespace PlanetbaseTweaks
             if (restoredPresentation != null)
             {
                 RestorePresentation(restoredPresentation);
-                restoredPresentation = null;
+                // Disabling Unity's Animation can discard queued clips. Keep a
+                // detached copy for paused saves, not the entire load document.
+                restoredPresentation = FeatureSettings.Fleet ? null
+                    : new XmlDocument().ImportNode(restoredPresentation, true);
             }
         }
 
@@ -170,6 +173,7 @@ namespace PlanetbaseTweaks
                 destroyDeferred();
                 return;
             }
+            if (!FeatureSettings.Fleet) return;
             // Calling base.update would run MerchantShip's automatic cargo delivery.
             OwnedLandingNative.Update(this, timeStep);
         }
@@ -231,7 +235,10 @@ namespace PlanetbaseTweaks
             Serialization.serializeInt(node, StyleKey, style);
             Serialization.serializeBool(node, DepartureKey, departureRequested);
             Serialization.serializeBool(node, GearKey, (bool)GearDeployed.GetValue(this));
-            SavePresentation(node);
+            if (restoredPresentation != null)
+                node.AppendChild(node.OwnerDocument.ImportNode(restoredPresentation, true));
+            else
+                SavePresentation(node);
         }
 
         protected override void deserialize(XmlNode node)
@@ -261,6 +268,15 @@ namespace PlanetbaseTweaks
             var ship = new OwnedTradingShip();
             ship.deserialize(node);
             ship.postInit();
+            if (!FeatureSettings.Fleet)
+            {
+                // Release only native hauling reservations. The saved order and
+                // receipts rebuild demand on the first enabled simulation tick.
+                TradingCargo.Cancel(ship.Fleet);
+                var animation = ship.mModel.GetComponent<Animation>();
+                if (animation != null) animation.enabled = false;
+                SetEnginesActive.Invoke(ship, new object[] { false });
+            }
             return ship;
         }
 

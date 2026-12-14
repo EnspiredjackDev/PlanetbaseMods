@@ -175,6 +175,25 @@ overloads of `Input.GetKeyDown` and `Input.GetKeyUp` for one Escape press and
 release during `IntroCinemetic`. This exercised the real intro-skip patches.
 Simply clearing the camera cinematic would not test landing completion.
 
+## Gameplay switches
+
+1. Record the current switches. From title Settings, turn off Nuclear Power
+   alone. Load a disposable colony with a reactor and Trading Port. Check
+   reactor output and cooling are zero, the port still works, and neither
+   merchants nor fleet preferences offer uranium or rods. Confirm pause
+   Settings has no switches.
+2. Turn off all eight. Try Continue and Load Game with a copy containing
+   custom buildings, bots, upgrades and stock. Check each affected feature
+   appears once before loading. Cancel should leave the same menu open;
+   Load anyway should load once without another warning. Check unaffected
+   saves skip the prompt. Check build/edit lists, help, patents, manufacturing
+   limits, merchant stock (including a saved trader) and F2. Check native
+   generators, bots, exercise and telescope alerts still work without bonuses.
+3. Save to scratch, exit, verify the switches persisted and compare saved
+   progress. Re-enable the features and reload the scratch save. Check the
+   warning is gone, the menus and simulation resume and no rewards duplicate.
+   Restore the original settings.
+
 ## Datacenter cross placement recipe
 
 `ModuleTypeDatacenter` uses the Factory's vanilla `LayoutType.Cross` and

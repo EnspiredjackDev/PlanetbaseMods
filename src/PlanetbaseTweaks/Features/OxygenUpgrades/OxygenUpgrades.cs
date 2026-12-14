@@ -34,6 +34,7 @@ namespace PlanetbaseTweaks
 
         internal static bool Unlocked()
         {
+            if (!FeatureSettings.Oxygen) return false;
             // Challenges skip milestone awards. The same population check still applies.
             var century = MilestoneList.find<MilestoneCentury>();
             return MilestoneManager.getInstance().isCompleted(century) || century.check();
@@ -79,7 +80,8 @@ namespace PlanetbaseTweaks
                 && float.TryParse(saved.GetAttribute("work"), NumberStyles.Float, CultureInfo.InvariantCulture, out work)
                 && work > 0 && work < Duration(state.Level + 1) ? work : 0;
             state.Delivered = delivered;
-            Pending.SetValue(module, demand);
+            // Keep saved crates and work even when the order must not attract workers.
+            Pending.SetValue(module, FeatureSettings.Oxygen ? demand : null);
         }
 
         internal static void Cancel(Module module)
@@ -89,7 +91,8 @@ namespace PlanetbaseTweaks
             var state = Upgrades.GetOrCreateValue(module);
             state.Delivered = null;
             state.Work = 0;
-            module.getPendingConstructionCosts().clear();
+            var pending = module.getPendingConstructionCosts();
+            if (pending != null) pending.clear();
             Pending.SetValue(module, null);
             // Release the same objects, preserving condition and identity. A
             // carrier still on the way keeps its load for normal reassignment.
@@ -105,6 +108,7 @@ namespace PlanetbaseTweaks
 
         internal static bool Deliver(Module module, Character character)
         {
+            if (!FeatureSettings.Oxygen) return false;
             var delivered = Order(module);
             var crate = character.getLoadedResource();
             if (delivered == null || crate == null || crate.isDestroyed() || crate.isTraded()
@@ -129,7 +133,7 @@ namespace PlanetbaseTweaks
 
         internal static bool Ready(Module module)
         {
-            return Order(module) != null && module.getPendingConstructionCosts().isEmpty();
+            return FeatureSettings.Oxygen && Order(module) != null && module.getPendingConstructionCosts().isEmpty();
         }
 
         internal static bool Accessible(Module module)
@@ -173,7 +177,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(Module __instance, ref int __result)
         {
-            if (__result <= 0) return;
+            if (!FeatureSettings.Oxygen || __result <= 0) return;
             int level = OxygenUpgrades.Level(__instance);
             if (level == 0) return;
             __result = __instance.isOperational() && __instance.hasWater()
@@ -194,6 +198,7 @@ namespace PlanetbaseTweaks
 
         private static void Postfix(Module __instance, ref int __result)
         {
+            if (!FeatureSettings.Oxygen) return;
             int level = OxygenUpgrades.Level(__instance);
             if (level > 0)
                 __result -= 50 * (OxygenUpgrades.Capacity(__instance, level) - OxygenUpgrades.Capacity(__instance, 0));

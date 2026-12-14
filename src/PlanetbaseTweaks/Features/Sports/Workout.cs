@@ -1,6 +1,6 @@
 using HarmonyLib;
 using Planetbase;
-using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Xml;
 
 namespace PlanetbaseTweaks
@@ -19,7 +19,7 @@ namespace PlanetbaseTweaks
         }
         public override bool update(Character c)
         {
-            if (!Fitness.Resident(c) || c.getLocation() != Location.Interior || !c.isFree() || c.isLoaded()) return false;
+            if (!FeatureSettings.Sports || !Fitness.Resident(c) || c.getLocation() != Location.Interior || !c.isFree() || c.isLoaded()) return false;
             var f = Fitness.For(c);
             if (f.NextCheck > 0) return false;
             f.NextCheck = 20;
@@ -60,7 +60,7 @@ namespace PlanetbaseTweaks
         // training target, including on arrival after a saved walk.
         private static void Postfix(Character character, ref bool __result)
         {
-            if (__result || !Fitness.Resident(character)) return;
+            if (!FeatureSettings.Sports || __result || !Fitness.Resident(character)) return;
             var item = character.getTargetComponent();
             if (item == null || !Fitness.Workout(item.getComponentType()) || !item.isOperational()
                 || item.anyInteractions() || !SpareTimeWorkout.Ready(character)) return;
@@ -74,6 +74,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(InteractionComponentRestore __instance, float __0, float ___mTime, ref bool __result)
         {
+            if (!FeatureSettings.Sports) return;
             var item = __instance.getSelectable() as ConstructionComponent;
             if (item == null) return;
             var type = item.getComponentType();
@@ -103,8 +104,19 @@ namespace PlanetbaseTweaks
     [HarmonyPatch(typeof(InteractionComponent), "serialize")]
     internal static class SaveWorkout
     {
+        // Round-trip a suspended workout without changing the native relaxation timer.
+        internal static readonly ConditionalWeakTable<InteractionComponent, string> Suspended =
+            new ConditionalWeakTable<InteractionComponent, string>();
+
         private static void Postfix(InteractionComponent __instance, XmlNode parent, float ___mTime)
         {
+            if (!FeatureSettings.Sports)
+            {
+                string elapsed;
+                if (Suspended.TryGetValue(__instance, out elapsed))
+                    ((XmlElement)parent.LastChild).SetAttribute("tweaks-workout", elapsed);
+                return;
+            }
             var item = __instance.getSelectable() as ConstructionComponent;
             if (__instance is InteractionComponentRestore && item != null && Fitness.Workout(item.getComponentType()))
                 SportsSave.Put((XmlElement)parent.LastChild,"tweaks-workout",___mTime);
@@ -117,7 +129,16 @@ namespace PlanetbaseTweaks
         {
             var item = __instance.getSelectable() as ConstructionComponent;
             if (__instance is InteractionComponentRestore && item != null && Fitness.Workout(item.getComponentType()))
-                ___mTime = SportsSave.Number(node as XmlElement,"tweaks-workout",item.getComponentType().getMaxUsageTime());
+            {
+                var element = node as XmlElement;
+                float elapsed = SportsSave.Number(element,"tweaks-workout",item.getComponentType().getMaxUsageTime());
+                if (FeatureSettings.Sports) ___mTime = elapsed;
+                else if (elapsed > 0)
+                {
+                    SaveWorkout.Suspended.Remove(__instance);
+                    SaveWorkout.Suspended.Add(__instance, element.GetAttribute("tweaks-workout"));
+                }
+            }
         }
     }
 }

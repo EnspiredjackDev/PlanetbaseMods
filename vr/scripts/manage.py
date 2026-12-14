@@ -131,7 +131,10 @@ def build(paths, loader=None):
         if not reference.is_file():
             raise RuntimeError("Required build reference missing: " + str(reference))
     BUILD.mkdir(parents=True, exist_ok=True)
-    sources = sorted((VR / "src").rglob("*.cs")) + [DEPS / "openvr_api.cs"]
+    sources = sorted((VR / "src").rglob("*.cs")) + [
+        PROJECT / "src/PlanetbaseTweaks/Shared/MenuVersions.cs",
+        DEPS / "openvr_api.cs",
+    ]
     output = BUILD / "PlanetbaseVR.dll"
     arguments = ["-target:library", "-unsafe", "-out:" + windows_path(output)]
     arguments += ["-r:" + windows_path(p) for p in references]

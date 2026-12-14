@@ -53,7 +53,7 @@ namespace PlanetbaseTweaks
                 + "Reinforced bots take 50% longer to assemble. They do the same jobs as ordinary bots and lose condition and integrity at half the usual rate. They still need repairs.\n\n"
                 + "Once you have the patent or a reinforced bot, F2 shows normal / reinforced counts for each bot role.",
                 "Factory", "RoboticsFacility", "bots");
-            Icon.SetValue(robotics, TechReinforcedRobotics.CreateIcon(GuiStyles.UiColorMain));
+            if (robotics != null) Icon.SetValue(robotics, TechReinforcedRobotics.CreateIcon(GuiStyles.UiColorMain));
             Add(items, Nuclear, "Nuclear Power", ModuleTypeList.find<ModuleTypeNuclearPowerPlant>().getIcon(),
                 "Buy the Nuclear Fission patent. Build a Uranium Mine against a mountain after you have a Robotics Facility. Only Driller Bots can work the mine, which draws 6 kW and takes 600 seconds of work per unit.\n\n"
                 + "In a Processing Plant, add a Fuel Rod Processor. An Engineer uses one Uranium and one Metal to make a Nuclear Fuel Rod. The processor draws 4 kW and takes 360 seconds of work per rod.\n\n"
@@ -111,14 +111,31 @@ namespace PlanetbaseTweaks
             }
         }
 
+        internal static bool Visible(string id)
+        {
+            switch (id)
+            {
+                case Airlock: return FeatureSettings.Airlock;
+                case Oxygen: return FeatureSettings.Oxygen;
+                case Warnings: return FeatureSettings.Countdowns;
+                case Datacenter: return FeatureSettings.Datacenter;
+                case Robotics: return FeatureSettings.Robots;
+                case Nuclear: return FeatureSettings.Nuclear;
+                case Fleet: case Voyages: return FeatureSettings.Fleet;
+                case Fitness: case Games: return FeatureSettings.Sports;
+                default: return true;
+            }
+        }
+
         private static HelpItem Add(Dictionary<string, HelpItem> items, string id, string title, Texture2D icon,
             string text, params string[] links)
         {
+            if (!Visible(id)) return null;
             var topic = new HelpItem(id, title, text);
             // HelpManager destroys the icons it owns on leaving the colony.
             if (icon != null) Icon.SetValue(topic, UnityEngine.Object.Instantiate(icon));
             if (links.Length > 0) topic.setLinksTitle(StringList.get("topics"));
-            foreach (string link in links) topic.addLink(link);
+            foreach (string link in links) if (Visible(link)) topic.addLink(link);
             items.Add(id, topic);
             return topic;
         }
@@ -126,7 +143,7 @@ namespace PlanetbaseTweaks
         private static void Link(Dictionary<string, HelpItem> items, string from, string to)
         {
             HelpItem item;
-            if (items.TryGetValue(from, out item)) item.addLink(to);
+            if (items.ContainsKey(to) && items.TryGetValue(from, out item)) item.addLink(to);
         }
     }
 
@@ -136,7 +153,7 @@ namespace PlanetbaseTweaks
         private static void Postfix(Selectable __0, ref HelpItem ___mHelpItem)
         {
             string topic = TopicFor(__0);
-            if (topic == null) return;
+            if (topic == null || !TweaksHelp.Visible(topic)) return;
             var item = HelpManager.getInstance().findItem(topic);
             if (item != null) ___mHelpItem = item;
         }

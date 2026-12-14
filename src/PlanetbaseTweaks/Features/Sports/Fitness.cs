@@ -21,7 +21,7 @@ namespace PlanetbaseTweaks
         internal static int Level(Character c)
         {
             Fitness f;
-            return c is Human && Records.TryGetValue(c, out f) ? f.Tier : 0;
+            return FeatureSettings.Sports && c is Human && Records.TryGetValue(c, out f) ? f.Tier : 0;
         }
         internal static bool Resident(Character c)
         {
@@ -55,9 +55,13 @@ namespace PlanetbaseTweaks
         }
 
         internal const string Key = "tweaks-fitness";
+        private bool HasProgress
+        {
+            get { return Minutes > 0 || Titles > 0 || Rest > 0 || Points > 0 || Cardio > 0 || Strength > 0 || Endurance > 0; }
+        }
         internal void Save(XmlNode parent)
         {
-            if (Minutes == 0 && Titles == 0 && Rest == 0) return;
+            if (!HasProgress) return;
             var node = parent.OwnerDocument.CreateElement(Key);
             parent.AppendChild(node);
             SportsSave.Put(node,"points",Points);
@@ -119,7 +123,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(Human __instance, float __0)
         {
-            if (__0 > 0 && Fitness.Resident(__instance)) Fitness.For(__instance).Tick(__0);
+            if (FeatureSettings.Sports && __0 > 0 && Fitness.Resident(__instance)) Fitness.For(__instance).Tick(__0);
         }
     }
     [HarmonyPatch(typeof(Human), "getMaxSpeed")]
@@ -146,7 +150,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(Human __instance, ref string __result)
         {
-            if (!Fitness.Resident(__instance)) return;
+            if (!FeatureSettings.Sports || !Fitness.Resident(__instance)) return;
             var f = Fitness.For(__instance);
             if (f.Tier > 0) __result += " - " + f.Rank;
             if (f.Titles > 0) __result += " (" + f.Titles + "x champion)";

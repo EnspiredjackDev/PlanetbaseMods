@@ -28,6 +28,7 @@ namespace PlanetbaseTweaks
         internal static List<ResourceType> NeededParts(ConstructionComponent component,
             Character exclude, bool predicted)
         {
+            if (!FeatureSettings.Fleet) return null;
             var container = component.getResourceContainer();
             if (container == null || !container.isSpaceAvailable()
                 || (predicted && component.getPotentialUserCount(exclude) >= container.getSpaceLeft()))
@@ -128,7 +129,7 @@ namespace PlanetbaseTweaks
         private static void Postfix(ModuleType __instance, ref int __result)
         {
             if (__instance is ModuleTypeTradingPort)
-                __result = -ModuleTypeTradingPort.PowerDraw;
+                __result = FeatureSettings.Fleet ? -ModuleTypeTradingPort.PowerDraw : 0;
         }
     }
 

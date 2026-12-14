@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanetbaseVR
 {
-    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.3")]
+    [BepInPlugin("local.planetbase.vr", "Planetbase VR", "0.4.4")]
     public sealed class Plugin : BaseUnityPlugin
     {
         internal static ManualLogSource Log;
@@ -54,6 +54,7 @@ namespace PlanetbaseVR
             WristAutoHide = Config.Bind("UI", "HideLoweredWrist", true,
                 "Hide the wrist dock when your left hand is lowered or outside your view. Raise it and look toward it to show it. Dialogs remain visible.");
             new Harmony("local.planetbase.vr").PatchAll(typeof(Plugin).Assembly);
+            PlanetbaseMods.MenuVersions.Install();
             Logger.LogInfo("Standalone experimental VR ready. F8: VR, F9: comfort, F10: recenter UI, F11: flight direction.");
         }
     }

@@ -17,7 +17,7 @@ namespace PlanetbaseTweaks
 
         internal static bool Allowed(Character character)
         {
-            return character is Bot && character.getSpecialization() is Driller;
+            return FeatureSettings.Nuclear && character is Bot && character.getSpecialization() is Driller;
         }
 
         internal static bool CanMine(Construction mine, Character character)
@@ -100,7 +100,7 @@ namespace PlanetbaseTweaks
             var mine = ___mSelectable as Module;
             if (mine == null || !(mine.getModuleType() is ModuleTypeUraniumMine) || UraniumMining.Allowed(___mCharacter))
                 return true;
-            __result = true; // terminate an invalid/restored human interaction
+            __result = true; // release an ineligible worker restored from a save
             return false;
         }
     }
@@ -111,7 +111,7 @@ namespace PlanetbaseTweaks
         private static bool Prefix(Module __instance, float timeStep)
         {
             if (!(__instance.getModuleType() is ModuleTypeUraniumMine)) return true;
-            UraniumMining.Update(__instance, timeStep);
+            if (FeatureSettings.Nuclear) UraniumMining.Update(__instance, timeStep);
             return false;
         }
     }

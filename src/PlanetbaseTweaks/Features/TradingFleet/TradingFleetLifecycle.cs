@@ -18,7 +18,8 @@ namespace PlanetbaseTweaks
 
         internal static bool Tradeable(ResourceType type)
         {
-            return type != null && !type.isInmaterial() && type.getValue() > 0;
+            return type != null && !FeatureSettings.Disabled(type)
+                && !type.isInmaterial() && type.getValue() > 0;
         }
 
         internal static string Build(Module port)
@@ -100,6 +101,7 @@ namespace PlanetbaseTweaks
 
         internal static string Cancel(FleetShipState ship)
         {
+            if (!FeatureSettings.Fleet) return "Trading fleet disabled.";
             if (ship == null || !Ships.Contains(ship)
                 || (ship.Phase != FleetPhase.LoadingCargo && ship.Phase != FleetPhase.LoadingParts))
                 return "Only a loading order can be cancelled.";
@@ -130,7 +132,8 @@ namespace PlanetbaseTweaks
 
         internal static void Tick(float timeStep)
         {
-            if (timeStep <= 0 || Single.IsNaN(timeStep) || Single.IsInfinity(timeStep)) return;
+            if (!FeatureSettings.Fleet || timeStep <= 0 || Single.IsNaN(timeStep)
+                || Single.IsInfinity(timeStep)) return;
             foreach (var ship in Ships.ToArray())
             {
                 if (ship.Phase == FleetPhase.Trading)
@@ -271,6 +274,7 @@ namespace PlanetbaseTweaks
 
         internal static TradeQuote Quote(FleetShipState ship, int seed)
         {
+            Predicate<string> canSell = name => !FeatureSettings.Disabled(ResourceTypeList.find(name));
             if (ship.Preferences != null)
             {
                 var offers = new List<TradeCargo>();
@@ -284,11 +288,11 @@ namespace PlanetbaseTweaks
                     offers.Add(offer);
                 }
                 return TradingMarket.Barter(ship.Cargo, ship.Fuel, ship.Commission, seed,
-                    offers, ship.Preferences);
+                    offers, ship.Preferences, canSell);
             }
             var target = String.IsNullOrEmpty(ship.BuyType) ? null : ResourceTypeList.find(ship.BuyType);
             return TradingMarket.Resolve(ship.Cargo, ship.Fuel, ship.Commission, seed, ship.BuyType,
-                Tradeable(target) ? target.getValue() : 0, ship.BuyPercent);
+                Tradeable(target) ? target.getValue() : 0, ship.BuyPercent, canSell);
         }
 
         private static void CompleteVoyage(FleetShipState ship)

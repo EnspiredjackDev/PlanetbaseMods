@@ -122,7 +122,7 @@ namespace PlanetbaseTweaks
                 if (line == null || String.IsNullOrEmpty(line.Type) || line.Count < 0)
                     return null;
                 var type = ResourceTypeList.find(line.Type);
-                if (type == null || type.isInmaterial())
+                if (type == null || FeatureSettings.Disabled(type) || type.isInmaterial())
                     return null;
                 long count;
                 demand.TryGetValue(line.Type, out count);

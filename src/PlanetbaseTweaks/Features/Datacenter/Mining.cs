@@ -38,7 +38,7 @@ namespace PlanetbaseTweaks
         {
             if (!(__instance.getComponentType() is ServerRack))
                 return true;
-            if (timeStep <= 0f || !__instance.isOperational())
+            if (!FeatureSettings.Datacenter || timeStep <= 0f || !__instance.isOperational())
                 return false;
 
             float dayLength = EnvironmentManager.getInstance().getTime1Day();
@@ -64,6 +64,7 @@ namespace PlanetbaseTweaks
 
         private static void Postfix()
         {
+            if (!FeatureSettings.Datacenter) return;
             float dayLength = EnvironmentManager.getInstance().getTime1Day();
             if (dayLength <= 0f)
                 return;

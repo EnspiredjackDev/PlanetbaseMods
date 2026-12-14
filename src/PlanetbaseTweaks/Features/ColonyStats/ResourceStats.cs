@@ -35,6 +35,7 @@ namespace PlanetbaseTweaks
             {
                 if (totals.getAmount(type) == 0)
                 {
+                    if (FeatureSettings.Disabled(type)) continue;
                     if ((type is Uranium || type is NuclearFuelRod)
                         && !tech.isAcquired(TechList.find<TechNuclearFission>())) continue;
                     if (type is ReinforcedSemiconductors

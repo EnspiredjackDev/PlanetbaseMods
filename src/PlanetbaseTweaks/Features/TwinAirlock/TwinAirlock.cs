@@ -240,9 +240,33 @@ namespace PlanetbaseTweaks
         private static void Postfix(InteractionAirlock __instance) { TwinAirlock.SetPoints(__instance); }
     }
 
+    [HarmonyPatch(typeof(NavigationGraph), "expandAirlockDistance")]
+    internal static class TwinAirlockRoutes
+    {
+        private static bool Prefix(Module airlock)
+        {
+            // Don't crowd usable airlocks out of the nearest-airlock cache.
+            return FeatureSettings.Airlock || !TwinAirlock.IsTwin(airlock);
+        }
+    }
+
     [HarmonyPatch(typeof(InteractionAirlock), "update")]
     internal static class TwinAirlockUpdate
     {
+        private static bool Prefix(InteractionAirlock __instance, Vector3 ___mEntryPoint,
+            Vector3 ___mExitPoint, ref bool __result)
+        {
+            if (FeatureSettings.Airlock || !TwinAirlock.IsTwin(__instance.getAirlock())) return true;
+
+            // A restored journey can be mid-chamber, even after the native side
+            // switch. Release it on its current side so the AI can re-route.
+            var character = __instance.getCharacter();
+            if (!__instance.isWaiting() && !character.isDestroyed())
+                character.setPosition(character.getLocation() == Location.Interior ? ___mEntryPoint : ___mExitPoint);
+            __result = true;
+            return false;
+        }
+
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var first = AccessTools.Method(typeof(Selectable), "getFirstInteraction");

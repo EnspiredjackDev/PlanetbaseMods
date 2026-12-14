@@ -39,8 +39,8 @@ namespace PlanetbaseTweaks
 
         internal static bool Operational(Module port)
         {
-            return port != null && !port.isDestroyed() && port.getModuleType() is ModuleTypeTradingPort
-                && port.isOperational();
+            return FeatureSettings.Fleet && port != null && !port.isDestroyed()
+                && port.getModuleType() is ModuleTypeTradingPort && port.isOperational();
         }
 
         internal static FleetShipState AtPort(int id)
@@ -84,6 +84,7 @@ namespace PlanetbaseTweaks
 
         internal static string Status(FleetShipState ship)
         {
+            if (!FeatureSettings.Fleet) return "Trading fleet disabled";
             switch (ship.Phase)
             {
                 case FleetPhase.LoadingParts: return "Delivering assembly materials";

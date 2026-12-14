@@ -9,6 +9,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(GuiMenu ___mMenuAction, ref GuiMenu ___mCurrentMenu)
         {
+            if (!FeatureSettings.Oxygen) return;
             var module = Selection.getSelected() as Module;
             if (___mMenuAction == null || !OxygenUpgrades.IsGenerator(module) || !module.isBuilt()) return;
             ___mMenuAction.addItem(new GuiMenuItem(ResourceList.StaticIcons.OxygenGeneration,

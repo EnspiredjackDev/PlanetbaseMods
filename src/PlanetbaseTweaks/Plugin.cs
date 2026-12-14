@@ -7,15 +7,17 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.13.5")]
+    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.14.1")]
     public sealed class Tweaks : BaseUnityPlugin
     {
         private void Awake()
         {
             IntroSkip.Log = Logger;
+            FeatureSettings.Configure(Config);
             DistantShadows.Configure(Config);
             PauseSettings.PrepareScreens();
             new Harmony("local.planetbase.tweaks").PatchAll(typeof(Tweaks).Assembly);
+            PlanetbaseMods.MenuVersions.Install();
             Logger.LogInfo("Distant shadow optimization enabled: " + DistantShadows.Enabled);
             Logger.LogInfo("Intro skip ready; press Escape during the colony ship landing");
             Logger.LogInfo("Telescope hazard countdowns ready");

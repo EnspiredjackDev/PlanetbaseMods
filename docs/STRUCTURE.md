@@ -117,6 +117,8 @@ choose stable names before releasing persistent content.
 
 The independent experimental VR mod lives under `vr/`, with its own `src/`,
 assets, pinned dependency list and build/install/launch/uninstall commands.
+Both builds compile `src/PlanetbaseTweaks/Shared/MenuVersions.cs` so either
+plugin can show the main-menu version labels without depending on the other.
 It compiles to `build/vr/PlanetbaseVR.dll`; nothing under `vr/src/` is included
 in Planetbase Tweaks. See [its instructions](../vr/README.md). Its separate
 diagnostic belongs under `tests/VR/`.

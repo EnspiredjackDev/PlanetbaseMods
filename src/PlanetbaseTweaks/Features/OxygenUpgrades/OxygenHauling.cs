@@ -23,7 +23,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(Buildable __instance, ref Location __result)
         {
-            if (OxygenUpgrades.Order(__instance as Module) != null) __result = Location.Interior;
+            if (FeatureSettings.Oxygen && OxygenUpgrades.Order(__instance as Module) != null) __result = Location.Interior;
         }
     }
 
@@ -34,7 +34,7 @@ namespace PlanetbaseTweaks
     {
         private static bool Prefix(Character character, ref bool __result)
         {
-            if (!character.isLoaded()) return true;
+            if (!FeatureSettings.Oxygen || !character.isLoaded()) return true;
             var module = character.getTargetBuildable() as Module;
             if (OxygenUpgrades.Order(module) == null) return true;
             __result = OxygenUpgrades.Deliver(module, character);

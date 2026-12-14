@@ -2,6 +2,28 @@
 
 [Install Tweaks](../README.md#install-planetbase-tweaks) · [Planetbase VR](../vr/README.md) · [Save compatibility](#save-compatibility)
 
+## Choosing features
+
+From the **main menu → Settings → Planetbase Tweaks**, click **On** or
+**Off** beside Twin Airlock, Oxygen Upgrades, Fitness and Colony Games,
+Datacenter, Reinforced Robots, Trading Fleet, Nuclear Power or Telescope
+Countdowns. All start enabled. Choices are saved automatically across
+colonies and apply when starting or loading a game. They are not available
+from the pause menu.
+
+Disabled content disappears from build and edit menus, patents, trader
+offers and help. Existing items stay in your colony. **Continue** and
+**Load Game** check the save first. If it uses disabled features, choose
+**Load anyway** or **Cancel** to stay on the menu and change your settings.
+Custom structures and equipment stop working;
+upgraded oxygen generators and reinforced bots keep their vanilla functions
+without bonuses. Disabling countdowns keeps the game's own hazard alerts.
+
+**Check your colony's power, oxygen and airlock access before continuing.**
+To restore a feature, return to the main menu, turn it on and reload.
+Keep a separate save before experimenting. Turning features off does not
+make a modded save compatible with an unmodified game.
+
 ## Everyday controls and performance
 
 In a colony, open **Help → Planetbase Tweaks** for a guide to the mod. The
@@ -12,7 +34,8 @@ enter gameplay. The normal ship and crew setup still runs.
 
 **F2 → Resources** hides Uranium, Nuclear Fuel Rods, Reinforced Semiconductors,
 Rocket Parts and Solid Rocket Fuel until you have stock of that item or unlock
-its production patent. Once unlocked, the item stays visible even at zero.
+its production patent. Once unlocked, the item stays visible even at zero
+unless its feature is off, in which case only existing stock is shown.
 
 During play, press **Esc → Settings** to change graphics, volume, language or
 controls without leaving your colony. **Back** returns to the pause menu.

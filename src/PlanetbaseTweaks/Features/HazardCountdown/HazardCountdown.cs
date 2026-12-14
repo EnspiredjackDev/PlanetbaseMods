@@ -189,7 +189,7 @@ namespace PlanetbaseTweaks
 
         private static void Postfix(GameGui ___mGameGui)
         {
-            if (Event.current.type != EventType.Repaint || Input.GetKey(KeyCode.Space) ||
+            if (!FeatureSettings.Countdowns || Event.current.type != EventType.Repaint || Input.GetKey(KeyCode.Space) ||
                 CameraManager.getInstance().isCinematic() ||
                 ___mGameGui == null || ___mGameGui.isWindowVisible())
                 return;

@@ -119,7 +119,7 @@ namespace PlanetbaseTweaks
             ConstructionComponent workshop)
         {
             var character = Character.create(specialization, position, location);
-            if (workshop.getComponentType() is ReinforcedBotWorkshop)
+            if (FeatureSettings.Robots && workshop.getComponentType() is ReinforcedBotWorkshop)
                 ReinforcedRobots.Mark((Bot)character);
             return character;
         }
@@ -130,7 +130,7 @@ namespace PlanetbaseTweaks
     {
         private static void Prefix(Character __instance, CharacterIndicator __0, ref float __1)
         {
-            if ((__0 == CharacterIndicator.Condition || __0 == CharacterIndicator.Integrity)
+            if (FeatureSettings.Robots && (__0 == CharacterIndicator.Condition || __0 == CharacterIndicator.Integrity)
                 && __1 > 0f && __1 < 1f && ReinforcedRobots.IsReinforced(__instance as Bot))
                 __1 *= .5f;
             // Full depletion (e.g. exhausted integrity) must still be fatal normally.
@@ -166,7 +166,7 @@ namespace PlanetbaseTweaks
         private static void Postfix(Character __instance)
         {
             var bot = __instance as Bot;
-            if (ReinforcedRobots.IsReinforced(bot))
+            if (FeatureSettings.Robots && ReinforcedRobots.IsReinforced(bot))
                 ReinforcedArt.Armour(bot);
         }
     }
@@ -177,7 +177,7 @@ namespace PlanetbaseTweaks
         private static void Postfix(Specialization specialization, GuiWindowItem parentItem)
         {
             // Driller completes the native bot row. Decide visibility for all roles together.
-            if (!(specialization is Driller)) return;
+            if (!FeatureSettings.Robots || !(specialization is Driller)) return;
 
             var carrier = SpecializationList.find<Carrier>();
             var constructor = SpecializationList.find<Constructor>();
@@ -222,7 +222,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(Bot __instance, ref string __result)
         {
-            if (ReinforcedRobots.IsReinforced(__instance))
+            if (FeatureSettings.Robots && ReinforcedRobots.IsReinforced(__instance))
                 __result = "Reinforced " + __result;
         }
     }

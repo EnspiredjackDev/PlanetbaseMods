@@ -116,7 +116,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(ModuleType __instance, ref int __result)
         {
-            if (__instance is ModuleTypeNuclearPowerPlant) __result = NuclearReactor.Power;
+            if (__instance is ModuleTypeNuclearPowerPlant) __result = FeatureSettings.Nuclear ? NuclearReactor.Power : 0;
         }
     }
 
@@ -139,7 +139,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(ModuleType __instance, ref int __result)
         {
-            if (__instance is ModuleTypeNuclearPowerPlant) __result = -NuclearReactor.Water;
+            if (__instance is ModuleTypeNuclearPowerPlant) __result = FeatureSettings.Nuclear ? -NuclearReactor.Water : 0;
         }
     }
 

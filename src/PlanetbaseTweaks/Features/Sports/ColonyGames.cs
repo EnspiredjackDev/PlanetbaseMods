@@ -24,7 +24,7 @@ namespace PlanetbaseTweaks
         internal static ColonyGames Current = new ColonyGames();
         internal static readonly string[] Names = { "Running", "Weightlifting", "Climbing", "Colony Olympics" };
         internal static readonly string[] Requirements = { "2 treadmills", "2 weight benches", "2 climbing walls", "Large dome, one of each" };
-        private const string Key = "tweaks-colony-games";
+        internal const string Key = "tweaks-colony-games";
         internal Meet Event = Meet.None;
         internal bool Automatic = true;
         private bool wasNight;
@@ -39,7 +39,7 @@ namespace PlanetbaseTweaks
 
         internal static bool Eligible(ConstructionComponent host, Meet meet)
         {
-            if (host == null || host.isDestroyed() || !(host.getComponentType() is SportsTerminal) || !host.isOperational()) return false;
+            if (!FeatureSettings.Sports || host == null || host.isDestroyed() || !(host.getComponentType() is SportsTerminal) || !host.isOperational()) return false;
             var dome = host.getParentConstruction() as Module;
             if (dome == null) return false;
             int running = 0, weights = 0, walls = 0;
@@ -159,9 +159,13 @@ namespace PlanetbaseTweaks
             terminal = null;
             MessageLog.getInstance().addMessage(new Message(notice, ComponentTypeList.find<SportsTerminal>().getIcon(), 0));
         }
+        internal bool HasProgress
+        {
+            get { return !Automatic || Event != Meet.None || LastResult != "" || Cooldown > 0; }
+        }
         internal void Save(XmlNode parent)
         {
-            if (Automatic && Event == Meet.None && LastResult == "" && Cooldown == 0) return;
+            if (!HasProgress) return;
             var node = parent.OwnerDocument.CreateElement(Key);
             parent.AppendChild(node);
             node.SetAttribute("result",LastResult);
@@ -215,6 +219,7 @@ namespace PlanetbaseTweaks
     {
         private static void Postfix(float __0)
         {
+            if (!FeatureSettings.Sports) return;
             ColonyGames.Current.Advance(__0);
             SportsBroadcast.Update(ColonyGames.Current, __0);
         }
@@ -227,7 +232,10 @@ namespace PlanetbaseTweaks
     [HarmonyPatch(typeof(Colony), "deserialize")]
     internal static class LoadGames
     {
-        private static void Postfix(XmlNode node) { ColonyGames.Current = ColonyGames.Read(node); }
+        private static void Postfix(XmlNode node)
+        {
+            ColonyGames.Current = ColonyGames.Read(node);
+        }
     }
     [HarmonyPatch(typeof(GameStateGame), "destroy")]
     internal static class ClearGames

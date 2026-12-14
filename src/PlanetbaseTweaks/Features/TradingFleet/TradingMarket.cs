@@ -31,10 +31,10 @@ namespace PlanetbaseTweaks
         private const int MaxTypeLength = 256;
 
         internal static TradeQuote Barter(List<TradeCargo> manifest, int fuel, int commission,
-            int seed, List<TradeCargo> offers, List<string> preferences)
+            int seed, List<TradeCargo> offers, List<string> preferences, Predicate<string> canSell = null)
         {
             // Keep the original sale rolls independent of the return preferences.
-            var quote = Resolve(manifest, fuel, commission, seed, null, 0, 0);
+            var quote = Resolve(manifest, fuel, commission, seed, null, 0, 0, canSell);
             int space = Capacity;
             foreach (var line in quote.Cargo) space -= line.Count;
             var pool = new List<TradeCargo>();
@@ -99,7 +99,7 @@ namespace PlanetbaseTweaks
         // base value, wear and native durability. Gross is before purchases; Coins is the
         // remainder. Wear does not change the caller-supplied native unit value.
         internal static TradeQuote Resolve(List<TradeCargo> manifest, int fuel,
-            int commission, int seed, string buyType, int buyUnitValue, int buyPercent)
+            int commission, int seed, string buyType, int buyUnitValue, int buyPercent, Predicate<string> canSell = null)
         {
             fuel = Clamp(fuel, MinFuel, MaxFuel);
             commission = Clamp(commission, 0, 50);
@@ -114,7 +114,8 @@ namespace PlanetbaseTweaks
             foreach (TradeCargo item in cargo)
             {
                 int sold = 0;
-                for (int unit = 0; unit < item.Count; unit++)
+                int eligible = canSell == null || canSell(item.Type) ? item.Count : 0;
+                for (int unit = 0; unit < eligible; unit++)
                 {
                     if (Roll(seed, item, unit) < chance)
                         sold++;
