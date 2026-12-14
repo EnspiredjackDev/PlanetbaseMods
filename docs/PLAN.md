@@ -5,6 +5,18 @@
 Maintain a reversible mod setup for small, playable additions to Planetbase,
 with Linux/Proton and native Windows installation commands.
 
+## Weight bench grip (December 13, 2026)
+
+Installed Tweaks 1.13.1. The seated press now uses a bench-only copy of
+the tracksuit mesh with curled fingers. Desktop captures showed fingers
+over the grips and thumbs underneath at normal and close range. Both
+wrists tracked the intended offsets within 1 mm at five points through
+a rep. See `build/evidence/Sports/20261213-press/`. No headset check.
+
+Sports `new` passed. One intermediate run crashed on exit after passing;
+the final run exited cleanly. Player files matched backup. Removed the
+diagnostic and confirmed normal Steam startup to title with Tweaks and VR.
+
 ## Trading fleet barter and manifest (December 13, 2026)
 
 1.13.0 keeps returned goods aboard, supports stack unloading and resale,
@@ -1545,6 +1557,15 @@ Natural multi-day timing, multiple hosts and visual layout remain unchecked.
 The automated exit crashed after input shutdown. Removed the diagnostic,
 verified all 34 player files unchanged and reached title normally with
 Tweaks and VR.
+
+## Twin Airlock outbound door (December 14, 2026)
+
+The module now finishes each exterior close clip after the exiting colonist
+releases the lane. The Proton `new` diagnostic passed, including open,
+intermediate and closed rotations measured through native module updates.
+This was a pose check, not a visual review. All 44 player files matched
+the backup. Removed diagnostics and verified the install hash and normal
+Steam startup.
 
 ## References
 

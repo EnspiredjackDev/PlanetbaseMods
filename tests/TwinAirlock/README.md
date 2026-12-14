@@ -25,6 +25,8 @@ Remove the diagnostic DLL and path marker afterward, compare/restore protected
 player data, verify the playable plugin's installation hash, and check a
 regular launch without diagnostics.
 
+The `new` phase also checks the exterior door at exit, halfway through
+closing and fully closed after the lane has been released.
 Fixture buildings are completed by test calls. Most edge cases invoke native
 interaction updates with controlled time steps. The hauling check uses the
 native AI entry rule and real simulation updates on a connected solar/water

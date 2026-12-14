@@ -1,4 +1,5 @@
 using Planetbase;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PlanetbaseTweaks
@@ -11,6 +12,8 @@ namespace PlanetbaseTweaks
         private ConstructionComponent station;
         private Transform pelvis, motion;
         private Transform[] holds;
+        private static readonly Dictionary<Mesh,Mesh> pressMeshes = new Dictionary<Mesh,Mesh>();
+        private const float PalmHeight = .11f, PalmDepth = .05f;
         private readonly Limb[] arms = new Limb[2], legs = new Limb[2];
         private float seconds;
         private bool ready;
@@ -50,7 +53,76 @@ namespace PlanetbaseTweaks
             }
             else if (type is WeightBench || type is ExerciseBike || type is PunchingBag)
                 motion = model.Find(type is WeightBench ? "Weights" : type is ExerciseBike ? "Crank" : "Pad");
+            if (type is WeightBench)
+            {
+                foreach (var skin in GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var bones = skin.bones;
+                    int left = System.Array.IndexOf(bones,arms[0].End);
+                    int right = System.Array.IndexOf(bones,arms[1].End);
+                    if (left >= 0 && right >= 0)
+                        skin.sharedMesh = PressGrip(skin.sharedMesh,left,right);
+                }
+            }
             ready = true;
+        }
+        // The tracksuit has rigid hands, not finger bones. Curl the fingers once
+        // in mirrored hand space, leaving the opposing thumb on the near side.
+        private static Mesh PressGrip(Mesh source, int left, int right)
+        {
+            Mesh grip;
+            if (pressMeshes.TryGetValue(source,out grip)) return grip;
+            var poses = source.bindposes;
+            var weights = source.boneWeights;
+            if (!System.Array.Exists(weights,w => w.boneIndex0 == left || w.boneIndex0 == right))
+            {
+                pressMeshes.Add(source,source);
+                return source;
+            }
+            var vertices = source.vertices;
+            var normals = source.normals;
+            var tangents = source.tangents;
+            foreach (int bone in new[] { left,right })
+            {
+                float side = bone == left ? -1 : 1;
+                var toHand = poses[bone];
+                var toMesh = toHand.inverse;
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    if (weights[i].boneIndex0 != bone) continue;
+                    var p = toHand.MultiplyPoint3x4(vertices[i])*side;
+                    float angle;
+                    if (p.z > .035f && p.y > .045f)
+                    {
+                        var pivot = new Vector3(.055f,0,.04f);
+                        angle = 1.23f*Mathf.InverseLerp(.055f,.12f,p.x);
+                        p = pivot+Quaternion.AngleAxis(-angle*Mathf.Rad2Deg,Y)*(p-pivot);
+                    }
+                    else
+                    {
+                        if (p.x <= PalmHeight) continue;
+                        angle = (p.x-PalmHeight)/.046f;
+                        float radius = .056f-(p.z+.01f)*.48f;
+                        p.x = PalmHeight+radius*Mathf.Sin(angle);
+                        p.z = PalmDepth-radius*Mathf.Cos(angle);
+                    }
+                    vertices[i] = toMesh.MultiplyPoint3x4(p*side);
+                    var curl = Quaternion.AngleAxis(-angle*Mathf.Rad2Deg,toMesh.MultiplyVector(Y));
+                    normals[i] = curl*normals[i];
+                    if (tangents.Length != 0)
+                    {
+                        var t = curl*(Vector3)tangents[i];
+                        tangents[i] = new Vector4(t.x,t.y,t.z,tangents[i].w);
+                    }
+                }
+            }
+            grip = Instantiate(source);
+            grip.vertices = vertices;
+            grip.normals = normals;
+            if (tangents.Length != 0) grip.tangents = tangents;
+            grip.RecalculateBounds();
+            pressMeshes.Add(source,grip);
+            return grip;
         }
         private sealed class Limb
         {
@@ -113,7 +185,7 @@ namespace PlanetbaseTweaks
                     hand = new Vector3(side*.26f,1.23f,.41f);
                     foot = motion.localPosition+motion.localRotation*(Y*(side*.145f))+Y*.1f+X*(side*.18f)-Z*.06f;
                 }
-                else if (type is WeightBench) hand = motion.localPosition+X*(side*.27f)-Y*.04f;
+                else if (type is WeightBench) hand = motion.localPosition+X*(side*.27f)-Y*PalmHeight-Z*PalmDepth;
                 else if (type is PunchingBag)
                 {
                     float jab = Mathf.Pow(Mathf.Max(0,side*bag),4);
@@ -131,7 +203,10 @@ namespace PlanetbaseTweaks
                     hand = new Vector3(side*(.21f+.5f*Mathf.Cos(angle)),1.38f+.5f*Mathf.Sin(angle),.05f);
                     foot = new Vector3(side*.29f,.13f,0);
                 }
-                arms[i].Reach(transform.TransformPoint(hand),transform.TransformDirection(X*side-Y-Z),false);
+                var elbow = type is WeightBench ? X*(side*.45f)-Y : X*side-Y-Z;
+                arms[i].Reach(transform.TransformPoint(hand),transform.TransformDirection(elbow),false);
+                if (type is WeightBench)
+                    arms[i].End.rotation = motion.rotation*Quaternion.LookRotation(Z*side,-X);
                 legs[i].Reach(transform.TransformPoint(foot),transform.TransformDirection(Z+X*(side*.19f)),true);
             }
         }

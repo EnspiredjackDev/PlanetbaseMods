@@ -16,6 +16,10 @@ namespace PlanetbaseTweaks
         internal sealed class Booking { internal int Lane = -1; internal bool Restoring; }
         private static readonly ConditionalWeakTable<InteractionAirlock, Booking> Bookings =
             new ConditionalWeakTable<InteractionAirlock, Booking>();
+        private static readonly ConditionalWeakTable<Construction, float[]> Closing =
+            new ConditionalWeakTable<Construction, float[]>();
+        private static readonly FieldInfo Model = AccessTools.Field(typeof(Construction), "mModel");
+        private const float DoorSpeed = 3f;
         private static readonly FieldInfo Interactions = AccessTools.Field(typeof(Selectable), "mInteractions");
         private static readonly FieldInfo Stage = AccessTools.Field(typeof(InteractionAirlock), "mStage");
         private static readonly FieldInfo Progress = AccessTools.Field(typeof(InteractionAirlock), "mStageProgress");
@@ -62,7 +66,7 @@ namespace PlanetbaseTweaks
             if (!IsTwin(interaction.getAirlock())) return;
             Assign(interaction);
             int lane = Math.Max(0, Get(interaction).Lane);
-            var model = (GameObject)AccessTools.Field(typeof(Construction), "mModel").GetValue(interaction.getAirlock());
+            var model = (GameObject)Model.GetValue(interaction.getAirlock());
             var chamber = model.transform.Find("Chamber" + lane);
             for (int i = 0; i < Points.Length; i++)
                 AccessTools.Field(typeof(InteractionAirlock), Points[i]).SetValue(interaction,
@@ -80,8 +84,27 @@ namespace PlanetbaseTweaks
             InteractionAirlock interaction)
         {
             if (!IsTwin(construction)) construction.playAnimation(name, wrap, speed);
-            // Twin doors are sampled from native stage/progress below. This also
-            // restores their pose after loading and respects pause/simulation speed.
+            // The last exit stage ends on the very tick that starts the close clip.
+            else if (interaction is InteractionAirlockExit && name == "airlock_close_exterior")
+                Closing.GetValue(construction, key => new[] { -1f, -1f })[Get(interaction).Lane] = 0f;
+        }
+        internal static void UpdateClosing(Module module, float timeStep)
+        {
+            float[] elapsed;
+            if (!Closing.TryGetValue(module, out elapsed)) return;
+            var model = (GameObject)Model.GetValue(module);
+            if (model == null) return;
+            var animation = model.GetComponent<Animation>();
+            float duration = animation["airlock_close_exterior"].length / DoorSpeed;
+            for (int lane = 0; lane < elapsed.Length; lane++)
+            {
+                if (elapsed[lane] < 0) continue;
+                elapsed[lane] += timeStep;
+                SetOuter(animation, model.transform.Find("Chamber" + lane), lane,
+                    "airlock_close_exterior", elapsed[lane]);
+                if (elapsed[lane] >= duration) elapsed[lane] = -1f;
+            }
+            if (elapsed[0] < 0 && elapsed[1] < 0) Closing.Remove(module);
         }
         internal static void Pose(InteractionAirlock interaction)
         {
@@ -105,8 +128,15 @@ namespace PlanetbaseTweaks
                 if (stage == 5) innerTime = progress;
                 if (stage == 6) { outer = "airlock_open_exterior"; outerTime = progress; }
             }
-            var model = (GameObject)AccessTools.Field(typeof(Construction), "mModel").GetValue(interaction.getAirlock());
-            SetDoors(model, Get(interaction).Lane, inner, innerTime, outer, outerTime);
+            int lane = Get(interaction).Lane;
+            float[] elapsed;
+            if (Closing.TryGetValue(interaction.getAirlock(), out elapsed) && elapsed[lane] >= 0)
+            {
+                if (entering && stage >= 4) elapsed[lane] = -1f;
+                else { outer = "airlock_close_exterior"; outerTime = elapsed[lane]; }
+            }
+            var model = (GameObject)Model.GetValue(interaction.getAirlock());
+            SetDoors(model, lane, inner, innerTime, outer, outerTime);
         }
         private static void SetDoors(GameObject model, int lane, string inner, float innerTime,
             string outer, float outerTime)
@@ -118,7 +148,6 @@ namespace PlanetbaseTweaks
             // source door independently, then map the sampled motion onto the
             // lane's half-width visual doors.
             var inside = Sample(animation, inner, innerTime, new[] { "inner_door01" });
-            var outside = Sample(animation, outer, outerTime, new[] { "outer_door" });
             var chamber = model.transform.Find("Chamber" + lane);
             if (chamber == null) return;
             float travel = Mathf.Clamp((TwinAirlockArt.InnerSourceClosedX - inside[0].Position.x)
@@ -144,6 +173,11 @@ namespace PlanetbaseTweaks
                 }
                 leaf.localPosition = position;
             }
+            SetOuter(animation, chamber, lane, outer, outerTime);
+        }
+        private static void SetOuter(Animation animation, Transform chamber, int lane, string outer, float outerTime)
+        {
+            var outside = Sample(animation, outer, outerTime, new[] { "outer_door" });
             var outerDoor = chamber.Find("outer_door");
             if (outerDoor != null)
             {
@@ -164,7 +198,7 @@ namespace PlanetbaseTweaks
             animation.enabled = true;
             var state = animation[name];
             animation.Play(name);
-            state.time = Mathf.Min(state.length, elapsed * 3);
+            state.time = Mathf.Min(state.length, elapsed * DoorSpeed);
             animation.Sample();
             var poses = new DoorPose[doors.Length];
             for (int i = 0; i < doors.Length; i++)
@@ -180,11 +214,23 @@ namespace PlanetbaseTweaks
         internal static void Release(InteractionAirlock interaction)
         {
             if (!IsTwin(interaction.getAirlock()) || Get(interaction).Lane < 0) return;
-            // Close both doors when an interaction finishes or is cancelled.
-            var model = (GameObject)AccessTools.Field(typeof(Construction), "mModel").GetValue(interaction.getAirlock());
+            var model = (GameObject)Model.GetValue(interaction.getAirlock());
+            int lane = Get(interaction).Lane;
+            float[] elapsed;
+            float outerTime = Closing.TryGetValue(interaction.getAirlock(), out elapsed) && elapsed[lane] >= 0
+                ? elapsed[lane] : 10f;
             if (model != null)
-                SetDoors(model, Get(interaction).Lane, "airlock_close_interior", 10, "airlock_close_exterior", 10);
+                SetDoors(model, lane, "airlock_close_interior", 10, "airlock_close_exterior", outerTime);
             Bookings.Remove(interaction);
+        }
+    }
+
+    [HarmonyPatch(typeof(Module), "update")]
+    internal static class TwinAirlockClosing
+    {
+        private static void Postfix(Module __instance, float timeStep)
+        {
+            if (TwinAirlock.IsTwin(__instance)) TwinAirlock.UpdateClosing(__instance, timeStep);
         }
     }
 

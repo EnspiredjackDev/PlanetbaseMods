@@ -232,6 +232,26 @@ public sealed class AirlockRuntimeChecks : BaseUnityPlugin
     }
     private static void Traffic()
     {
+        var model = (GameObject)Field(Twin, "mModel");
+        var door = model.transform.Find("Chamber0/outer_door");
+        Person(Twin, false);
+        Tick(.05f);
+        var closed = door.localRotation;
+        for (int i = 0; i < 400 && Active.Count > 0; i++) Tick(.05f);
+        var open = door.localRotation;
+        Check(Active.Count == 0, "outbound interaction completed");
+        float travel = Quaternion.Angle(open, closed);
+        Check(travel > 1f,
+            "exiting colonist releases lane before exterior door closes");
+        float duration = model.GetComponent<Animation>()["airlock_close_exterior"].length / 3f;
+        Twin.update(duration * .5f, 1L);
+        float remaining = Quaternion.Angle(door.localRotation, closed);
+        Check(remaining > .1f && remaining < travel - .1f,
+            "exterior door passes through an intermediate closing pose");
+        Twin.update(duration, 2L);
+        Check(Quaternion.Angle(door.localRotation, closed) < .1f,
+            "exterior door finishes closing after exit");
+        ClearPeople();
         foreach (bool opposite in new[] { false, true })
         {
             var first = Person(Twin, true); var second = Person(Twin, !opposite); var third = Person(Twin, true);
