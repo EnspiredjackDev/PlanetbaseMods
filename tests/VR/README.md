@@ -30,8 +30,7 @@ dependency; without its intro skip, the landing must finish normally.
 The original checks ran November 29, 2026. They establish desktop rendering
 and routing only. A desktop preview is not proof of headset stereo,
 successful compositor submission, optical comfort, native controller
-bindings, or every UI interaction. Actual headset acceptance is tracked
-separately in [the plan](../../docs/PLAN.md).
+bindings, or every UI interaction. Verify those separately on a headset.
 
 Version 0.2.0 adds checks for altitude speed scaling and limits, cropped HUD
 UV mapping, the absence of a full-screen panel in normal colony play,

@@ -240,6 +240,11 @@ public sealed class SportsRuntimeChecks : BaseUnityPlugin
             menu.getCurrentMenu().getItems().Last().invokeCallback();
             Check(gui.getWindow()!=null,"sports window opens");
             yield return Capture("terminal",host.getPosition(),6);
+            Call(gui.getWindow().getRootItem().getChildren().OfType<GuiButtonItem>().First(),"callback");
+            gui.getWindow().update();
+            yield return Capture("terminal-auto-off",host.getPosition(),6);
+            Call(gui.getWindow().getRootItem().getChildren().OfType<GuiButtonItem>().First(),"callback");
+            gui.getWindow().update();
             var eventRows=gui.getWindow().getRootItem().getChildren().OfType<GuiRowItem>().ToList();
             ((GuiLabelItem)eventRows.Last().getChildren().First()).invokeCallback();
             Check(Field(games,"Event").ToString()=="Olympics","Olympics start from native callback");

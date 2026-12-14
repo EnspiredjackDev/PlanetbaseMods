@@ -1,7 +1,6 @@
 # Player trading fleet
 
-Implemented in 1.5.0 on November 21, 2026. Values below are a first balance pass;
-actual runtime verification and remaining limits are recorded in [the plan](../PLAN.md).
+Implemented in 1.5.0 on November 21, 2026. Values below are a first balance pass.
 
 ## Player flow
 

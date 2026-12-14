@@ -8,3 +8,6 @@
 *.log
 __pycache__/
 *.py[cod]
+
+# Local planning and validation notes.
+/docs/PLAN.local.md

@@ -60,7 +60,6 @@ planetbaseMods/
 ├── docs/
 │   ├── GUIDE.md                     # player reference, costs and advanced setup
 │   ├── images/                      # optimized gameplay and VR previews for GitHub
-│   ├── PLAN.md                      # plans and dated validation outcomes
 │   ├── TESTING.md                   # runtime testing recipes and known traps
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
@@ -100,7 +99,8 @@ planetbaseMods/
 4. Harmony patches are discovered by the existing `PatchAll` call in
    `Plugin.cs`; a feature does not need its own plugin or loader.
 5. Add any feature-specific design notes under `docs/features/<FeatureName>.md`
-   when needed, and record planned work and test outcomes in `docs/PLAN.md`.
+   when needed, and record planned work and test outcomes in the ignored local
+   plan (`docs/PLAN.local.md`).
 6. Keep helpers local to their feature until multiple features actually use
    them. Add `src/PlanetbaseTweaks/Shared/` for shared code when there is a real
    caller; avoid a general-purpose dumping ground.

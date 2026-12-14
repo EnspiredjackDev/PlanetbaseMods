@@ -20,8 +20,7 @@ The retained [reinforced robotics harness](ReinforcedRobots/RuntimeChecks.cs)
 checks a disposable colony, a full-process reload, and a copied existing save.
 Its explicit setup and phases are documented in
 [the runbook](../docs/TESTING.md#reinforced-robotics-harness). It is never
-installed by the normal scripts. Historical outcomes and limits are recorded
-in [the plan](../docs/PLAN.md).
+installed by the normal scripts.
 
 Run the script integration checks with:
 

@@ -112,7 +112,7 @@ Build a **Sports Terminal** and colonists automatically organize a one-day
 competition at the next dawn. After the two-day cooldown, they rotate to
 the next eligible sport at dawn. If no dome qualifies, they retry next dawn.
 Use **Sports Terminal → trophy** to start a meet yourself when available or
-toggle **Auto-schedule at dawn** for the whole colony. It defaults to on,
+toggle **Auto-schedule** for the whole colony. It defaults to on,
 including in older saves. Turning it off leaves the current meet alone.
 
 Build two treadmills for running, two weight benches for weightlifting or two walls
@@ -351,7 +351,7 @@ On Windows, `build.cmd` does the same using the .NET Framework compiler;
 run `install.cmd` first to provide the loader assemblies. It accepts the same
 game-folder argument as the installer.
 
-See [the folder structure](STRUCTURE.md), [the plan](PLAN.md), and
+See [the folder structure](STRUCTURE.md) and
 [the agent guide](../AGENTS.md) before adding features. Test code belongs in
 `tests/`, and local game disassembly lives under `reference/il/`.
 Run `python3 -m unittest discover -s tests -v` for isolated script checks.

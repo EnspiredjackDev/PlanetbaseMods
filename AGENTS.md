@@ -8,7 +8,7 @@
 - [README](README.md) covers setup, the [player guide](docs/GUIDE.md) covers
   mechanics and save compatibility, and the [project layout](docs/STRUCTURE.md)
   covers source and asset placement. Keep dated results and known limits in
-  the [plan](docs/PLAN.md), not here.
+  the ignored local plan (`docs/PLAN.local.md`), not here.
 - Tweaks and [experimental VR](vr/README.md) have separate builds and
   installers. Keep a focused change in the mod it affects.
 - Follow the [testing runbook](docs/TESTING.md) before any runtime test.

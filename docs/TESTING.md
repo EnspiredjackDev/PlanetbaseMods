@@ -1,8 +1,9 @@
 # Testing Planetbase Tweaks
 
 Read [AGENTS.md](../AGENTS.md) for install ownership and feature constraints.
-Record each run's results and limits in [PLAN.md](PLAN.md); historical success
-does not mean a later change has been tested.
+Record each run's results and limits in the ignored local plan
+(`docs/PLAN.local.md`); historical success does not mean a later change has
+been tested.
 
 ## Choose the checks that match the change
 
@@ -399,6 +400,6 @@ and HUD before treating it as evidence.
    If it needs updating, use `./install.sh`.
 6. Launch normally through Steam without the harness. Confirm the intended
    plugin set and `GameStateTitle`, and leave the user's playable setup ready.
-7. Update `docs/PLAN.md` with actual assertions, visual coverage, unresolved
+7. Update `docs/PLAN.local.md` with actual assertions, visual coverage, unresolved
    failures, save compatibility, and cleanup status. Separate fresh results
    from prior runs and source-based conclusions.

@@ -57,7 +57,6 @@ Spent-fuel handling and accident simulation are outside this addition.
 Implemented in 1.6.0. Proton builds and protected gameplay, fresh-process
 reload, actual connected-grid failure/recovery, autonomous hauling/repair,
 mountain placement, old-save loading and rendered comparisons passed.
-See [the dated plan](../PLAN.md) for evidence and limits. Construction/work
-fixtures are controlled; long-term colony balance and manual mouse workflows
+Construction/work fixtures are controlled; long-term colony balance and manual mouse workflows
 still need player experience. Saves using any nuclear content or its patent
 require the mod even after recycling its buildings.

@@ -73,4 +73,4 @@ Close Planetbase first. Use the scripts for the mod you want to update or remove
 - **Installer reports an unrecognized mod or loader?** Don't delete your other mods. Keep the error message and check which version of BepInEx is installed.
 - **Still stuck?** [Open an issue](https://github.com/EnspiredjackDev/PlanetbaseMods/issues/new) with the mod, operating system, game version, steps and exact error. For startup problems, include relevant lines from `BepInEx/LogOutput.log` under **Steam → Planetbase → Manage → Browse local files**. Remove personal paths first.
 
-[Project layout](docs/STRUCTURE.md) · [Building and testing](docs/GUIDE.md#development) · [Test results and known limits](docs/PLAN.md)
+[Project layout](docs/STRUCTURE.md) · [Building and testing](docs/GUIDE.md#development)
