@@ -179,8 +179,8 @@ chain:
    1 semiconductor + 1 reinforced semiconductor**. Constructor and Driller
    bots also require their normal patents.
 
-Reinforced robots have ivory shoulder plates and a yellow identification band,
-with “Reinforced” in their selection panel. Their repairable condition and
+Reinforced robots have twin raised ivory guards with black-edged yellow bands
+across the top. Their selection panel says “Reinforced”. Their repairable condition and
 permanent integrity wear **half as fast**, giving twice the expected lifespan.
 They retain their normal jobs, speeds, and repairs; existing robots stay as
 they are. Damage from storms and solar flares is also halved, but they still

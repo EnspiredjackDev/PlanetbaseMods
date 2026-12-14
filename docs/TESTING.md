@@ -318,7 +318,7 @@ full Steam launch:
 | Phase | Behavior |
 | --- | --- |
 | `new` | Start a disposable desert colony and exercise Escape, patent offers/delivery, locked/unlocked edit menus, valid machine placement, production/input consumption, staffing/disable/outage checks, ordinary workshop regression, shared bot limits, real condition/integrity wear, and repair. Save `reinforced.sav` with partial production and write `expected.txt`. |
-| `reload` | Load that scratch save in a fresh process. Check reinforcement, condition/integrity, the acquired patent, partial assembly/materials, no extra bots, and no stacked durability bonus. Arrange a temporary comparison of all three roles with ordinary models. Capture uniquely timestamped paused/running/later images and remain open briefly before exit; this arrangement is not saved. |
+| `reload` | Load that scratch save in a fresh process. Check reinforcement, condition/integrity, the acquired patent, partial assembly/materials, no extra bots, and no stacked durability bonus. Compare all three roles with ordinary models and check that only reinforced torsos carry guards. Capture timestamped close, distance, running and later images and remain open briefly before exit; this arrangement is not saved. |
 | `old` | Load a copy of an existing desert save named `old.sav` inside scratch. Check it loads without granting reinforcement or the new patent. The original player file must remain untouched. |
 
 The harness writes `assertions-<phase>.log`, clearly marks failures/passes,

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PlanetbaseTweaks
 {
-    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.13.4")]
+    [BepInPlugin("local.planetbase.tweaks", "Planetbase Tweaks", "1.13.5")]
     public sealed class Tweaks : BaseUnityPlugin
     {
         private void Awake()

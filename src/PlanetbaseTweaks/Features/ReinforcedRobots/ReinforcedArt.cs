@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using Planetbase;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace PlanetbaseTweaks
     internal static class ReinforcedArt
     {
         private static Material armour, chipMaterial;
-        private static Mesh plateMesh, stripeMesh;
+        private static Mesh armourMesh;
         private const string ArmourName = "Tweaks reinforced armour";
 
         internal static void Armour(Bot bot)
@@ -30,12 +31,10 @@ namespace PlanetbaseTweaks
             root.layer = body.layer;
             root.transform.SetParent(parent, false);
             Materials();
-            Box(root.transform, "Left shoulder plate", new Vector3(-.24f, .12f, 0),
-                new Vector3(.055f, .20f, .28f), false);
-            Box(root.transform, "Right shoulder plate", new Vector3(.24f, .12f, 0),
-                new Vector3(.055f, .20f, .28f), false);
-            Box(root.transform, "Identification band", new Vector3(0, .12f, -.20f),
-                new Vector3(.38f, .035f, .018f), true);
+            if (armourMesh == null)
+                armourMesh = new ShoulderGuards().Build();
+            root.AddComponent<MeshFilter>().sharedMesh = armourMesh;
+            root.AddComponent<MeshRenderer>().sharedMaterial = armour;
         }
 
         internal static void Chip(GameObject model)
@@ -104,32 +103,79 @@ namespace PlanetbaseTweaks
             }
         }
 
-        private static void Box(Transform parent, string name, Vector3 position, Vector3 scale, bool yellow)
+        private sealed class ShoulderGuards
         {
-            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            part.name = name;
-            part.layer = parent.gameObject.layer;
-            part.transform.SetParent(parent, false);
-            part.transform.localPosition = position;
-            part.transform.localScale = scale;
-            part.GetComponent<Renderer>().sharedMaterial = armour;
-            var filter = part.GetComponent<MeshFilter>();
-            var mesh = yellow ? stripeMesh : plateMesh;
-            if (mesh == null)
+            private static readonly Rect Ivory = new Rect(250, 820, 100, 90);
+            private static readonly Rect Dark = new Rect(586, 302, 50, 38);
+            private static readonly Rect Yellow = new Rect(188, 678, 134, 32);
+            private readonly List<Vector3> vertices = new List<Vector3>();
+            private readonly List<Vector2> uv = new List<Vector2>();
+            private readonly List<int> triangles = new List<int>();
+
+            internal Mesh Build()
             {
-                mesh = Object.Instantiate(filter.sharedMesh);
-                var uv = mesh.uv;
-                // UVs select the console's yellow trim or its ivory painted panel.
-                var region = yellow ? new Rect(180f / 1024f, 678f / 1024f, 140f / 1024f, 32f / 1024f)
-                    : new Rect(250f / 1024f, 820f / 1024f, 100f / 1024f, 90f / 1024f);
-                for (int i = 0; i < uv.Length; i++)
-                    uv[i] = new Vector2(region.x + uv[i].x * region.width, region.y + uv[i].y * region.height);
-                mesh.uv = uv;
-                if (yellow) stripeMesh = mesh;
-                else plateMesh = mesh;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    float x = side * .212f;
+                    Section(x, -.32f, .36f, -.215f, .49f, Ivory);
+                    Section(x, -.215f, .49f, -.06f, .49f, Ivory);
+                    Section(x, -.06f, .49f, -.025f, .49f, Dark);
+                    Section(x, -.025f, .49f, .065f, .49f, Yellow);
+                    Section(x, .065f, .49f, .10f, .49f, Dark);
+                    Section(x, .10f, .49f, .18f, .49f, Ivory);
+                    Section(x, .18f, .49f, .265f, .365f, Ivory);
+                    Cap(x, -.32f, .36f, -1);
+                    Cap(x, .265f, .365f, 1);
+                }
+                var mesh = new Mesh { name = "Reinforced shoulder guards" };
+                mesh.SetVertices(vertices);
+                mesh.SetUVs(0, uv);
+                mesh.SetTriangles(triangles, 0);
+                mesh.RecalculateNormals();
+                mesh.RecalculateTangents();
+                return mesh;
             }
-            filter.sharedMesh = mesh;
-            Object.Destroy(part.GetComponent<Collider>());
+
+            // Sweep a chamfered cross-section along the torso, above the arm pivots.
+            private static Vector3[] Profile(float x, float z, float top)
+            {
+                return new[] {
+                    new Vector3(x - .088f, .235f, z), new Vector3(x - .088f, top - .035f, z),
+                    new Vector3(x - .053f, top, z), new Vector3(x + .053f, top, z),
+                    new Vector3(x + .088f, top - .035f, z), new Vector3(x + .088f, .235f, z)
+                };
+            }
+
+            private void Section(float x, float z0, float h0, float z1, float h1, Rect paint)
+            {
+                var a = Profile(x, z0, h0);
+                var b = Profile(x, z1, h1);
+                for (int i = 0; i < a.Length; i++)
+                {
+                    int j = (i + 1) % a.Length;
+                    Quad(a[i], b[i], b[j], a[j], j == 0 ? Dark : paint);
+                }
+            }
+
+            private void Cap(float x, float z, float top, int direction)
+            {
+                var p = Profile(x, z, top);
+                if (direction > 0)
+                    System.Array.Reverse(p);
+                Quad(p[0], p[1], p[4], p[5], Dark);
+                Quad(p[1], p[2], p[3], p[4], Ivory);
+            }
+
+            private void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Rect paint)
+            {
+                int n = vertices.Count;
+                vertices.AddRange(new[] { a, b, c, d });
+                uv.Add(new Vector2(paint.xMin, paint.yMin) / 1024f);
+                uv.Add(new Vector2(paint.xMax, paint.yMin) / 1024f);
+                uv.Add(new Vector2(paint.xMax, paint.yMax) / 1024f);
+                uv.Add(new Vector2(paint.xMin, paint.yMax) / 1024f);
+                triangles.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+            }
         }
     }
 }

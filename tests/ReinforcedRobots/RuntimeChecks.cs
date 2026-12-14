@@ -137,6 +137,14 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
             "F2 resources in order, extras: " + string.Join(", ", visible));
     }
 
+    private static void CheckArmour(Bot bot)
+    {
+        var skin = ((GameObject)Field(bot, "mBody")).GetComponent<SkinnedMeshRenderer>();
+        var guards = skin.bones.Single(b => b.name == "torso").Find("Tweaks reinforced armour");
+        Check(guards != null && guards.GetComponent<MeshRenderer>().enabled
+            && guards.GetComponent<MeshFilter>().sharedMesh != null, "renderable guards on animated torso");
+    }
+
     private static void RunChecks(GameStateGame state)
     {
         TimeManager.getInstance().pause();
@@ -195,11 +203,14 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
             for (int i = 0; i < upgraded.Length; i++)
             {
                 var position = centre + new Vector3((i - 1) * 2.4f, 0, 0);
+                CheckArmour(upgraded[i]);
                 upgraded[i].setPosition(position);
                 upgraded[i].setRotation(Quaternion.identity);
                 Call(upgraded[i], "setLocation", (Location)0);
                 var original = Character.create(upgraded[i].getSpecialization(), position + new Vector3(0, 0, 2.4f), (Location)0);
                 original.setRotation(Quaternion.identity);
+                Check(!((GameObject)Field(original, "mModel")).GetComponentsInChildren<Transform>()
+                    .Any(t => t.name == "Tweaks reinforced armour"), "ordinary model has no guards");
             }
             Selection.clear();
             var camera = CameraManager.getInstance().getTransform();
@@ -310,7 +321,7 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
             Check(bot.getSpecialization() == workshopType.getProduction()[index].getBotType(), "vanilla role preserved " + index);
             Check(workshop.getResourceContainer().getResourceCount() == 0, "one of each assembly input consumed");
             Check(bot.getSubtitle().StartsWith("Reinforced "), "reinforced selection label");
-            Check(((GameObject)Field(bot, "mModel")).GetComponentsInChildren<Transform>().Any(t => t.name == "Gold identification band"), "distinct robot armour");
+            CheckArmour(bot);
             produced.Add(bot);
         }
         work.destroy();
@@ -417,6 +428,16 @@ public sealed class ReinforcedChecks : BaseUnityPlugin
             var capture = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
             ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "comparison-" + capture + "-paused.png"));
             yield return new WaitForSecondsRealtime(2f);
+            var camera = CameraManager.getInstance().getTransform();
+            var close = new SimpleTransform(camera);
+            var target = camera.position + camera.forward * 8.5f;
+            camera.position = target + new Vector3(7f, 16f, -15f);
+            camera.LookAt(target);
+            CameraManager.getInstance().setCameraTransform(new SimpleTransform(camera));
+            yield return new WaitForSecondsRealtime(1f);
+            ScreenCapture.CaptureScreenshot(Path.Combine(Scratch, "comparison-" + capture + "-distance.png"));
+            yield return new WaitForSecondsRealtime(2f);
+            CameraManager.getInstance().setCameraTransform(close);
             TimeManager.getInstance().setNormalSpeed();
             TimeManager.getInstance().unpause();
             yield return new WaitForSecondsRealtime(2f);
