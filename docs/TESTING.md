@@ -182,7 +182,7 @@ Simply clearing the camera cinematic would not test landing completion.
    reactor output and cooling are zero, the port still works, and neither
    merchants nor fleet preferences offer uranium or rods. Confirm pause
    Settings has no switches.
-2. Turn off all eight. Try Continue and Load Game with a copy containing
+2. Turn off all nine. Try Continue and Load Game with a copy containing
    custom buildings, bots, upgrades and stock. Check each affected feature
    appears once before loading. Cancel should leave the same menu open;
    Load anyway should load once without another warning. Check unaffected

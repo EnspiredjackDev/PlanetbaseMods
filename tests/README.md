@@ -28,6 +28,11 @@ Run the script integration checks with:
 python3 -m unittest discover -s tests -v
 ```
 
+Run `bash tests/IntruderRaids/run_checks.sh` to check the raid size limits,
+probabilities, recovery periods and saved history. The [raid diagnostic](IntruderRaids/README.md)
+also covers the title switch, both ship types, guard deployment, disembarkation
+captures and combat after a restart.
+
 Run the focused mining payout and save-state checks with:
 
 ```bash

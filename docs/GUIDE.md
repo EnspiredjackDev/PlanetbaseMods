@@ -8,10 +8,11 @@
 | [Oxygen upgrades](#oxygen-upgrades) | [Reinforced robots](#reinforced-robots) |
 | [Fitness and Colony Games](#fitness-and-colony-games) | [Trading fleet](#trading-fleet) |
 | [Telescope warnings](#telescope-warnings) | [Nuclear power](#nuclear-power) |
+| [Dynamic Intruder Raids](#dynamic-intruder-raids) | |
 
 ## Choosing features
 
-**Main menu → Settings → Planetbase Tweaks** toggles each feature for all colonies. All eight start enabled. Changes take effect when you start or load a save.
+**Main menu → Settings → Planetbase Tweaks** toggles each feature for all colonies. All nine start enabled. Changes take effect when you start or load a save.
 
 **Keep a separate save before disabling features.** Custom buildings and equipment stop working, and upgraded generators and reinforced bots lose their bonuses. If a save needs a disabled feature, choose **Cancel** at the warning to re-enable it before loading.
 
@@ -91,6 +92,43 @@ When a telescope detects a sandstorm, blizzard or solar flare, a countdown appea
 <img src="images/telescope.jpg" width="400" alt="A sandstorm due in 25 seconds and a solar flare possible in 2 minutes 15 seconds">
 
 **Earliest** means a solar flare may wait until morning or until another hazard ends.
+
+## Dynamic Intruder Raids
+
+**The first two attacks stay at normal strength**, including when you first load an older colony. Planetbase still decides when intruders arrive. The same landing permissions and challenge rules apply.
+
+<img src="images/intruder-raids.jpg" width="560" alt="Disguised intruders disembark from a passenger ship on a desert planet">
+
+Keep a **Security Console** staffed. Its operator has a 50% chance of spotting a suspicious transmission from a raid of 15–18 and always warns you about groups of 19 or more.
+
+On a warning, available armed guards **run to the rooms just inside the likely airlocks**. They split up to cover separate approaches and can move if the passengers head for a different entrance. The operator stays at the console. You keep control of the alert level.
+
+The passengers are still in disguise. Guards wait for identification before opening fire. Once the passengers are inside, the guards return to their usual duties or join the fight.
+
+<details>
+<summary>Raid sizes and recovery</summary>
+
+Up to six guards cover each room, with at most 16 on watch across the colony. Guards use the same running speed as in pursuit and stay on watch for up to 90 seconds of game time. Local threats take priority. Red Alert lets both teams respond to identified intruders further away.
+
+The colony must meet both thresholds in a row. Larger raids also need **three armed guards per intruder**. Having too few guards for a larger raid leaves ordinary attacks unchanged.
+
+| Colonists | Prestige | Maximum intruders | Armed guards for that maximum |
+| ---: | ---: | ---: | ---: |
+| 100 | 450 | 12 | 36 |
+| 175 | 600 | 15 | 45 |
+| 250 | 750 | 18 | 54 |
+| 300 | 850 | 20 | 60 |
+| 400 | 950 | 25 | 75 |
+
+After two successful defences, the limit starts at 12 and rises by two per successful defence up to the colony's maximum. When all sizes are available, 55% of attacks use the game's usual numbers, 30% bring 11–14 intruders, 12% bring 15–18 and 3% bring 19–25. If a group is too large, the game picks from the highest eligible range below it. A group of 19 or more splits between two free landing sites when possible. The maximum applies to both ships combined.
+
+- A raid of 15 or more gives you one ordinary attack to recover.
+- Losing at least three colonists and at least 2% of the population during a fight drops your progress by two defences and gives you two ordinary attacks.
+- Sandstorms, blizzards and solar flares prevent larger raids while active and for one colony day afterward.
+
+The colony remembers its defences, recovery, inbound ships and any time left on watch across saves. Turning the feature off restores normal raid sizes and stops the early response. Intruders already on the ground stay in play.
+
+</details>
 
 ## Datacenter
 

@@ -35,7 +35,7 @@ The installer needs `curl` and `unzip`. On either system, it finds the game thro
 
 ### Check it worked
 
-Start Planetbase normally through Steam. Use **Settings → Planetbase Tweaks** on the main menu to [choose gameplay features](docs/GUIDE.md#choosing-features). All eight are on by default.
+Start Planetbase normally through Steam. Use **Settings → Planetbase Tweaks** on the main menu to [choose gameplay features](docs/GUIDE.md#choosing-features). All nine are on by default.
 
 ## Tweaks features
 
@@ -49,8 +49,13 @@ Start Planetbase normally through Steam. Use **Settings → Planetbase Tweaks** 
 | [Trading fleet](docs/GUIDE.md#trading-fleet) | The Orbital Shipbuilding and Solid Propellant patents unlock trade missions with configurable cargo, selling commission and return goods. |
 | [Nuclear power](docs/GUIDE.md#nuclear-power) | The Nuclear Fission patent unlocks plants that use uranium and cooling water to generate 100 kW each. |
 | [Telescope warnings](docs/GUIDE.md#telescope-warnings) | Hazard warnings include a countdown once the telescope detects a hazard. |
+| [Dynamic Intruder Raids](docs/GUIDE.md#dynamic-intruder-raids) | Established colonies can face up to 25 intruders across two landing sites. A warning from a staffed Security Console sends armed guards running to cover the airlocks. |
 
 [Other controls](docs/GUIDE.md#everyday-controls-and-performance) include **Esc** to skip the initial landing, in-game access to settings and adjustable **Shadow Distance** on **Ultra**.
+
+![A crowd of disguised intruders leaving a passenger ship on a desert landing site](docs/images/intruder-raids.jpg)
+
+*Only one landing site was free. All 20 intruders came on the same ship.*
 
 ## Planetbase VR · experimental
 

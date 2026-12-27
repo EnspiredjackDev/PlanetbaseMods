@@ -14,6 +14,7 @@ namespace PlanetbaseTweaks
         internal const string Warnings = "tweaks-warnings", Datacenter = "tweaks-datacenter", Robotics = "tweaks-robots";
         internal const string Nuclear = "tweaks-nuclear", Fleet = "tweaks-fleet", Voyages = "tweaks-voyages";
         internal const string Fitness = "tweaks-fitness", Games = "tweaks-games", Shadows = "tweaks-shadows";
+        internal const string Raids = "tweaks-intruder-raids";
 
         private static readonly System.Reflection.FieldInfo Icon = AccessTools.Field(typeof(HelpItem), "mIcon");
 
@@ -24,7 +25,7 @@ namespace PlanetbaseTweaks
             if (!items.TryGetValue("help", out home) || items.ContainsKey(Index)) return;
 
             Add(items, Index, "Planetbase Tweaks", ResourceList.StaticIcons.Help, null,
-                Landing, Airlock, Oxygen, Warnings, Datacenter, Robotics, Nuclear, Fleet, Voyages, Fitness, Games, Shadows);
+                Landing, Airlock, Oxygen, Warnings, Raids, Datacenter, Robotics, Nuclear, Fleet, Voyages, Fitness, Games, Shadows);
 
             Add(items, Landing, "Landing Skip", ResourceList.StaticIcons.More,
                 "Press Esc during the opening colony ship landing to finish the sequence. The ship lands and the starting crew and supplies are deployed as usual.",
@@ -42,6 +43,11 @@ namespace PlanetbaseTweaks
                 "When a Telescope detects a Sandstorm, Blizzard or Solar Flare, a countdown appears below the colony controls. The warning stays visible until the hazard starts, even after the original message disappears.\n\n"
                 + "The countdown uses the current game speed. While paused it shows the remaining time at normal speed. A Solar Flare displays its earliest arrival and can wait for morning or for another hazard to end.",
                 "Telescope", "sandstorm", "blizzard", "solar_flare");
+            Add(items, Raids, FeatureSettings.RaidsName, ResourceList.StaticIcons.Intruder,
+                "As your colony grows in size and Prestige, word of its success spreads. Most people who come here are looking for a new home or a short stay. Some have other plans.\n\n"
+                + "Intruders can pass themselves off as Colonists or Visitors. If you have more than one landing site, they may even arrive on two ships at once.\n\n"
+                + "Keep a Guard at the Security Console. A suspicious transmission can give your armed Guards time to reach the Airlocks before the passengers do. They'll still have to identify the intruders before opening fire.",
+                "Guard", "Airlock", "security_controls");
             Add(items, Datacenter, "Datacenter", ModuleTypeList.find<ModuleTypeDatacenter>().getIcon(),
                 "Build a Factory to unlock the Datacenter. In its Edit menu, place up to four Server Racks around the central aisle.\n\n"
                 + "Each Server Rack earns 18–22 Coins per full colony day of powered operation. Completed cycles from all racks are paid together at the end of the colony day. Disabling a rack or losing power pauses its progress.\n\n"
@@ -91,6 +97,7 @@ namespace PlanetbaseTweaks
             Link(items, "OxygenGenerator", Oxygen);
             Link(items, "MultiDome", Fitness);
             Link(items, "Telescope", Warnings);
+            Link(items, "security_controls", Raids);
             Link(items, "Airlock", Airlock);
             Link(items, "trading", Fleet);
             Link(items, "bots", Robotics);
@@ -118,6 +125,7 @@ namespace PlanetbaseTweaks
                 case Airlock: return FeatureSettings.Airlock;
                 case Oxygen: return FeatureSettings.Oxygen;
                 case Warnings: return FeatureSettings.Countdowns;
+                case Raids: return FeatureSettings.Raids;
                 case Datacenter: return FeatureSettings.Datacenter;
                 case Robotics: return FeatureSettings.Robots;
                 case Nuclear: return FeatureSettings.Nuclear;

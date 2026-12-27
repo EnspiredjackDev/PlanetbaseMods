@@ -129,7 +129,7 @@ public sealed class HelpRuntimeChecks : BaseUnityPlugin
         var index = help.findItem(Index);
         Check(home.getLinks().Count(id => id == Index) == 1 && home.getLinks().Contains("trading"), "One mod section and existing help topics");
         string[] topics = index.getLinks().ToArray();
-        Check(topics.Length == 12 && topics.Distinct().Count() == topics.Length, "Twelve distinct mod topics");
+        Check(topics.Length == 13 && topics.Distinct().Count() == topics.Length, "Thirteen distinct mod topics");
         foreach (string id in topics)
         {
             var item = help.findItem(id);
@@ -143,6 +143,9 @@ public sealed class HelpRuntimeChecks : BaseUnityPlugin
         yield return Capture("help-home");
         Follow(gui, "Planetbase Tweaks", Index);
         yield return Capture("help-index");
+        Follow(gui, "Dynamic Intruder Raids", "tweaks-intruder-raids");
+        yield return Capture("help-raids");
+        Follow(gui, StringList.get("previous"), Index);
         Follow(gui, "Nuclear Power", "tweaks-nuclear");
         yield return Capture("help-nuclear");
         Follow(gui, StringList.get("previous"), Index);

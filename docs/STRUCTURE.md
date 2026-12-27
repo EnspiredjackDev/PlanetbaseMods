@@ -24,6 +24,7 @@ planetbaseMods/
 │       └── Features/
 │           ├── ColonyStats/         # F2 resource visibility
 │           ├── Help/                # native help topics and contextual selection links
+│           ├── IntruderRaids/       # passenger ships, guard response and saved raid history
 │           ├── OxygenUpgrades/      # generator levels, hauling, construction, utilities and UI
 │           ├── PauseSettings/       # native settings and controls over a paused colony
 │           ├── Performance/         # distance-based dome and small-object shadows
@@ -63,6 +64,7 @@ planetbaseMods/
 │   ├── TESTING.md                   # runtime testing recipes and known traps
 │   └── STRUCTURE.md                 # this guide and growth conventions
 ├── tests/
+│   ├── IntruderRaids/              # raid limits, recovery, native landings and reloads
 │   ├── OxygenUpgrades/             # deliveries, builder timing, cancellation and save/reload
 │   ├── Performance/                # protected day/night frame timings and shadow checks
 │   ├── Sports/                     # workouts, broadcasts, competitions and reloads

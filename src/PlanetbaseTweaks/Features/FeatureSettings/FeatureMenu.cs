@@ -68,7 +68,7 @@ namespace PlanetbaseTweaks
                 if (renderer.renderTitleButton(new Rect(x + width * .2f, y, width / 4, height),
                     FeatureSettings.Enabled(name) ? "On" : "Off", FontSize.Large))
                     FeatureSettings.Toggle(name);
-                y += height * 1.15f;
+                y += height * 1.05f;
             }
             GUI.Label(new Rect(x - width / 2, y, width, height), "Applies to all new and loaded colonies.",
                 renderer.getLabelStyle(FontSize.Normal, FontStyle.Normal, TextAnchor.MiddleCenter));

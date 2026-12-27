@@ -8,10 +8,11 @@ namespace PlanetbaseTweaks
         internal const string AirlockName = "Twin Airlock", OxygenName = "Oxygen Upgrades",
             SportsName = "Fitness and Colony Games", DatacenterName = "Datacenter",
             RobotsName = "Reinforced Robots", FleetName = "Trading Fleet",
-            NuclearName = "Nuclear Power", CountdownName = "Telescope Countdowns";
+            NuclearName = "Nuclear Power", CountdownName = "Telescope Countdowns",
+            RaidsName = "Dynamic Intruder Raids";
 
         internal static readonly string[] Names = {
-            AirlockName, OxygenName, SportsName, DatacenterName, RobotsName, FleetName, NuclearName, CountdownName
+            AirlockName, OxygenName, SportsName, DatacenterName, RobotsName, FleetName, NuclearName, CountdownName, RaidsName
         };
         private static readonly Dictionary<string, ConfigEntry<bool>> Settings =
             new Dictionary<string, ConfigEntry<bool>>();
@@ -50,6 +51,7 @@ namespace PlanetbaseTweaks
         internal static bool Fleet { get { return Enabled(FleetName); } }
         internal static bool Nuclear { get { return Enabled(NuclearName); } }
         internal static bool Countdowns { get { return Enabled(CountdownName); } }
+        internal static bool Raids { get { return Enabled(RaidsName); } }
 
         private static void Register(string name, params System.Type[] types)
         {
